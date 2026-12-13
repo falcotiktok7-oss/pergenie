@@ -161,6 +161,16 @@
     .chip-btn strong { display: block; font-size: 13px; margin-bottom: 2px; }
     .chip-btn span { display: block; font-size: 11.5px; color: var(--text-secondary); }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+
+        .ai-bubble strong { font-weight: 700; color: var(--text-primary); }
+    .ai-bubble a {
+      color: var(--accent-blue);
+      text-decoration: none;
+      font-weight: 600;
+      border-bottom: 1px solid rgba(0, 123, 255, 0.35);
+    }
+    .ai-bubble a:hover { border-bottom-color: var(--accent-blue); }
     
   </style>
 </head>
@@ -424,7 +434,17 @@
       updateActionIcon();
       sendMessage();
     }
-
+      
+    function formatRichText(raw) {
+      let safe = raw
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>');
+      return safe;
+        }
+      
     function appendMessageUI(text, role, imageUrl) {
       const hero = document.getElementById('emptyHero');
       if (hero) hero.remove();
@@ -446,12 +466,13 @@
           bubble.appendChild(div);
         }
         row.appendChild(bubble);
-      } else {
+     } else {
         const bubble = document.createElement('div');
         bubble.className = 'ai-bubble';
-        bubble.textContent = text;
+        bubble.innerHTML = formatRichText(text);
         row.appendChild(bubble);
       }
+
       inner.appendChild(row);
       const scroll = document.getElementById('chatScroll');
       scroll.scrollTop = scroll.scrollHeight;
