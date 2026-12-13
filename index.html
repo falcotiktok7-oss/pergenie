@@ -3,80 +3,108 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Life-OS | Smart Deal & Money Saver</title>
+  <title>AI Life-OS | Personal Money-Saver Agent</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background: #090d16; color: #f8fafc; min-height: 100vh; display: flex; justify-content: center; padding: 24px; }
-    .container { max-width: 680px; width: 100%; }
-    .badge { display: inline-block; background: rgba(16, 185, 129, 0.15); color: #34d399; padding: 6px 14px; border-radius: 99px; font-size: 13px; font-weight: 600; margin-bottom: 14px; }
-    h1 { font-size: 2.1rem; line-height: 1.2; margin-bottom: 10px; background: linear-gradient(90deg, #fff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    p.subtitle { color: #94a3b8; font-size: 1rem; margin-bottom: 28px; }
-    .card { background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 22px; margin-bottom: 20px; }
-    label { display: block; font-size: 14px; color: #cbd5e1; margin-bottom: 8px; font-weight: 500; }
-    input, textarea { width: 100%; background: #090d16; border: 1px solid #374151; color: #fff; padding: 14px; border-radius: 10px; font-size: 15px; margin-bottom: 16px; outline: none; }
-    input:focus, textarea:focus { border-color: #10b981; }
-    button { width: 100%; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 15px; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.2s; }
-    button:hover { opacity: 0.92; transform: translateY(-1px); }
-    button:disabled { background: #374151; cursor: not-allowed; }
-    .result-box { display: none; background: #111827; border: 1px solid #10b981; border-radius: 16px; padding: 22px; line-height: 1.65; }
-    .result-box h3 { color: #34d399; margin-bottom: 12px; font-size: 1.2rem; }
-    .result-content { white-space: pre-wrap; color: #e2e8f0; font-size: 15px; }
+    body { background: #090d16; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; }
+    
+    /* Header */
+    .header { background: #111827; border-bottom: 1px solid #1f2937; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { font-size: 1.15rem; color: #fff; display: flex; align-items: center; gap: 8px; }
+    .badge { background: rgba(16, 185, 129, 0.15); color: #34d399; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+    .clear-btn { background: transparent; border: 1px solid #374151; color: #94a3b8; padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+    
+    /* Chat Area */
+    .chat-box { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; max-width: 760px; width: 100%; margin: 0 auto; }
+    .msg { max-width: 85%; padding: 14px 16px; border-radius: 16px; font-size: 15px; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; }
+    .user-msg { align-self: flex-end; background: #10b981; color: #042f2e; font-weight: 500; border-bottom-right-radius: 4px; }
+    .ai-msg { align-self: flex-start; background: #111827; border: 1px solid #1f2937; color: #e2e8f0; border-bottom-left-radius: 4px; }
+    .typing { font-style: italic; color: #94a3b8; font-size: 14px; }
+
+    /* Input Area */
+    .input-area { background: #111827; border-top: 1px solid #1f2937; padding: 12px 16px; }
+    .input-wrap { max-width: 760px; margin: 0 auto; display: flex; gap: 10px; }
+    input { flex: 1; background: #090d16; border: 1px solid #374151; color: #fff; padding: 14px 16px; border-radius: 12px; font-size: 15px; outline: none; }
+    input:focus { border-color: #10b981; }
+    button.send-btn { background: #10b981; color: #042f2e; border: none; padding: 0 22px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    button.send-btn:disabled { background: #374151; color: #94a3b8; cursor: not-allowed; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <span class="badge">⚡ AI Life-OS v1.0 • Zero-Commission Saver</span>
-    <h1>Kharidne Se Pehle Apne Paise Bachayein</h1>
-    <p class="subtitle">Kisi bhi product ka naam, price, ya bill detail dalen — humara AI turant sasta alternative, hidden coupons aur bachat ka rasta batayega.</p>
 
-    <div class="card">
-      <label for="productInput">Product Name / Price / Shopping Detail</label>
-      <textarea id="productInput" rows="3" placeholder="Example: iPhone 15 128GB ₹65,000 mein Amazon par mil raha hai, kya mujhe abhi lena chahiye ya sasta option hai?"></textarea>
-      <button id="analyzeBtn" onclick="findSavings()">AI Se Best Deal & Savings Nikalein →</button>
-    </div>
+  <div class="header">
+    <h1>⚡ AI Life-OS <span class="badge">Live Agent</span></h1>
+    <button class="clear-btn" onclick="resetChat()">New Chat</button>
+  </div>
 
-    <div id="resultBox" class="result-box">
-      <h3>💡 AI Smart Savings Report</h3>
-      <div id="resultContent" class="result-content"></div>
+  <div class="chat-box" id="chatBox">
+    <div class="msg ai-msg">Namaste! Main aapka Personal AI Money-Saver hoon. 💡<br><br>Aap kya kharidne wale hain ya kis bill/kharch par paise bachana chahte hain? Naam aur price likhein, hum milkar best deal nikalenge!</div>
+  </div>
+
+  <div class="input-area">
+    <div class="input-wrap">
+      <input type="text" id="userInput" placeholder="Apna message ya reply yahan likhein..." onkeypress="if(event.key==='Enter') sendMessage()" />
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
     </div>
   </div>
 
   <script>
-    async function findSavings() {
-      const input = document.getElementById('productInput').value.trim();
-      const btn = document.getElementById('analyzeBtn');
-      const resultBox = document.getElementById('resultBox');
-      const resultContent = document.getElementById('resultContent');
+    let chatHistory = [];
 
-      if (!input) {
-        alert("Pehle kisi product ya deal ki detail likhein!");
-        return;
-      }
+    function appendMessage(text, sender) {
+      const chatBox = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = `msg ${sender === 'user' ? 'user-msg' : 'ai-msg'}`;
+      div.innerText = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      return div;
+    }
 
-      btn.disabled = true;
-      btn.innerText = "AI Best Deals Scan Kar Raha Hai...";
-      resultBox.style.display = "none";
+    async function sendMessage() {
+      const inputEl = document.getElementById('userInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const text = inputEl.value.trim();
+
+      if (!text) return;
+
+      appendMessage(text, 'user');
+      chatHistory.push({ role: 'user', parts: [{ text }] });
+      inputEl.value = '';
+      sendBtn.disabled = true;
+
+      const loadingDiv = appendMessage('AI soch raha hai...', 'ai');
+      loadingDiv.classList.add('typing');
 
       try {
         const response = await fetch('/api/analyze', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: input })
+          body: JSON.stringify({ history: chatHistory })
         });
 
         const data = await response.json();
+        loadingDiv.remove();
+
         if (data.error) throw new Error(data.error);
 
-        resultContent.innerText = data.reply;
-        resultBox.style.display = "block";
+        appendMessage(data.reply, 'ai');
+        chatHistory.push({ role: 'model', parts: [{ text: data.reply }] });
       } catch (err) {
-        alert("Error: " + err.message);
+        loadingDiv.remove();
+        appendMessage('Error: ' + err.message, 'ai');
       } finally {
-        btn.disabled = false;
-        btn.innerText = "AI Se Best Deal & Savings Nikalein →";
+        sendBtn.disabled = false;
+        inputEl.focus();
       }
+    }
+
+    function resetChat() {
+      chatHistory = [];
+      document.getElementById('chatBox').innerHTML = `
+        <div class="msg ai-msg">Nayi chat shuru! Batayein aaj kis cheez par paise bachane hain? 💡</div>
+      `;
     }
   </script>
 </body>
 </html>
-
