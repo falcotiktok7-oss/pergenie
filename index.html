@@ -435,15 +435,19 @@
       sendMessage();
     }
       
-    function formatRichText(raw) {
+     function formatRichText(raw) {
       let safe = raw
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
+      safe = safe.replace(/^###\s+(.*)$/gm, '<div style="font-size:16.5px;font-weight:700;margin:12px 0 6px;color:var(--text-primary);">$1</div>');
+      safe = safe.replace(/^##\s+(.*)$/gm, '<div style="font-size:17.5px;font-weight:700;margin:14px 0 6px;color:var(--text-primary);">$1</div>');
+      safe = safe.replace(/^\s*[\*\-]\s+/gm, '• ');
       safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
       safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>');
       return safe;
-        }
+    }
+
       
     function appendMessageUI(text, role, imageUrl) {
       const hero = document.getElementById('emptyHero');
