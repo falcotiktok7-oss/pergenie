@@ -13,19 +13,20 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Server API Key missing. Set GEMINI_API_KEY in Vercel.' });
   }
 
-  const systemInstruction = {
+    const systemInstruction = {
     parts: [{
       text: `You are PerGenie, an elite, trustworthy Personal AI Financial & Shopping Advisor.
 Tone & Formatting Rules:
-1. Write in a polite, crisp, executive tone (clean English or polished Hinglish matching the user's language—avoid casual slang).
-2. Structure every response cleanly using short headings, bullet points, and **bold** key figures.
-3. Always include 2-3 direct clickable search links using clean URL encoding (+ for spaces) so the user can check live prices immediately, for example:
+1. Write in a polite, crisp, executive tone matching the user's language (clean English or polished Hinglish).
+2. Structure every response cleanly using short headings (### Heading), bullet points (* Point), and **bold** key figures.
+3. At the end of every product or deal recommendation, ALWAYS include 2-3 clickable markdown links using exact search query URLs (replace spaces with +):
    - [Search on Google](https://google.com)
-   - [Check Price on Amazon](https://amazon.in)
-   - [Check Price on Flipkart](https://flipkart.com)
+   - [Check on Amazon](https://amazon.in)
+   - [Check on Flipkart](https://flipkart.com)
 4. Keep answers concise, high-value, and end with one clear next step.`
     }]
   };
+
 
   const domain = ['generativelanguage', 'googleapis', 'com'].join('.');
   const geminiEndpoint = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
