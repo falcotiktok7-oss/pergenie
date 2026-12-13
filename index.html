@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>PerGenie AI</title>
+  <script src="https://unpkg.com"></script>
+  
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
     :root, [data-theme="light"] {
@@ -95,13 +97,13 @@
   <div class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <span>PerGenie</span>
-      <button class="del-btn" onclick="toggleSidebar()">✕</button>
+      <button class="del-btn" onclick="toggleSidebar()"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
     </div>
     <div class="section-label">Chat History</div>
     <div class="history-list" id="historyList"></div>
     <div class="sidebar-bottom">
       <button class="settings-row" onclick="toggleTheme()">
-        <span>⚙️ Theme Settings</span>
+        <span style="display:flex;align-items:center;gap:8px;"><i data-lucide="settings" style="width:16px;height:16px;"></i> Theme Settings</span>
         <span id="themeLabel" style="font-size:12px; color:var(--text-secondary);">Light</span>
       </button>
       <div class="profile-card" onclick="openProfileModal()">
@@ -110,6 +112,7 @@
           <div class="profile-name" id="profileName">Founder</div>
           <div class="profile-sub" id="profileEmail">Tap to edit profile</div>
         </div>
+        <i data-lucide="chevron-right" style="width:16px;height:16px;color:var(--text-secondary);"></i>
       </div>
     </div>
   </div>
@@ -131,8 +134,12 @@
     <div class="fade-bottom"></div>
 
     <div class="floating-header">
-      <button class="circle-btn" onclick="toggleSidebar()" title="Menu">☰</button>
-      <button class="circle-btn" onclick="createNewChat()" title="New Chat">✎</button>
+      <button class="circle-btn" onclick="toggleSidebar()" title="Menu">
+        <i data-lucide="align-left" style="width:20px;height:20px;"></i>
+      </button>
+      <button class="circle-btn" onclick="createNewChat()" title="New Chat">
+        <i data-lucide="message-circle-plus" style="width:20px;height:20px;"></i>
+      </button>
     </div>
 
     <div class="chat-scroll" id="chatScroll">
@@ -143,20 +150,23 @@
       <div class="preview-strip" id="previewStrip">
         <img id="previewImg" src="" alt="" />
         <span id="previewName"></span>
-        <button class="remove-file" onclick="clearAttachment()">✕</button>
+        <button class="remove-file" onclick="clearAttachment()"><i data-lucide="x" style="width:14px;height:14px;"></i></button>
       </div>
       <div class="input-pill">
         <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.txt" style="display:none;" onchange="handleFileSelect(event)" />
-        <button class="plus-btn" onclick="document.getElementById('fileInput').click()" title="Attach">+</button>
+        <button class="plus-btn" onclick="document.getElementById('fileInput').click()" title="Attach">
+          <i data-lucide="plus" style="width:22px;height:22px;"></i>
+        </button>
         <div class="divider-line"></div>
         <input type="text" class="chat-input" id="chatInput" placeholder="Ask questions" onfocus="updateActionIcon()" onblur="setTimeout(updateActionIcon, 150)" oninput="updateActionIcon()" onkeydown="if(event.key==='Enter') sendMessage()" />
         <button class="action-btn" id="actionBtn" onclick="handleActionClick()">
-          <span id="micIcon">🎤</span>
-          <span id="arrowIcon" style="display:none; font-weight:bold;">↑</span>
+          <span id="micIcon" style="display:flex;align-items:center;"><i data-lucide="mic" style="width:20px;height:20px;"></i></span>
+          <span id="arrowIcon" style="display:none;align-items:center;"><i data-lucide="arrow-up" style="width:20px;height:20px;"></i></span>
         </button>
       </div>
     </div>
   </div>
+  
     <script>
     const STORAGE_KEY = 'pergenie_clean_sessions';
     const PROFILE_KEY = 'pergenie_user_profile';
@@ -211,8 +221,8 @@
       const mic = document.getElementById('micIcon');
       const arrow = document.getElementById('arrowIcon');
       const active = (document.activeElement === input) || input.value.trim().length > 0 || attachedFile !== null;
-      mic.style.display = active ? 'none' : 'inline';
-      arrow.style.display = active ? 'inline' : 'none';
+      mic.style.display = active ? 'none' : 'flex';
+      arrow.style.display = active ? 'flex' : 'none';
     }
 
     function handleFileSelect(e) {
@@ -403,6 +413,7 @@
     else createNewChat();
     renderHistory();
     renderMessages();
+    lucide.createIcons();
   </script>
 </body>
 </html>
