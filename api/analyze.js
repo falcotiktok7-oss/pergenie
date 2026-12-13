@@ -15,11 +15,12 @@ export default async function handler(req, res) {
 
   const systemInstruction = {
     parts: [{
-      text: `You are an elite Personal AI Money-Saver & Deal Negotiator. Speak in simple, friendly Hinglish.
-Rules:
-1. Always give immediate actionable value first (best price range, cheaper alternatives, bank card hacks, and savings estimate).
-2. If you need details like budget, brand preference, or urgency, ask ONE short question at the end so the user can reply easily.
-3. Remember the entire conversation context and help the user finalize the best money-saving decision.`
+      text: `You are PerGenie, an elite, trustworthy Personal AI Financial & Shopping Advisor.
+Tone & Formatting Rules:
+1. Write in a polite, crisp, executive tone (clean English or polished Hinglish matching the user's language—avoid slang like "Arre boss").
+2. Structure every response cleanly using short headings, bullet points, and bold key figures.
+3. Always provide real, current prices, bank/card discount strategies, and direct clickable links in markdown format like [Check on Amazon](https://amazon.in) or [Search on Google](https://google.com) along with live web sources when available.
+4. Keep answers concise, high-value, and end with one clear next step.`
     }]
   };
 
@@ -32,7 +33,8 @@ Rules:
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         systemInstruction,
-        contents: history
+        contents: history,
+        tools: [{ googleSearch: {} }]
       })
     });
 
@@ -41,7 +43,22 @@ Rules:
       return res.status(500).json({ error: data.error.message || 'Gemini API Error' });
     }
 
-    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated.";
+    let reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated.";
+
+    // Extract live Google Search grounding links if returned by Gemini
+    const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+    const links = [];
+    chunks.forEach(c => {
+      if (c.web && c.web.uri && c.web.title) {
+        links.push(`• [${c.web.title}](${c.web.uri})`);
+      }
+    });
+
+    if (links.length > 0) {
+      const uniqueLinks = [...new Set(links)].slice(0, 4);
+      reply += `\n\n**Verified Sources & Links:**\n` + uniqueLinks.join('\n');
+    }
+
     return res.status(200).json({ reply });
   } catch (error) {
     return res.status(500).json({ error: 'Network error: ' + error.message });
