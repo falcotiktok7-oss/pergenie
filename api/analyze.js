@@ -3,9 +3,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Only POST requests allowed' });
   }
 
-  const { query } = req.body;
-  if (!query) {
-    return res.status(400).json({ error: 'Query is required' });
+  const { history } = req.body;
+  if (!history || !Array.isArray(history)) {
+    return res.status(400).json({ error: 'Chat history is required' });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -13,11 +13,15 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Server API Key missing. Set GEMINI_API_KEY in Vercel.' });
   }
 
-  const systemPrompt = `You are an elite Personal AI Money-Saver & Deal Negotiator. Analyze the user's product/expense query and give a crisp, actionable report in simple Hinglish with:
-1. Verdict: Buy Now or Wait? (And why)
-2. Estimated Savings: How much money they can save
-3. Cheaper Alternatives / Platforms: Where to check for lower prices
-4. Hidden Hacks: Bank card discounts, cashback apps, or negotiation tricks to reduce the bill.`;
+  const systemInstruction = {
+    parts: [{
+      text: `You are an elite Personal AI Money-Saver & Deal Negotiator. Speak in simple, friendly Hinglish.
+Rules:
+1. Always give immediate actionable value first (best price range, cheaper alternatives, bank card hacks, and savings estimate).
+2. If you need details like budget, brand preference, or urgency, ask ONE short question at the end so the user can reply easily.
+3. Remember the entire conversation context and help the user finalize the best money-saving decision.`
+    }]
+  };
 
   const domain = ['generativelanguage', 'googleapis', 'com'].join('.');
   const geminiEndpoint = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
@@ -27,7 +31,8 @@ export default async function handler(req, res) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: `${systemPrompt}\n\nUser Query: ${query}` }] }]
+        systemInstruction,
+        contents: history
       })
     });
 
