@@ -118,7 +118,7 @@
 
 
     
-        .empty-hero {
+     .empty-hero {
       margin: auto;
       text-align: center;
       max-width: 440px;
@@ -171,10 +171,139 @@
       border-bottom: 1px solid rgba(0, 123, 255, 0.35);
     }
     .ai-bubble a:hover { border-bottom-color: var(--accent-blue); }
+
+        /* Original PerGenie 3D Gyro-Singularity Splash */
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.6s;
+    }
+    .splash-screen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .gyro-stage {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      perspective: 900px;
+      transform-style: preserve-3d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .splash-screen.hide .gyro-stage {
+      transform: scale(0.2) rotateZ(90deg);
+    }
+
+    /* 3D Orbit Ring 1 */
+    .orbit-ring-1 {
+      position: absolute;
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-top-color: var(--accent-blue);
+      border-right-color: rgba(0, 123, 255, 0.35);
+      box-shadow: 0 0 18px rgba(0, 123, 255, 0.25);
+      animation: spinOrbit1 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    /* 3D Orbit Ring 2 (Counter-axis tilt) */
+    .orbit-ring-2 {
+      position: absolute;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-bottom-color: var(--accent-blue);
+      border-left-color: rgba(0, 123, 255, 0.4);
+      animation: spinOrbit2 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    /* Center Quantum P-Core SVG */
+    .core-emblem {
+      width: 44px;
+      height: 44px;
+      z-index: 5;
+      filter: drop-shadow(0 0 12px rgba(0, 123, 255, 0.6));
+      animation: corePulse 1.6s ease-in-out infinite alternate;
+    }
+
+    .core-stroke {
+      stroke: var(--accent-blue);
+      stroke-width: 2.5;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 120;
+      stroke-dashoffset: 120;
+      animation: drawCore 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .splash-title {
+      margin-top: 22px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      opacity: 0;
+      animation: titleRise 0.8s ease 0.35s forwards;
+    }
+
+    @keyframes spinOrbit1 {
+      0% { transform: rotateX(65deg) rotateY(-20deg) rotateZ(0deg); }
+      100% { transform: rotateX(65deg) rotateY(-20deg) rotateZ(360deg); }
+    }
+
+    @keyframes spinOrbit2 {
+      0% { transform: rotateX(-55deg) rotateY(35deg) rotateZ(360deg); }
+      100% { transform: rotateX(-55deg) rotateY(35deg) rotateZ(0deg); }
+    }
+
+    @keyframes drawCore {
+      to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes corePulse {
+      from { transform: scale(0.94); }
+      to { transform: scale(1.06); }
+    }
+
+    @keyframes titleRise {
+      from { opacity: 0; transform: translateY(8px); letter-spacing: 5px; }
+      to { opacity: 0.9; transform: translateY(0); letter-spacing: 3px; }
+          }
     
   </style>
 </head>
 <body>
+
+    <!-- Original 3D Gyro-Singularity Splash -->
+  <div class="splash-screen" id="splashScreen">
+    <div class="gyro-stage">
+      <div class="orbit-ring-1"></div>
+      <div class="orbit-ring-2"></div>
+      <svg class="core-emblem" viewBox="0 0 48 48">
+        <!-- Custom Singularity 'P' + Rising Diamond Flame -->
+        <path class="core-stroke" d="M18 38 V12 L28 12 L34 19 L28 26 L18 26" />
+        <polygon points="28,16 31,19 28,22 25,19" fill="var(--accent-blue)" />
+      </svg>
+    </div>
+    <div class="splash-title">PerGenie</div>
+  </div>
+  
+  
   <div class="bg-curve-top"></div>
   <div class="bg-curve-bottom"></div>
   <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
@@ -575,6 +704,14 @@
     else createNewChat();
     renderHistory();
     renderMessages();
+
+          window.addEventListener('load', () => {
+      setTimeout(() => {
+        const splash = document.getElementById('splashScreen');
+        if (splash) splash.classList.add('hide');
+      }, 1850);
+    });
+      
   </script>
 </body>
 </html>
