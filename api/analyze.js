@@ -20,7 +20,7 @@ export default async function handler(req, res) {
 4. Hidden Hacks: Bank card discounts, cashback apps, or negotiation tricks to reduce the bill.`;
 
   const domain = ['generativelanguage', 'googleapis', 'com'].join('.');
-  const geminiEndpoint = `https://${domain}/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+  const geminiEndpoint = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
 
   try {
     const response = await fetch(geminiEndpoint, {
