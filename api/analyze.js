@@ -19,7 +19,10 @@ export default async function handler(req, res) {
 3. Cheaper Alternatives / Platforms: Where to check for lower prices
 4. Hidden Hacks: Bank card discounts, cashback apps, or negotiation tricks to reduce the bill.`;
 
-  const geminiEndpoint = "https://googleapis.com" + apiKey;
+    const host = "https://googleapis.com";
+  const path = "/v1beta/models/gemini-2.5-flash:generateContent";
+  const geminiEndpoint = "https://" + host + path + "?key=" + apiKey;
+  
 
   try {
     const response = await fetch(geminiEndpoint, {
