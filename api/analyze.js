@@ -19,22 +19,25 @@ export default async function handler(req, res) {
 3. Cheaper Alternatives / Platforms: Where to check for lower prices
 4. Hidden Hacks: Bank card discounts, cashback apps, or negotiation tricks to reduce the bill.`;
 
+  const geminiEndpoint = "https://googleapis.com" + apiKey;
+
   try {
-    const response = await fetch(
-      `https://googleapis.com{apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: `${systemPrompt}\n\nUser Query: ${query}` }] }]
-        })
-      }
-    );
+    const response = await fetch(geminiEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: `${systemPrompt}\n\nUser Query: ${query}` }] }]
+      })
+    });
 
     const data = await response.json();
+    if (data.error) {
+      return res.status(500).json({ error: data.error.message || 'Gemini API Error' });
+    }
+
     const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated.";
     return res.status(200).json({ reply });
   } catch (error) {
-    return res.status(500).json({ error: 'Failed to connect to AI engine.' });
+    return res.status(500).json({ error: 'Network error: ' + error.message });
   }
 }
