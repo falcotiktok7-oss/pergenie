@@ -60,7 +60,7 @@
     .fade-top { position: fixed; top: 0; left: 0; right: 0; height: 88px; background: linear-gradient(to bottom, rgba(var(--fade-rgb), 1) 25%, rgba(var(--fade-rgb), 0) 100%); pointer-events: none; z-index: 15; }
     .fade-bottom { position: fixed; bottom: 0; left: 0; right: 0; height: 115px; background: linear-gradient(to top, rgba(var(--fade-rgb), 1) 35%, rgba(var(--fade-rgb), 0) 100%); pointer-events: none; z-index: 15; }
     .chat-scroll { flex: 1; overflow-y: auto; padding: 90px 18px 125px; display: flex; flex-direction: column; scroll-behavior: smooth; }
-    .chat-inner { max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .chat-inner { max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; flex:1; }
     .msg-row { display: flex; width: 100%; }
     .msg-row.user { justify-content: flex-end; }
     .msg-row.ai { justify-content: flex-start; }
@@ -115,6 +115,52 @@
         opacity: 1;
       }
     }
+
+
+    
+        .empty-hero {
+      margin: auto;
+      text-align: center;
+      max-width: 440px;
+      width: 100%;
+      padding: 16px 6px;
+      animation: fadeIn 0.35s ease;
+    }
+    .hero-badge {
+      width: 54px; height: 54px; border-radius: 18px;
+      background: linear-gradient(135deg, rgba(0, 123, 255, 0.14), rgba(0, 123, 255, 0.04));
+      border: 1px solid rgba(0, 123, 255, 0.22);
+      color: var(--accent-blue);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 14px;
+      box-shadow: var(--shadow-float);
+    }
+    .empty-hero h2 {
+      font-size: 21px; font-weight: 700; color: var(--text-primary);
+      margin-bottom: 10px; letter-spacing: -0.3px;
+    }
+    .savings-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(0, 123, 255, 0.08);
+      border: 1px solid rgba(0, 123, 255, 0.18);
+      color: var(--accent-blue);
+      padding: 5px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 600;
+      margin-bottom: 22px;
+    }
+    .chip-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+    }
+    .chip-btn {
+      background: var(--bg-pill); border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-float); border-radius: 16px;
+      padding: 12px 14px; text-align: left; cursor: pointer;
+      color: var(--text-primary); transition: transform 0.15s ease;
+    }
+    .chip-btn:active { transform: scale(0.96); }
+    .chip-btn strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    .chip-btn span { display: block; font-size: 11.5px; color: var(--text-secondary); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     
   </style>
 </head>
@@ -363,7 +409,26 @@
       });
     }
 
+        function getTimeGreeting() {
+      const hr = new Date().getHours();
+      const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{"name":"Founder"}');
+      const name = p.name || 'Founder';
+      if (hr < 12) return 'Good morning, ' + name;
+      if (hr < 17) return 'Good afternoon, ' + name;
+      return 'Good evening, ' + name;
+    }
+
+    function quickAsk(text) {
+      const input = document.getElementById('chatInput');
+      input.value = text;
+      updateActionIcon();
+      sendMessage();
+    }
+
     function appendMessageUI(text, role, imageUrl) {
+      const hero = document.getElementById('emptyHero');
+      if (hero) hero.remove();
+
       const inner = document.getElementById('chatInner');
       const row = document.createElement('div');
       row.className = 'msg-row ' + role;
@@ -397,11 +462,41 @@
       const inner = document.getElementById('chatInner');
       inner.innerHTML = '';
       const session = sessions.find(s => s.id === currentSessionId);
-      if (!session) return;
+
+      if (!session || session.messages.length === 0) {
+        inner.innerHTML =
+          '<div class="empty-hero" id="emptyHero">' +
+            '<div class="hero-badge">' +
+              '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>' +
+            '</div>' +
+            '<h2>' + getTimeGreeting() + '</h2>' +
+            '<div class="savings-pill">' +
+              '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>' +
+              '<span>Avg. user saves ₹4,200/mo with PerGenie</span>' +
+            '</div>' +
+            '<div class="chip-grid">' +
+              '<button class="chip-btn" onclick="quickAsk(\'Best smartphone under ₹25,000 with card discounts\')">' +
+                '<strong>Best Deals</strong><span>Compare &amp; save on gadgets</span>' +
+              '</button>' +
+              '<button class="chip-btn" onclick="quickAsk(\'How can I reduce my monthly mobile and OTT bills?\')">' +
+                '<strong>Cut Bills</strong><span>Lower monthly expenses</span>' +
+              '</button>' +
+              '<button class="chip-btn" onclick="quickAsk(\'Cheapest way to book domestic flights in India\')">' +
+                '<strong>Travel Hacks</strong><span>Save on flights &amp; hotels</span>' +
+              '</button>' +
+              '<button class="chip-btn" onclick="document.getElementById(\'fileInput\').click()">' +
+                '<strong>Scan Bill</strong><span>Upload photo or receipt</span>' +
+              '</button>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
+
       session.messages.forEach(m => {
         appendMessageUI(m.parts[0].text, m.role === 'user' ? 'user' : 'ai', m.image || null);
       });
     }
+
 
     async function sendMessage() {
       const input = document.getElementById('chatInput');
