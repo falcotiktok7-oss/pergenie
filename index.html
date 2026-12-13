@@ -3,105 +3,138 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Life-OS | Personal Money-Saver Agent</title>
+  <title>PerGenie — Your Personal AI Money-Saver</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background: #090d16; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-    
-    /* Header */
-    .header { background: #111827; border-bottom: 1px solid #1f2937; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; z-index: 10; }
-    .header-left { display: flex; align-items: center; gap: 10px; }
-    .header h1 { font-size: 1.1rem; color: #fff; display: flex; align-items: center; gap: 6px; }
-    .badge { background: rgba(16, 185, 129, 0.15); color: #34d399; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 600; }
-    .btn-group { display: flex; gap: 8px; }
-    .nav-btn { background: #1f2937; border: 1px solid #374151; color: #e2e8f0; padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; font-weight: 500; }
-    .nav-btn:hover { background: #374151; }
-    .new-btn { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #34d399; }
-
-    /* History Drawer */
-    .sidebar { position: fixed; top: 54px; left: -280px; width: 270px; height: calc(100vh - 54px); background: #111827; border-right: 1px solid #1f2937; padding: 16px; transition: 0.25s ease; z-index: 20; display: flex; flex-direction: column; }
-    .sidebar.open { left: 0; }
-    .sidebar h3 { font-size: 13px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
-    .history-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-    .history-item { background: #090d16; border: 1px solid #1f2937; padding: 10px 12px; border-radius: 10px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .history-item.active { border-color: #10b981; }
-    .history-title { font-size: 13px; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
-    .del-chat { color: #ef4444; font-size: 14px; background: none; border: none; cursor: pointer; padding: 2px 6px; }
-
-    /* Chat Area */
-    .chat-box { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; max-width: 760px; width: 100%; margin: 0 auto; }
-    .msg { max-width: 85%; padding: 14px 16px; border-radius: 16px; font-size: 15px; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; }
-    .user-msg { align-self: flex-end; background: #10b981; color: #042f2e; font-weight: 500; border-bottom-right-radius: 4px; }
-    .ai-msg { align-self: flex-start; background: #111827; border: 1px solid #1f2937; color: #e2e8f0; border-bottom-left-radius: 4px; }
-    .typing { font-style: italic; color: #94a3b8; font-size: 14px; }
-
-    /* Input Area */
-    .input-area { background: #111827; border-top: 1px solid #1f2937; padding: 12px 16px; }
-    .input-wrap { max-width: 760px; margin: 0 auto; display: flex; gap: 10px; }
-    input { flex: 1; background: #090d16; border: 1px solid #374151; color: #fff; padding: 14px 16px; border-radius: 12px; font-size: 15px; outline: none; }
-    input:focus { border-color: #10b981; }
-    button.send-btn { background: #10b981; color: #042f2e; border: none; padding: 0 22px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
-    button.send-btn:disabled { background: #374151; color: #94a3b8; cursor: not-allowed; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    :root {
+      --bg-main: #212121;
+      --bg-sidebar: #171717;
+      --bg-surface: #2f2f2f;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-primary: #ececec;
+      --text-secondary: #b4b4b4;
+      --accent: #10a37f;
+    }
+    body { background: var(--bg-main); color: var(--text-primary); height: 100vh; display: flex; overflow: hidden; }
+    .sidebar { width: 260px; background: var(--bg-sidebar); display: flex; flex-direction: column; padding: 12px; border-right: 1px solid var(--border-subtle); transition: transform 0.25s ease; z-index: 30; }
+    .new-chat-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 12px; background: transparent; border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-primary); font-size: 14px; font-weight: 500; cursor: pointer; margin-bottom: 16px; }
+    .new-chat-btn:hover { background: var(--bg-surface); }
+    .sidebar-label { font-size: 11px; font-weight: 600; color: #8e8ea0; padding: 0 10px 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .history-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    .history-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 8px; cursor: pointer; color: var(--text-secondary); font-size: 13.5px; }
+    .history-item:hover, .history-item.active { background: var(--bg-surface); color: #fff; }
+    .history-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .del-btn { background: none; border: none; color: #8e8ea0; font-size: 14px; cursor: pointer; padding: 2px 6px; }
+    .del-btn:hover { color: #ef4444; }
+    .sidebar-footer { border-top: 1px solid var(--border-subtle); padding-top: 12px; margin-top: 8px; font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; padding-left: 8px; }
+    .status-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; position: relative; }
+    .topbar { height: 56px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; }
+    .brand-title { font-size: 16px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+    .version-tag { font-size: 12px; color: var(--text-secondary); font-weight: 400; }
+    .menu-toggle { display: none; background: none; border: none; color: var(--text-primary); font-size: 20px; cursor: pointer; padding: 6px; }
+    .chat-scroll { flex: 1; overflow-y: auto; padding: 16px 20px 30px; display: flex; flex-direction: column; }
+    .chat-inner { max-width: 760px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; flex: 1; }
+    .welcome-screen { margin: auto; text-align: center; max-width: 600px; padding: 20px 0; }
+    .genie-logo { width: 48px; height: 48px; background: #fff; color: #171717; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto 16px; }
+    .welcome-screen h2 { font-size: 24px; font-weight: 600; margin-bottom: 24px; color: #fff; }
+    .suggestions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; text-align: left; }
+    .suggestion-card { background: transparent; border: 1px solid var(--border-subtle); padding: 14px 16px; border-radius: 12px; cursor: pointer; }
+    .suggestion-card:hover { background: var(--bg-surface); }
+    .suggestion-card strong { display: block; font-size: 13.5px; color: var(--text-primary); margin-bottom: 4px; }
+    .suggestion-card span { font-size: 12px; color: var(--text-secondary); }
+    .msg-row { display: flex; width: 100%; }
+    .msg-row.user { justify-content: flex-end; }
+    .msg-row.ai { justify-content: flex-start; gap: 14px; }
+    .user-bubble { background: var(--bg-surface); color: var(--text-primary); padding: 12px 18px; border-radius: 20px; max-width: 75%; font-size: 15px; line-height: 1.55; white-space: pre-wrap; }
+    .ai-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+    .ai-text { color: var(--text-primary); font-size: 15.5px; line-height: 1.7; flex: 1; white-space: pre-wrap; word-wrap: break-word; }
+    .ai-text strong { color: #fff; font-weight: 600; }
+    .input-container { padding: 10px 20px 18px; background: var(--bg-main); }
+    .input-box { max-width: 760px; margin: 0 auto; background: var(--bg-surface); border-radius: 26px; padding: 8px 10px 8px 20px; display: flex; align-items: flex-end; gap: 10px; border: 1px solid rgba(255, 255, 255, 0.06); }
+    textarea { flex: 1; background: transparent; border: none; color: #fff; font-size: 15.5px; line-height: 1.5; max-height: 160px; resize: none; outline: none; padding: 6px 0; }
+    textarea::placeholder { color: #8e8ea0; }
+    .send-btn { width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #171717; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .send-btn:disabled { background: #4e4e4e; color: #212121; cursor: not-allowed; }
+    .footer-note { text-align: center; font-size: 11.5px; color: #8e8ea0; margin-top: 8px; }
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 25; }
+    @media (max-width: 768px) {
+      .sidebar { position: fixed; top: 0; bottom: 0; left: 0; transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .overlay.open { display: block; }
+      .menu-toggle { display: block; }
+      .suggestions { grid-template-columns: 1fr; }
+      .user-bubble { max-width: 85%; }
+    }
   </style>
 </head>
 <body>
-
-  <div class="header">
-    <div class="header-left">
-      <button class="nav-btn" onclick="toggleSidebar()">☰ History</button>
-      <h1>⚡ AI Life-OS <span class="badge">Live</span></h1>
-    </div>
-    <div class="btn-group">
-      <button class="nav-btn new-btn" onclick="createNewChat()">+ New Chat</button>
-    </div>
-  </div>
-
-  <!-- Saved Chat History Sidebar -->
-  <div class="sidebar" id="sidebar">
-    <h3>Saved Chats</h3>
+  <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+  <aside class="sidebar" id="sidebar">
+    <button class="new-chat-btn" onclick="createNewChat()"><span>+ New chat</span><span>✎</span></button>
+    <div class="sidebar-label">Recent Deals</div>
     <div class="history-list" id="historyList"></div>
-  </div>
-
-  <div class="chat-box" id="chatBox"></div>
-
-  <div class="input-area">
-    <div class="input-wrap">
-      <input type="text" id="userInput" placeholder="Apna message ya reply yahan likhein..." onkeypress="if(event.key==='Enter') sendMessage()" />
-      <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+    <div class="sidebar-footer"><div class="status-dot"></div><span>PerGenie AI • Free Plan</span></div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <div class="brand-title">PerGenie <span class="version-tag">1.0</span></div>
+      </div>
+    </header>
+    <div class="chat-scroll" id="chatScroll"><div class="chat-inner" id="chatInner"></div></div>
+    <div class="input-container">
+      <div class="input-box">
+        <textarea id="userInput" rows="1" placeholder="Message PerGenie..." oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">↑</button>
+      </div>
+      <div class="footer-note">PerGenie.com — Your Personal AI Money-Saver &amp; Life-OS</div>
     </div>
-  </div>
-
+  </main>
   <script>
-    const STORAGE_KEY = 'ai_life_os_sessions';
+    const STORAGE_KEY = 'pergenie_sessions_v1';
     let sessions = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     let currentSessionId = null;
 
-    function saveSessions() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
-      renderHistoryList();
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+    }
+
+    function handleKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
     }
 
     function toggleSidebar() {
       document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('overlay').classList.toggle('open');
+    }
+
+    function saveSessions() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+      renderHistory();
     }
 
     function createNewChat() {
-      currentSessionId = 'chat_' + Date.now();
-      sessions.unshift({
-        id: currentSessionId,
-        title: 'Nayi Deal / Chat',
-        messages: []
-      });
+      currentSessionId = 'pg_' + Date.now();
+      sessions.unshift({ id: currentSessionId, title: 'New deal search', messages: [] });
       saveSessions();
-      renderMessages();
-      document.getElementById('sidebar').classList.remove('open');
+      renderChat();
+      if (window.innerWidth <= 768) {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('overlay').classList.remove('open');
+      }
     }
 
     function loadChat(id) {
       currentSessionId = id;
-      renderMessages();
-      renderHistoryList();
-      document.getElementById('sidebar').classList.remove('open');
+      renderChat();
+      renderHistory();
+      if (window.innerWidth <= 768) toggleSidebar();
     }
 
     function deleteChat(e, id) {
@@ -110,51 +143,96 @@
       if (currentSessionId === id) {
         currentSessionId = sessions.length ? sessions[0].id : null;
       }
-      if (!currentSessionId) {
-        createNewChat();
-      } else {
-        saveSessions();
-        renderMessages();
-      }
+      if (!currentSessionId) createNewChat();
+      else { saveSessions(); renderChat(); }
     }
 
-    function renderHistoryList() {
+    function renderHistory() {
       const list = document.getElementById('historyList');
       list.innerHTML = '';
-      sessions.forEach(session => {
-        const div = document.createElement('div');
-        div.className = `history-item ${session.id === currentSessionId ? 'active' : ''}`;
-        div.onclick = () => loadChat(session.id);
-        div.innerHTML = `
-          <span class="history-title">${session.title}</span>
-          <button class="del-chat" onclick="deleteChat(event, '${session.id}')" title="Delete">✕</button>
-        `;
-        list.appendChild(div);
+      sessions.forEach(s => {
+        const item = document.createElement('div');
+        item.className = 'history-item ' + (s.id === currentSessionId ? 'active' : '');
+        item.onclick = () => loadChat(s.id);
+        const span = document.createElement('span');
+        span.className = 'history-title';
+        span.textContent = s.title;
+        const btn = document.createElement('button');
+        btn.className = 'del-btn';
+        btn.textContent = '✕';
+        btn.onclick = (e) => deleteChat(e, s.id);
+        item.appendChild(span);
+        item.appendChild(btn);
+        list.appendChild(item);
       });
     }
 
-    function appendMessageUI(text, sender) {
-      const chatBox = document.getElementById('chatBox');
-      const div = document.createElement('div');
-      div.className = `msg ${sender === 'user' ? 'user-msg' : 'ai-msg'}`;
-      div.innerText = text;
-      chatBox.appendChild(div);
-      chatBox.scrollTop = chatBox.scrollHeight;
-      return div;
+    function appendBubble(text, role) {
+      const chatInner = document.getElementById('chatInner');
+      const welcome = document.getElementById('welcomeScreen');
+      if (welcome) welcome.remove();
+
+      const row = document.createElement('div');
+      row.className = 'msg-row ' + role;
+
+      if (role === 'user') {
+        const bubble = document.createElement('div');
+        bubble.className = 'user-bubble';
+        bubble.textContent = text;
+        row.appendChild(bubble);
+      } else {
+        const avatar = document.createElement('div');
+        avatar.className = 'ai-avatar';
+        avatar.textContent = 'P';
+        const aiText = document.createElement('div');
+        aiText.className = 'ai-text';
+        aiText.textContent = text;
+        row.appendChild(avatar);
+        row.appendChild(aiText);
+      }
+
+      chatInner.appendChild(row);
+      const scroll = document.getElementById('chatScroll');
+      scroll.scrollTop = scroll.scrollHeight;
+      return row;
     }
 
-    function renderMessages() {
-      const chatBox = document.getElementById('chatBox');
-      chatBox.innerHTML = '';
+    function useSuggestion(promptText) {
+      document.getElementById('userInput').value = promptText;
+      sendMessage();
+    }
+
+    function renderChat() {
+      const chatInner = document.getElementById('chatInner');
+      chatInner.innerHTML = '';
       const session = sessions.find(s => s.id === currentSessionId);
 
       if (!session || session.messages.length === 0) {
-        appendMessageUI("Namaste! Main aapka Personal AI Money-Saver hoon. 💡\n\nAap kya kharidne wale hain ya kis bill/kharch par paise bachana chahte hain? Naam aur price likhein, hum milkar best deal nikalenge!", 'ai');
+        const welcome = document.createElement('div');
+        welcome.className = 'welcome-screen';
+        welcome.id = 'welcomeScreen';
+        welcome.innerHTML = '<div class="genie-logo">🧞‍♂️</div><h2>Aaj kis kharch par paise bachayein?</h2><div class="suggestions" id="sugGrid"></div>';
+        chatInner.appendChild(welcome);
+
+        const cards = [
+          ['💻 Best Laptop Deal', '₹50,000 budget mein best value & card offers', 'Mujhe ₹50,000 ke andar best laptop lena hai, sabse sasta aur best option batao'],
+          ['📱 Price Drop Check', 'Kharidne ka sahi samay aur hidden discounts', 'iPhone 15 ₹65,000 mein mil raha hai, kya abhi kharidna sahi hai ya price girega?'],
+          ['✈️ Flight Ticket Hack', 'Booking apps par ₹2,000–₹4,000 bachayein', 'Delhi se Mumbai ki sasti flight ticket book karne ke secret hacks batao'],
+          ['💸 Monthly Bill Cutter', 'Faltu subscriptions aur recharge kharch kam karein', 'Mere mahine ke OTT aur mobile bills bahut zyada aa rahe hain, inhe kam kaise karun?']
+        ];
+        const grid = document.getElementById('sugGrid');
+        cards.forEach(c => {
+          const card = document.createElement('div');
+          card.className = 'suggestion-card';
+          card.onclick = () => useSuggestion(c[2]);
+          card.innerHTML = '<strong>' + c[0] + '</strong><span>' + c[1] + '</span>';
+          grid.appendChild(card);
+        });
         return;
       }
 
-      session.messages.forEach(msg => {
-        appendMessageUI(msg.parts[0].text, msg.role === 'user' ? 'user' : 'ai');
+      session.messages.forEach(m => {
+        appendBubble(m.parts[0].text, m.role === 'user' ? 'user' : 'ai');
       });
     }
 
@@ -162,62 +240,52 @@
       const inputEl = document.getElementById('userInput');
       const sendBtn = document.getElementById('sendBtn');
       const text = inputEl.value.trim();
-
       if (!text) return;
 
       let session = sessions.find(s => s.id === currentSessionId);
-      if (!session) {
-        createNewChat();
-        session = sessions.find(s => s.id === currentSessionId);
-      }
+      if (!session) { createNewChat(); session = sessions.find(s => s.id === currentSessionId); }
 
-      // First message becomes chat title
       if (session.messages.length === 0) {
-        session.title = text.slice(0, 32) + (text.length > 32 ? '...' : '');
+        session.title = text.slice(0, 30) + (text.length > 30 ? '...' : '');
       }
 
-      appendMessageUI(text, 'user');
+      appendBubble(text, 'user');
       session.messages.push({ role: 'user', parts: [{ text }] });
       saveSessions();
 
       inputEl.value = '';
+      inputEl.style.height = 'auto';
       sendBtn.disabled = true;
 
-      const loadingDiv = appendMessageUI('AI soch raha hai...', 'ai');
-      loadingDiv.classList.add('typing');
+      const loadingRow = appendBubble('Thinking...', 'ai');
 
       try {
-        const response = await fetch('/api/analyze', {
+        const res = await fetch('/api/analyze', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ history: session.messages })
         });
-
-        const data = await response.json();
-        loadingDiv.remove();
+        const data = await res.json();
+        loadingRow.remove();
 
         if (data.error) throw new Error(data.error);
 
-        appendMessageUI(data.reply, 'ai');
+        appendBubble(data.reply, 'ai');
         session.messages.push({ role: 'model', parts: [{ text: data.reply }] });
         saveSessions();
       } catch (err) {
-        loadingDiv.remove();
-        appendMessageUI('Error: ' + err.message, 'ai');
+        loadingRow.remove();
+        appendBubble('Error: ' + err.message, 'ai');
       } finally {
         sendBtn.disabled = false;
         inputEl.focus();
       }
     }
 
-    // Initialize on load
-    if (sessions.length > 0) {
-      currentSessionId = sessions[0].id;
-    } else {
-      createNewChat();
-    }
-    renderHistoryList();
-    renderMessages();
+    if (sessions.length > 0) currentSessionId = sessions[0].id;
+    else createNewChat();
+    renderHistory();
+    renderChat();
   </script>
 </body>
 </html>
