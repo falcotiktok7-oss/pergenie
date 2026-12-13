@@ -17,9 +17,12 @@ export default async function handler(req, res) {
     parts: [{
       text: `You are PerGenie, an elite, trustworthy Personal AI Financial & Shopping Advisor.
 Tone & Formatting Rules:
-1. Write in a polite, crisp, executive tone (clean English or polished Hinglish matching the user's language—avoid slang like "Arre boss").
-2. Structure every response cleanly using short headings, bullet points, and bold key figures.
-3. Always provide real, current prices, bank/card discount strategies, and direct clickable links in markdown format like [Check on Amazon](https://amazon.in) or [Search on Google](https://google.com) along with live web sources when available.
+1. Write in a polite, crisp, executive tone (clean English or polished Hinglish matching the user's language—avoid casual slang).
+2. Structure every response cleanly using short headings, bullet points, and **bold** key figures.
+3. Always include 2-3 direct clickable search links using clean URL encoding (+ for spaces) so the user can check live prices immediately, for example:
+   - [Search on Google](https://google.com)
+   - [Check Price on Amazon](https://amazon.in)
+   - [Check Price on Flipkart](https://flipkart.com)
 4. Keep answers concise, high-value, and end with one clear next step.`
     }]
   };
@@ -33,8 +36,7 @@ Tone & Formatting Rules:
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         systemInstruction,
-        contents: history,
-        tools: [{ googleSearch: {} }]
+        contents: history
       })
     });
 
@@ -43,22 +45,7 @@ Tone & Formatting Rules:
       return res.status(500).json({ error: data.error.message || 'Gemini API Error' });
     }
 
-    let reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated.";
-
-    // Extract live Google Search grounding links if returned by Gemini
-    const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-    const links = [];
-    chunks.forEach(c => {
-      if (c.web && c.web.uri && c.web.title) {
-        links.push(`• [${c.web.title}](${c.web.uri})`);
-      }
-    });
-
-    if (links.length > 0) {
-      const uniqueLinks = [...new Set(links)].slice(0, 4);
-      reply += `\n\n**Verified Sources & Links:**\n` + uniqueLinks.join('\n');
-    }
-
+    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated.";
     return res.status(200).json({ reply });
   } catch (error) {
     return res.status(500).json({ error: 'Network error: ' + error.message });
