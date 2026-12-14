@@ -584,7 +584,6 @@
       });
     }
       
-
     async function sendMessage() {
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
@@ -602,7 +601,8 @@
 
       const newIdx = session.messages.length;
       appendMessageUI(text, 'user', imgPreview, newIdx);
-
+      session.messages.push({ role: 'user', parts: [{ text: displayPrompt }], image: imgPreview });
+      saveSessions();
 
       input.value = '';
       clearAttachment();
@@ -645,3 +645,5 @@
   </script>
 </body>
 </html>
+
+
