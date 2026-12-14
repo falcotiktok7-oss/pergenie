@@ -434,7 +434,21 @@
       return safe;
     }
       
-    function appendMessageUI(text, role, imageUrl) {
+    
+    function editUserMessage(msgIndex) {
+      const session = sessions.find(s => s.id === currentSessionId);
+      if (!session || !session.messages[msgIndex]) return;
+      const oldText = session.messages[msgIndex].parts[0].text;
+      session.messages = session.messages.slice(0, msgIndex);
+      saveSessions();
+      renderMessages();
+      const input = document.getElementById('chatInput');
+      input.value = oldText;
+      input.focus();
+      updateActionIcon();
+    }
+
+    function appendMessageUI(text, role, imageUrl, msgIndex) {
       const hero = document.getElementById('emptyHero');
       if (hero) hero.remove();
 
@@ -443,6 +457,9 @@
       row.className = 'msg-row ' + role;
 
       if (role === 'user') {
+        const wrap = document.createElement('div');
+        wrap.className = 'user-msg-wrap';
+
         const bubble = document.createElement('div');
         bubble.className = 'user-bubble';
         if (imageUrl) {
@@ -455,7 +472,32 @@
           div.textContent = text;
           bubble.appendChild(div);
         }
-        row.appendChild(bubble);
+        wrap.appendChild(bubble);
+
+        if (text && typeof msgIndex === 'number') {
+          const actions = document.createElement('div');
+          actions.className = 'msg-actions';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.className = 'msg-act-btn';
+          copyBtn.textContent = 'Copy';
+          copyBtn.onclick = () => {
+            navigator.clipboard.writeText(text);
+            copyBtn.textContent = 'Copied';
+            setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
+          };
+
+          const editBtn = document.createElement('button');
+          editBtn.className = 'msg-act-btn';
+          editBtn.textContent = 'Edit';
+          editBtn.onclick = () => editUserMessage(msgIndex);
+
+          actions.appendChild(copyBtn);
+          actions.appendChild(editBtn);
+          wrap.appendChild(actions);
+        }
+
+        row.appendChild(wrap);
       } else {
         const bubble = document.createElement('div');
         bubble.className = 'ai-bubble';
@@ -537,10 +579,11 @@
         return;
       }
 
-      session.messages.forEach(m => {
-        appendMessageUI(m.parts[0].text, m.role === 'user' ? 'user' : 'ai', m.image || null);
+      session.messages.forEach((m, idx) => {
+        appendMessageUI(m.parts[0].text, m.role === 'user' ? 'user' : 'ai', m.image || null, idx);
       });
     }
+      
 
     async function sendMessage() {
       const input = document.getElementById('chatInput');
