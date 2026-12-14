@@ -322,6 +322,13 @@
     }
 
     function updateActionIcon() {
+      const blankMsg = document.getElementById('blankPromptMsg');
+      if (blankMsg && document.activeElement === input) {
+        blankMsg.style.opacity = '0';
+        blankMsg.style.transform = 'translateY(-6px)';
+        setTimeout(() => { if (blankMsg) blankMsg.remove(); }, 220);
+      }
+      
       const input = document.getElementById('chatInput');
       const mic = document.getElementById('micIcon');
       const arrow = document.getElementById('arrowIcon');
@@ -455,7 +462,7 @@
       sendMessage();
     }
 
-        function formatRichText(raw) {
+    function formatRichText(raw) {
       let text = raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const gHost = String.fromCharCode(119,119,119,46,103,111,111,103,108,101,46,99,111,109);
       const mapsUrlBase = 'https:' + String.fromCharCode(47,47) + gHost + '/maps/search/?api=1&query=';
@@ -497,7 +504,7 @@
         }
                           
     
-        function editUserMessage(msgIndex) {
+     function editUserMessage(msgIndex) {
       const session = sessions.find(s => s.id === currentSessionId);
       if (!session || !session.messages[msgIndex]) return;
       const oldText = session.messages[msgIndex].parts[0].text;
@@ -593,6 +600,16 @@
       const session = sessions.find(s => s.id === currentSessionId);
 
       if (!session || session.messages.length === 0) {
+      
+        if (isBlankNewChat) {
+          inner.innerHTML =
+            '<div id="blankPromptMsg" style="margin:auto; text-align:center; padding:20px; transition:opacity 0.25s ease, transform 0.25s ease;">' +
+              '<div style="font-size:18px; font-weight:600; color:var(--text-primary); margin-bottom:6px;">What’s on your mind today?</div>' +
+              '<div style="font-size:13px; color:var(--text-secondary);">Ask anything — shopping deals, local places, or daily tasks.</div>' +
+            '</div>';
+          return;
+                }
+        
         const hero = document.createElement('div');
         hero.className = 'empty-hero';
         hero.id = 'emptyHero';
