@@ -83,7 +83,7 @@
     .hero-ring-1 { position: absolute; width: 64px; height: 64px; border-radius: 50%; border: 1.8px solid transparent; border-top-color: var(--accent-blue); border-right-color: rgba(0, 123, 255, 0.3); animation: spin1 3s linear infinite; }
     .hero-ring-2 { position: absolute; width: 50px; height: 50px; border-radius: 50%; border: 1.8px solid transparent; border-bottom-color: var(--accent-blue); border-left-color: rgba(0, 123, 255, 0.35); animation: spin2 2.4s linear infinite; }
     .empty-hero h2 { font-size: 21px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; }
-    .savings-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(0, 123, 255, 0.08); border: 1px solid rgba(0, 123, 255, 0.18); color: var(--accent-blue); padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-bottom: 22px; min-height: 30px; }
+    .savings-pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: rgba(0, 123, 255, 0.08); border: 1px solid rgba(0, 123, 255, 0.18); color: var(--accent-blue); padding: 0 14px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-bottom: 22px; height: 32px; width: 100%; max-width: 340px; overflow: hidden; white-space: nowrap; }
     .ticker-text { display: inline-block; transition: opacity 0.3s ease, transform 0.3s ease; }
     .ticker-text.slide-out { opacity: 0; transform: translateY(-6px); }
     .chip-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
@@ -232,10 +232,12 @@
 
     const SAVINGS_MESSAGES = [
       "Avg. user saves ₹4,200/mo with PerGenie",
-      "Smart AI scans 100+ bank & card offers in seconds",
-      "Stop overpaying — get instant price drop alerts",
-      "100% free personal AI built to protect your wallet"
+      "Scans 100+ bank & card offers in seconds",
+      "Get instant price drops & hidden coupons",
+      "100% free AI built to protect your wallet"
     ];
+
+
 
     function applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
