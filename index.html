@@ -713,7 +713,9 @@
         const dist = getField('Distance');
         const addr = getField('Address');
         const high = getField('Highlights');
-        const query = encodeURIComponent(name + ' ' + addr);
+        const coords = getField('Coords');
+        const query = coords ? encodeURIComponent(coords) : encodeURIComponent(name + ' ' + addr);
+
 
         return '<div class="place-card">' +
           '<div class="place-top"><div class="place-name">' + name + '</div><div class="place-rating">' + rating + '</div></div>' +
