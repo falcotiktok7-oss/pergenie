@@ -452,9 +452,12 @@
 
         function formatRichText(raw) {
       let text = raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const gHost = String.fromCharCode(119,119,119,46,103,111,111,103,108,101,46,99,111,109);
+      const mapsUrlBase = 'https:' + String.fromCharCode(47,47) + gHost + '/maps/search/?api=1&query=';
+      const dirUrlBase = 'https:' + String.fromCharCode(47,47) + gHost + '/maps/dir/?api=1&destination=';
 
-      // Convert [PLACE_CARD]...[/PLACE_CARD] into interactive Google-style cards
-      text = text.replace(/\[PLACE_CARD\]([\s\S]*?)\[\/PLACE_CARD\]/g, function(_, block) {
+      const cardRegex = new RegExp('\\[PLACE_CARD\\]([\\s\\S]*?)\\[\\/PLACE_CARD\\]', 'g');
+      text = text.replace(cardRegex, function(_, block) {
         const getField = (label) => {
           const m = block.match(new RegExp('^' + label + ':\\s*(.*)$', 'mi'));
           return m ? m[1].trim() : '';
@@ -467,8 +470,6 @@
         const addr = getField('Address');
         const high = getField('Highlights');
         const query = encodeURIComponent(name + ' ' + addr);
-        const mapsUrl = 'https://google.com' + query;
-        const dirUrl = 'https://google.com' + query;
 
         return '<div class="place-card">' +
           '<div class="place-top"><div class="place-name">' + name + '</div><div class="place-rating">' + rating + '</div></div>' +
@@ -476,22 +477,20 @@
           (addr ? '<div style="font-size:12px;color:var(--text-secondary);">📍 ' + addr + '</div>' : '') +
           (high ? '<div class="place-desc">' + high + '</div>' : '') +
           '<div class="place-actions">' +
-            '<a class="place-btn primary" href="' + mapsUrl + '" target="_blank" rel="noopener noreferrer">View on Maps &amp; Reviews</a>' +
-            '<a class="place-btn secondary" href="' + dirUrl + '" target="_blank" rel="noopener noreferrer">Directions ↗</a>' +
+            '<a class="place-btn primary" href="' + mapsUrlBase + query + '" target="_blank" rel="noopener noreferrer">View on Maps &amp; Reviews</a>' +
+            '<a class="place-btn secondary" href="' + dirUrlBase + query + '" target="_blank" rel="noopener noreferrer">Directions ↗</a>' +
           '</div>' +
         '</div>';
       });
 
-      text = text.replace(/^###\s+(.*)$/gm, '<div style="font-size:16.5px;font-weight:700;margin:12px 0 6px;">$1</div>');
-      text = text.replace(/^##\s+(.*)$/gm, '<div style="font-size:17.5px;font-weight:700;margin:14px 0 6px;">$1</div>');
-      text = text.replace(/^\s*[\*\-]\s+/gm, '• ');
-      text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-      const linkPattern = new RegExp('\\[([^\\]]+)\\]\\((https?:[^\\s)]+)\\)', 'g');
-      text = text.replace(linkPattern, '<a href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>');
+      text = text.replace(new RegExp('^###\\s+(.*)$', 'gm'), '<div style="font-size:16.5px;font-weight:700;margin:12px 0 6px;">$1</div>');
+      text = text.replace(new RegExp('^##\\s+(.*)$', 'gm'), '<div style="font-size:17.5px;font-weight:700;margin:14px 0 6px;">$1</div>');
+      text = text.replace(new RegExp('^\\s*[\\*\\-]\\s+', 'gm'), '• ');
+      text = text.replace(new RegExp('\\*\\*(.*?)\\*\\*', 'g'), '<strong>$1</strong>');
+      text = text.replace(new RegExp('\\[([^\\]]+)\\]\\((https?:[^\\s)]+)\\)', 'g'), '<a href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>');
       return text;
-    }
-
-      
+        }
+                          
     
     function editUserMessage(msgIndex) {
       const session = sessions.find(s => s.id === currentSessionId);
