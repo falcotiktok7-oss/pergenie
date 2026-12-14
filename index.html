@@ -132,6 +132,33 @@
     .msg-actions { display: flex; gap: 10px; margin-top: 5px; padding-right: 4px; }
     .msg-act-btn { background: none; border: none; color: var(--text-secondary); font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; opacity: 0.75; }
     .msg-act-btn:hover { opacity: 1; color: var(--text-primary); }
+
+        /* Google-Style Local Place Cards */
+    .place-card {
+      background: var(--bg-pill);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-float);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin: 10px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.15s ease;
+    }
+    .place-card:active { transform: scale(0.98); }
+    .place-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .place-name { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+    .place-rating { background: rgba(16, 163, 127, 0.12); color: #10a37f; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 8px; white-space: nowrap; }
+    .place-meta { font-size: 12.5px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 8px; }
+    .place-desc { font-size: 13.5px; color: var(--text-primary); line-height: 1.45; }
+    .place-actions { display: flex; gap: 8px; margin-top: 6px; }
+    .place-btn {
+      flex: 1; text-align: center; padding: 8px 10px; border-radius: 10px;
+      font-size: 12.5px; font-weight: 600; text-decoration: none; border: none;
+    }
+    .place-btn.primary { background: var(--accent-blue); color: #ffffff !important; border-bottom: none !important; }
+    .place-btn.secondary { background: var(--bg-user-bubble); color: var(--text-primary) !important; border-bottom: none !important; }
     
   </style>
 </head>
@@ -423,16 +450,47 @@
       sendMessage();
     }
 
-    function formatRichText(raw) {
-      let safe = raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      safe = safe.replace(/^###\s+(.*)$/gm, '<div style="font-size:16.5px;font-weight:700;margin:12px 0 6px;">$1</div>');
-      safe = safe.replace(/^##\s+(.*)$/gm, '<div style="font-size:17.5px;font-weight:700;margin:14px 0 6px;">$1</div>');
-      safe = safe.replace(/^\s*[\*\-]\s+/gm, '• ');
-      safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        function formatRichText(raw) {
+      let text = raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+      // Convert [PLACE_CARD]...[/PLACE_CARD] into interactive Google-style cards
+      text = text.replace(/\[PLACE_CARD\]([\s\S]*?)\[\/PLACE_CARD\]/g, function(_, block) {
+        const getField = (label) => {
+          const m = block.match(new RegExp('^' + label + ':\\s*(.*)$', 'mi'));
+          return m ? m[1].trim() : '';
+        };
+        const name = getField('Name') || 'Local Place';
+        const cat = getField('Category');
+        const rating = getField('Rating') || '★ 4.4';
+        const price = getField('Price');
+        const dist = getField('Distance');
+        const addr = getField('Address');
+        const high = getField('Highlights');
+        const query = encodeURIComponent(name + ' ' + addr);
+        const mapsUrl = 'https://google.com' + query;
+        const dirUrl = 'https://google.com' + query;
+
+        return '<div class="place-card">' +
+          '<div class="place-top"><div class="place-name">' + name + '</div><div class="place-rating">' + rating + '</div></div>' +
+          '<div class="place-meta">' + (cat ? '<span>' + cat + '</span>•' : '') + (price ? '<span>' + price + '</span>•' : '') + (dist ? '<span>' + dist + '</span>' : '') + '</div>' +
+          (addr ? '<div style="font-size:12px;color:var(--text-secondary);">📍 ' + addr + '</div>' : '') +
+          (high ? '<div class="place-desc">' + high + '</div>' : '') +
+          '<div class="place-actions">' +
+            '<a class="place-btn primary" href="' + mapsUrl + '" target="_blank" rel="noopener noreferrer">View on Maps &amp; Reviews</a>' +
+            '<a class="place-btn secondary" href="' + dirUrl + '" target="_blank" rel="noopener noreferrer">Directions ↗</a>' +
+          '</div>' +
+        '</div>';
+      });
+
+      text = text.replace(/^###\s+(.*)$/gm, '<div style="font-size:16.5px;font-weight:700;margin:12px 0 6px;">$1</div>');
+      text = text.replace(/^##\s+(.*)$/gm, '<div style="font-size:17.5px;font-weight:700;margin:14px 0 6px;">$1</div>');
+      text = text.replace(/^\s*[\*\-]\s+/gm, '• ');
+      text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
       const linkPattern = new RegExp('\\[([^\\]]+)\\]\\((https?:[^\\s)]+)\\)', 'g');
-      safe = safe.replace(linkPattern, '<a href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>');
-      return safe;
+      text = text.replace(linkPattern, '<a href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>');
+      return text;
     }
+
       
     
     function editUserMessage(msgIndex) {
@@ -617,12 +675,23 @@
       dots.appendChild(document.createElement('span'));
       loadingRow.querySelector('.ai-bubble').appendChild(dots);
 
-      try {
+            try {
+        let userLocation = null;
+        if (navigator.geolocation) {
+          userLocation = await new Promise((resolve) => {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+              () => resolve(null),
+              { timeout: 3000 }
+            );
+          });
+        }
+
         const apiHistory = session.messages.map(m => ({ role: m.role, parts: m.parts }));
         const res = await fetch('/api/analyze', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ history: apiHistory })
+          body: JSON.stringify({ history: apiHistory, userLocation })
         });
         const data = await res.json();
         loadingRow.remove();
@@ -634,7 +703,7 @@
         loadingRow.remove();
         appendMessageUI('Error: ' + err.message, 'ai');
       }
-    }
+
 
     createNewChat();
     renderHistory();
