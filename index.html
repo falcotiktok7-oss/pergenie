@@ -475,31 +475,120 @@
       document.getElementById('previewStrip').style.display = 'none';
       updateActionIcon();
     }
-    function startVoiceInput() {
+      
+    let activeRecognition = null;
+    let audioCtx = null;
+    let micStream = null;
+    let waveAnimId = null;
+    let liveSpokenText = '';
+
+    async function startVoiceInput() {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) { alert('Voice input not supported in this browser.'); return; }
-      const rec = new SpeechRec();
-      rec.lang = 'en-IN';
-      const btn = document.getElementById('actionBtn');
-      rec.onstart = () => btn.classList.add('recording');
-      rec.onend = () => { btn.classList.remove('recording'); updateActionIcon(); };
-      rec.onresult = (ev) => {
-        const input = document.getElementById('chatInput');
-        input.value = ev.results[0][0].transcript;
-        input.focus();
-        updateActionIcon();
+      if (!SpeechRec) {
+        alert('Voice recognition is not supported in this browser.');
+        return;
+      }
+
+      // Morph chat pill smoothly into 3D Liquid Voice Capsule
+      document.getElementById('inputPill').style.display = 'none';
+      document.getElementById('voiceDock').classList.add('active');
+      document.getElementById('voiceStatusText').textContent = 'Listening...';
+      liveSpokenText = '';
+
+      // Start real-time microphone audio wave detection
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioCtx.createMediaStreamSource(micStream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 64;
+        source.connect(analyser);
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+        function animateLiquid() {
+          analyser.getByteFrequencyData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+          const avg = sum / dataArray.length;
+          // Map voice volume (0-120) to water wave height (62% down to 18%)
+          const waterLevel = Math.max(18, Math.min(62, 62 - (avg * 0.65)));
+          const w1 = document.getElementById('wave1');
+          const w2 = document.getElementById('wave2');
+          if (w1) w1.style.top = waterLevel + '%';
+          if (w2) w2.style.top = (waterLevel + 4) + '%';
+          waveAnimId = requestAnimationFrame(animateLiquid);
+        }
+        animateLiquid();
+      } catch (e) {}
+
+      // Start Speech-to-Text and auto-send to AI when user finishes speaking
+      activeRecognition = new SpeechRec();
+      activeRecognition.lang = 'en-IN';
+      activeRecognition.interimResults = true;
+
+      activeRecognition.onresult = (ev) => {
+        let transcript = '';
+        for (let i = 0; i < ev.results.length; i++) {
+          transcript += ev.results[i][0].transcript;
+        }
+        liveSpokenText = transcript.trim();
+        if (liveSpokenText) {
+          document.getElementById('voiceStatusText').textContent = liveSpokenText;
+        }
       };
-      rec.start();
+
+      activeRecognition.onend = () => {
+        const finalSpeech = liveSpokenText;
+        exitVoiceMode(false);
+        if (finalSpeech) {
+          document.getElementById('chatInput').value = finalSpeech;
+          sendMessage();
+        }
+      };
+
+      activeRecognition.onerror = () => {
+        exitVoiceMode(false);
+      };
+
+      activeRecognition.start();
+    }
+
+    function exitVoiceMode(shouldSendNow) {
+      if (waveAnimId) cancelAnimationFrame(waveAnimId);
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+      if (activeRecognition) {
+        const rec = activeRecognition;
+        activeRecognition = null;
+        try { rec.stop(); } catch (e) {}
+      }
+
+      document.getElementById('voiceDock').classList.remove('active');
+      document.getElementById('inputPill').style.display = 'flex';
+      updateActionIcon();
+
+      if (shouldSendNow && liveSpokenText) {
+        document.getElementById('chatInput').value = liveSpokenText;
+        liveSpokenText = '';
+        sendMessage();
+      }
     }
 
     function handleActionClick() {
       const input = document.getElementById('chatInput');
       if (input.value.trim().length > 0 || attachedFile !== null) {
         sendMessage();
-      } else if (document.activeElement !== input) {
+      } else {
         startVoiceInput();
       }
     }
+
 
     function saveSessions() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
