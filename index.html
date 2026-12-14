@@ -159,6 +159,110 @@
     }
     .place-btn.primary { background: var(--accent-blue); color: #ffffff !important; border-bottom: none !important; }
     .place-btn.secondary { background: var(--bg-user-bubble); color: var(--text-primary) !important; border-bottom: none !important; }
+
+        /* Voice Mode Morphing & 3D Liquid Water Capsule */
+    .voice-dock-row {
+      max-width: 580px;
+      margin: 0 auto;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: voiceFadeIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .voice-dock-row.active {
+      display: flex;
+    }
+    @keyframes voiceFadeIn {
+      from { opacity: 0; transform: scale(0.92) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .voice-left-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .voice-side-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--bg-pill);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-float);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.2s;
+    }
+    .voice-side-btn:active { transform: scale(0.92); }
+    .voice-side-btn.send-back {
+      background: var(--accent-blue);
+      color: #ffffff;
+      border: none;
+    }
+
+    /* Center Compact 3D Liquid Blue Capsule */
+    .liquid-capsule {
+      position: relative;
+      width: 190px;
+      height: 52px;
+      border-radius: 999px;
+      background: var(--bg-pill);
+      border: 1.5px solid rgba(0, 123, 255, 0.35);
+      box-shadow: 0 8px 28px rgba(0, 123, 255, 0.22), inset 0 2px 8px rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    /* 3D Rotating Liquid Blue Water Layers */
+    .liquid-wave-1, .liquid-wave-2 {
+      position: absolute;
+      left: -35%;
+      width: 170%;
+      height: 220%;
+      top: 55%;
+      border-radius: 42%;
+      background: linear-gradient(180deg, rgba(0, 140, 255, 0.75) 0%, rgba(0, 85, 230, 0.95) 100%);
+      transition: top 0.12s ease-out;
+      pointer-events: none;
+    }
+    .liquid-wave-1 {
+      animation: liquidSpin 4.5s linear infinite;
+      opacity: 0.85;
+    }
+    .liquid-wave-2 {
+      border-radius: 38%;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.55) 0%, rgba(0, 123, 255, 0.85) 100%);
+      animation: liquidSpin 3.2s linear infinite reverse;
+      opacity: 0.7;
+    }
+    @keyframes liquidSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .liquid-label {
+      position: relative;
+      z-index: 3;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-shadow: 0 1px 4px rgba(255, 255, 255, 0.4);
+      letter-spacing: 0.3px;
+      max-width: 155px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     
   </style>
 </head>
