@@ -118,14 +118,17 @@ Coords: lat,lng
   const domain = String.fromCharCode(103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109);
   const streamUrl = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse&key=${apiKey}`;
 
-  try {
+    try {
     const response = await fetch(streamUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         systemInstruction,
         contents: history,
-        generationConfig: { temperature: 0.4, maxOutputTokens: 900 }
+        generationConfig: {
+          temperature: 0.5,
+          maxOutputTokens: 4096
+        }
       })
     });
 
@@ -140,12 +143,15 @@ Coords: lat,lng
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
+    let sseBuffer = '';
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      const chunk = decoder.decode(value, { stream: true });
-      const lines = chunk.split('\n');
+      sseBuffer += decoder.decode(value, { stream: true });
+      const lines = sseBuffer.split('\n');
+      sseBuffer = lines.pop();
+
       for (const line of lines) {
         if (line.startsWith('data: ')) {
           try {
@@ -159,9 +165,17 @@ Coords: lat,lng
       }
     }
 
+    if (sseBuffer.startsWith('data: ')) {
+      try {
+        const json = JSON.parse(sseBuffer.slice(6));
+        const partText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (partText) res.write(`data: ${JSON.stringify({ text: partText })}\n\n`);
+      } catch (e) {}
+    }
+
     res.write('data: [DONE]\n\n');
     res.end();
   } catch (error) {
     res.status(500).json({ error: 'Network error: ' + error.message });
-  }
-}
+     }
+  
