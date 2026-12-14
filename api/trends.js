@@ -1,3 +1,5 @@
+const userCountry = (req.headers['x-vercel-ip-country'] || req.query.region || 'US').toUpperCase();
+
 export default async function handler(req, res) {
   try {
     // Auto-detect user's country from Vercel edge header (defaults to US/Global)
