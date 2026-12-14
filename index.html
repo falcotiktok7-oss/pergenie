@@ -362,6 +362,20 @@
       opacity: 0;
       transform: translateY(8px);
       }
+
+
+
+        /* Fail-Proof Pure CSS Auto-Hide for Splash Screen */
+    .splash-screen {
+      animation: splashAutoDismiss 0.55s ease 1.8s forwards;
+    }
+    @keyframes splashAutoDismiss {
+      to {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+    }
     
   </style>
 </head>
