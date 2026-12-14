@@ -358,25 +358,25 @@
         </button>
       </div>
 
-            <!-- 3D Liquid Voice Capsule Dock -->
       <div class="voice-dock-row" id="voiceDock">
-        <div class="voice-left-controls">
-          <button class="voice-side-btn" onclick="document.getElementById('fileInput').click()" title="Attach">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          </button>
-          <button class="voice-side-btn send-back" onclick="exitVoiceMode(true)" title="Send & Back to Chat">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
-          </button>
-        </div>
+        <!-- Left: + Attach Button -->
+        <button class="voice-side-btn" onclick="document.getElementById('fileInput').click()" title="Attach">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
 
+        <!-- Center: 3D Liquid Blue Voice Capsule -->
         <div class="liquid-capsule" id="liquidCapsule">
           <div class="liquid-wave-1" id="wave1"></div>
           <div class="liquid-wave-2" id="wave2"></div>
           <span class="liquid-label" id="voiceStatusText">Listening...</span>
         </div>
 
-        <div style="width:96px; flex-shrink:0;"></div>
+        <!-- Right: Send & Back to Chat Button -->
+        <button class="voice-side-btn send-back" onclick="exitVoiceMode(true)" title="Send &amp; Back">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        </button>
       </div>
+
       
     </div>
   </div>
