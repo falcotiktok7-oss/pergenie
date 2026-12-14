@@ -639,7 +639,8 @@
         // Show instant cards first, then replace with live Google Trends
         drawCards(fallbackChips);
 
-        fetch('/api/trends')
+       const browserRegion = (navigator.language.split('-')[1] || '').toUpperCase();
+        fetch('/api/trends?region=' + browserRegion)
           .then(r => r.json())
           .then(data => {
             if (data.trends && data.trends.length >= 4 && document.getElementById('emptyHero')) {
@@ -648,6 +649,7 @@
             }
           })
           .catch(() => {});
+
 
         hero.appendChild(grid);
         inner.appendChild(hero);
