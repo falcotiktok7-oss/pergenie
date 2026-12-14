@@ -642,7 +642,7 @@
       });
     }
 
-    async function sendMessage() {
+      async function sendMessage() {
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
       if (!text && !attachedFile) return;
@@ -667,43 +667,66 @@
       input.blur();
       updateActionIcon();
 
-      const loadingRow = appendMessageUI('', 'ai');
+      const aiRow = appendMessageUI('', 'ai');
+      const bubble = aiRow.querySelector('.ai-bubble');
       const dots = document.createElement('div');
       dots.className = 'thinking-dots';
       dots.appendChild(document.createElement('span'));
       dots.appendChild(document.createElement('span'));
       dots.appendChild(document.createElement('span'));
-      loadingRow.querySelector('.ai-bubble').appendChild(dots);
+      bubble.appendChild(dots);
+
+      let fullReply = '';
+      const scroll = document.getElementById('chatScroll');
 
       try {
-        let userLocation = null;
-        if (navigator.geolocation) {
-          userLocation = await new Promise((resolve) => {
-            navigator.geolocation.getCurrentPosition(
-              (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-              () => resolve(null),
-              { timeout: 3000 }
-            );
-          });
-        }
-
         const apiHistory = session.messages.map(m => ({ role: m.role, parts: m.parts }));
         const res = await fetch('/api/analyze', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ history: apiHistory, userLocation })
+          body: JSON.stringify({ history: apiHistory, userLocation: window.cachedUserLocation || null })
         });
-        const data = await res.json();
-        loadingRow.remove();
-        if (data.error) throw new Error(data.error);
-        appendMessageUI(data.reply, 'ai');
-        session.messages.push({ role: 'model', parts: [{ text: data.reply }] });
+
+        if (!res.ok) {
+          const errJson = await res.json();
+          throw new Error(errJson.error || 'Server error');
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop();
+
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              const payload = line.slice(6).trim();
+              if (payload === '[DONE]') break;
+              try {
+                const parsed = JSON.parse(payload);
+                if (parsed.text) {
+                  fullReply += parsed.text;
+                  bubble.innerHTML = formatRichText(fullReply);
+                  scroll.scrollTop = scroll.scrollHeight;
+                }
+              } catch (e) {}
+            }
+          }
+        }
+
+        if (!fullReply) fullReply = 'No response received.';
+        session.messages.push({ role: 'model', parts: [{ text: fullReply }] });
         saveSessions();
       } catch (err) {
-        loadingRow.remove();
-        appendMessageUI('Error: ' + err.message, 'ai');
+        bubble.innerHTML = 'Error: ' + err.message;
       }
-    }
+      }
+      
 
     createNewChat();
     renderHistory();
