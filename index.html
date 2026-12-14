@@ -497,57 +497,58 @@
       updateActionIcon();
     }
       
-    let activeRecognition = null;
-    let audioCtx = null;
-    let micStream = null;
+        let activeRecognition = null;
     let waveAnimId = null;
     let liveSpokenText = '';
+    let isSpeakingNow = false;
 
-    async function startVoiceInput() {
+    function startLiquidAnimation() {
+      let phase = 0;
+      function step() {
+        phase += 0.14;
+        // Smooth dynamic wave: rises high when speaking, gentle ripple when listening
+        const baseHeight = isSpeakingNow ? 26 : 54;
+        const ripple = Math.sin(phase) * (isSpeakingNow ? 10 : 4);
+        const w1 = document.getElementById('wave1');
+        const w2 = document.getElementById('wave2');
+        if (w1) w1.style.top = (baseHeight + ripple) + '%';
+        if (w2) w2.style.top = (baseHeight - ripple + 4) + '%';
+        waveAnimId = requestAnimationFrame(step);
+      }
+      step();
+    }
+
+    function startVoiceInput() {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) {
         alert('Voice recognition is not supported in this browser.');
         return;
       }
 
-      // Morph chat pill smoothly into 3D Liquid Voice Capsule
       document.getElementById('inputPill').style.display = 'none';
       document.getElementById('voiceDock').classList.add('active');
       document.getElementById('voiceStatusText').textContent = 'Listening...';
       liveSpokenText = '';
+      isSpeakingNow = false;
 
-      // Start real-time microphone audio wave detection
-      try {
-        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const source = audioCtx.createMediaStreamSource(micStream);
-        const analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 64;
-        source.connect(analyser);
-        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+      startLiquidAnimation();
 
-        function animateLiquid() {
-          analyser.getByteFrequencyData(dataArray);
-          let sum = 0;
-          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
-          const avg = sum / dataArray.length;
-          // Map voice volume (0-120) to water wave height (62% down to 18%)
-          const waterLevel = Math.max(18, Math.min(62, 62 - (avg * 0.65)));
-          const w1 = document.getElementById('wave1');
-          const w2 = document.getElementById('wave2');
-          if (w1) w1.style.top = waterLevel + '%';
-          if (w2) w2.style.top = (waterLevel + 4) + '%';
-          waveAnimId = requestAnimationFrame(animateLiquid);
-        }
-        animateLiquid();
-      } catch (e) {}
-
-      // Start Speech-to-Text and auto-send to AI when user finishes speaking
       activeRecognition = new SpeechRec();
-      activeRecognition.lang = 'en-IN';
+      activeRecognition.lang = navigator.language || 'en-IN';
       activeRecognition.interimResults = true;
+      activeRecognition.continuous = false;
+
+      activeRecognition.onspeechstart = () => {
+        isSpeakingNow = true;
+        document.getElementById('voiceStatusText').textContent = 'Hearing you...';
+      };
+
+      activeRecognition.onspeechend = () => {
+        isSpeakingNow = false;
+      };
 
       activeRecognition.onresult = (ev) => {
+        isSpeakingNow = true;
         let transcript = '';
         for (let i = 0; i < ev.results.length; i++) {
           transcript += ev.results[i][0].transcript;
@@ -562,28 +563,33 @@
         const finalSpeech = liveSpokenText;
         exitVoiceMode(false);
         if (finalSpeech) {
-          document.getElementById('chatInput').value = finalSpeech;
+          const input = document.getElementById('chatInput');
+          input.value = finalSpeech;
           sendMessage();
         }
       };
 
-      activeRecognition.onerror = () => {
+      activeRecognition.onerror = (err) => {
+        if (err.error === 'not-allowed') {
+          alert('Please allow Microphone permission in browser settings.');
+        }
         exitVoiceMode(false);
       };
 
-      activeRecognition.start();
+      try {
+        activeRecognition.start();
+      } catch (e) {
+        exitVoiceMode(false);
+      }
     }
 
     function exitVoiceMode(shouldSendNow) {
-      if (waveAnimId) cancelAnimationFrame(waveAnimId);
-      if (micStream) {
-        micStream.getTracks().forEach(t => t.stop());
-        micStream = null;
+      if (waveAnimId) {
+        cancelAnimationFrame(waveAnimId);
+        waveAnimId = null;
       }
-      if (audioCtx) {
-        audioCtx.close().catch(() => {});
-        audioCtx = null;
-      }
+      isSpeakingNow = false;
+
       if (activeRecognition) {
         const rec = activeRecognition;
         activeRecognition = null;
@@ -595,8 +601,9 @@
       updateActionIcon();
 
       if (shouldSendNow && liveSpokenText) {
-        document.getElementById('chatInput').value = liveSpokenText;
+        const textToSend = liveSpokenText;
         liveSpokenText = '';
+        document.getElementById('chatInput').value = textToSend;
         sendMessage();
       }
     }
