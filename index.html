@@ -126,6 +126,13 @@
     .modal-card input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-subtle); background: var(--bg-main); color: var(--text-primary); margin-bottom: 10px; font-size: 14px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
     .btn-sm { padding: 8px 14px; border-radius: 10px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; }
+
+    .user-msg-wrap { display: flex; flex-direction: column; align-items: flex-end; max-width: 78%; }
+    .user-msg-wrap .user-bubble { max-width: 100%; }
+    .msg-actions { display: flex; gap: 10px; margin-top: 5px; padding-right: 4px; }
+    .msg-act-btn { background: none; border: none; color: var(--text-secondary); font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; opacity: 0.75; }
+    .msg-act-btn:hover { opacity: 1; color: var(--text-primary); }
+    
   </style>
 </head>
 <body>
@@ -324,7 +331,7 @@
       document.getElementById('previewStrip').style.display = 'none';
       updateActionIcon();
     }
-          function startVoiceInput() {
+    function startVoiceInput() {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) { alert('Voice input not supported in this browser.'); return; }
       const rec = new SpeechRec();
@@ -355,7 +362,7 @@
       renderHistory();
     }
 
-        function createNewChat() {
+    function createNewChat() {
       sessions = sessions.filter(s => s.messages.length > 0);
       currentSessionId = 'chat_' + Date.now();
       sessions.unshift({ id: currentSessionId, title: 'New chat', messages: [] });
@@ -426,7 +433,8 @@
       safe = safe.replace(linkPattern, '<a href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>');
       return safe;
     }
-          function appendMessageUI(text, role, imageUrl) {
+      
+    function appendMessageUI(text, role, imageUrl) {
       const hero = document.getElementById('emptyHero');
       if (hero) hero.remove();
 
@@ -549,9 +557,9 @@
         session.title = displayPrompt.slice(0, 28) + (displayPrompt.length > 28 ? '...' : '');
       }
 
-      appendMessageUI(text, 'user', imgPreview);
-      session.messages.push({ role: 'user', parts: [{ text: displayPrompt }], image: imgPreview });
-      saveSessions();
+      const newIdx = session.messages.length;
+      appendMessageUI(text, 'user', imgPreview, newIdx);
+
 
       input.value = '';
       clearAttachment();
