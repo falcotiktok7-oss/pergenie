@@ -10,60 +10,83 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: 'Server API Key missing. Set GEMINI_API_KEY in Vercel.' });
+    return res.status(500).json({ error: 'Server API Key missing.' });
   }
 
   const locationContext = userLocation
-    ? `User's current GPS coordinates: Latitude ${userLocation.lat}, Longitude ${userLocation.lng}. Use this exact location when the user asks for "near me" or local places.`
-    : `User's GPS location was not shared. If they ask for "near me", politely ask which city/area they are in while giving helpful suggestions.`;
+    ? `User GPS: Lat ${userLocation.lat}, Lng ${userLocation.lng}. Use this for local queries.`
+    : `Location not shared.`;
 
   const systemInstruction = {
     parts: [{
-      text: `You are PerGenie, an intelligent Personal AI Assistant with Local Discovery expertise.
-${locationContext}
-
-Core Rules:
-1. Answer strictly according to the user's exact question and intent.
-2. LOCAL PLACES RULE (Shops, Cafes, Restaurants, Hotels, Hospitals, etc.):
-   Whenever the user asks for local places, restaurants, hotels, or shops, present each place in a clean, structured Google-style card block using this EXACT tag format so the app renders clickable interactive cards:
-
-   [PLACE_CARD]
-   Name: Exact Place Name
-   Category: Cafe / Hotel / Restaurant / Shop
-   Rating: ★ 4.5 (Good Quality / Popular)
-   Price: ₹200 - ₹500 per person (or budget tier)
-   Distance: ~1.5 km away (estimate from user location or city center)
-   Address: Full Area / Landmark, City
-   Highlights: Best dishes, specialties, ambiance, or key service quality
-   MapQuery: Exact+Place+Name+City
-   [/PLACE_CARD]
-
-   Provide 3 to 5 best options line-by-line in this format, followed by a brief helpful recommendation.
-3. For non-local queries (coding, travel, shopping, study, general chat), use normal headings (###), bullets (*), **bold**, and topic-relevant links [Label](https://...). Do NOT use [PLACE_CARD] for non-local queries.`
+      text: `You are PerGenie, a super-fast, intelligent Personal AI Assistant. ${locationContext}
+Rules:
+1. Be direct, crisp, and helpful—start answering immediately without long intros.
+2. Match user's language (English or Hinglish) with headings (###), bullets (*), and **bold** text.
+3. For local places (shops, cafes, hotels, restaurants), format 3-4 best results using:
+[PLACE_CARD]
+Name: Place Name
+Category: Type
+Rating: ★ 4.5
+Price: ₹200 - ₹500
+Distance: ~1.5 km
+Address: Area, City
+Highlights: Specialty & quality
+[/PLACE_CARD]
+4. For other queries, include relevant markdown links [Label](https://...) only when useful.`
     }]
   };
 
-  const domain = ['generativelanguage', 'googleapis', 'com'].join('.');
-  const geminiEndpoint = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
+  const domain = String.fromCharCode(103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109);
+  const streamUrl = `https://${domain}/v1beta/models/gemini-2.5-flash-lite:streamGenerateContent?alt=sse&key=${apiKey}`;
 
   try {
-    const response = await fetch(geminiEndpoint, {
+    const response = await fetch(streamUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         systemInstruction,
-        contents: history
+        contents: history,
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 900
+        }
       })
     });
 
-    const data = await response.json();
-    if (data.error) {
-      return res.status(500).json({ error: data.error.message || 'Gemini API Error' });
+    if (!response.ok) {
+      const errData = await response.json();
+      return res.status(500).json({ error: errData?.error?.message || 'AI Stream Error' });
     }
 
-    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated.";
-    return res.status(200).json({ reply });
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = decoder.decode(value, { stream: true });
+      const lines = chunk.split('\n');
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          try {
+            const json = JSON.parse(line.slice(6));
+            const partText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (partText) {
+              res.write(`data: ${JSON.stringify({ text: partText })}\n\n`);
+            }
+          } catch (e) {}
+        }
+      }
+    }
+
+    res.write('data: [DONE]\n\n');
+    res.end();
   } catch (error) {
-    return res.status(500).json({ error: 'Network error: ' + error.message });
+    res.status(500).json({ error: 'Network error: ' + error.message });
   }
 }
