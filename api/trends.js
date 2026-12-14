@@ -1,41 +1,59 @@
-const userCountry = (req.headers['x-vercel-ip-country'] || req.query.region || 'US').toUpperCase();
-
 export default async function handler(req, res) {
   try {
-    // Auto-detect user's country from Vercel edge header (defaults to US/Global)
-    const userCountry = (req.headers['x-vercel-ip-country'] || 'US').toUpperCase();
-    const gHost = String.fromCharCode(116,114,101,110,100,115,46,103,111,111,103,108,101,46,99,111,109);
+    const userCountry = (req.headers['x-vercel-ip-country'] || req.query.region || 'IN').toUpperCase();
+    const gHost = ['trends', 'google', 'com'].join('.');
 
-    async function fetchGeoTrends(geoCode) {
+    async function getCleanTrends(geoCode) {
       const rssUrl = `https://${gHost}/trending/rss?geo=${geoCode}`;
-      const response = await fetch(rssUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+      const response = await fetch(rssUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+          'Accept-Language': 'en-US,en;q=0.9'
+        }
+      });
       if (!response.ok) return [];
       const xml = await response.text();
-      const titles = [];
-      const titleRegex = new RegExp('<title><!\\[CDATA\\[(.*?)\\]\\]><\\/title>|<title>(.*?)<\\/title>', 'g');
-      let match;
-      while ((match = titleRegex.exec(xml)) !== null) {
-        const t = (match[1] || match[2] || '').trim();
-        if (t && t !== 'Daily Search Trends' && !titles.includes(t)) {
-          titles.push(t);
+
+      // Extract only <item> titles (skip channel header)
+      const items = xml.split('<item>').slice(1);
+      const cleanTopics = [];
+
+      for (const item of items) {
+        const start = item.indexOf('<title>');
+        const end = item.indexOf('</title>');
+        if (start === -1 || end === -1) continue;
+
+        let rawTitle = item.slice(start + 7, end)
+          .replace('<![CDATA[', '')
+          .replace(']]>', '')
+          .trim();
+
+        // Keep readable English/Latin topics so user never sees unreadable regional scripts
+        const isReadable = /^[A-Za-z0-9\s.,'"&\-:?!()]+$/.test(rawTitle);
+        if (rawTitle && isReadable && !cleanTopics.includes(rawTitle)) {
+          cleanTopics.push(rawTitle);
         }
-        if (titles.length >= 6) break;
+        if (cleanTopics.length >= 4) break;
       }
-      return titles;
+      return cleanTopics;
     }
 
-    // Try user's local country first, fallback to Global (US)
-    let titles = await fetchGeoTrends(userCountry);
+    let topics = await getCleanTrends(userCountry);
     let regionLabel = userCountry;
-    if (titles.length < 4 && userCountry !== 'US') {
-      titles = await fetchGeoTrends('US');
-      regionLabel = 'Global';
+
+    if (topics.length < 4 && userCountry !== 'US') {
+      const globalTopics = await getCleanTrends('US');
+      for (const t of globalTopics) {
+        if (!topics.includes(t)) topics.push(t);
+        if (topics.length >= 4) break;
+      }
+      if (topics.length === 0) regionLabel = 'Global';
     }
 
-    const trends = titles.slice(0, 4).map(topic => ({
+    const trends = topics.slice(0, 4).map(topic => ({
       title: topic,
-      sub: `Trending in ${regionLabel} • Google`,
-      prompt: `Explain "${topic}" which is trending right now — give latest news, key facts, and full context.`
+      sub: `Trending in ${regionLabel} • Today`,
+      prompt: `Tell me everything about "${topic}" which is trending today — latest updates, key facts, and why it's in the news.`
     }));
 
     return res.status(200).json({ trends, country: regionLabel });
