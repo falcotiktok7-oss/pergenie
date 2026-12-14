@@ -20,7 +20,7 @@
       --text-secondary: #64748b;
       --border-subtle: rgba(15, 23, 42, 0.08);
       --shadow-float: 0 4px 20px rgba(15, 23, 42, 0.08);
-      --blob-color: rgba(59, 130, 246, 0.14);
+      --blob-color: transparent;
       --fade-rgb: 255, 255, 255;
       --accent-blue: #007bff;
     }
@@ -34,14 +34,15 @@
       --text-secondary: #a1a1aa;
       --border-subtle: rgba(255, 255, 255, 0.09);
       --shadow-float: 0 4px 24px rgba(0, 0, 0, 0.45);
-      --blob-color: rgba(59, 130, 246, 0.16);
+      --blob-color: transparent;
       --fade-rgb: 18, 18, 18;
       --accent-blue: #2563eb;
     }
 
     body { background: var(--bg-main); color: var(--text-primary); height: 100dvh; display: flex; overflow: hidden; position: relative; transition: background 0.25s, color 0.25s; }
-    .bg-curve-top { position: fixed; top: -110px; left: -90px; width: 340px; height: 340px; background: radial-gradient(circle, var(--blob-color) 0%, transparent 72%); border-radius: 50%; pointer-events: none; z-index: 0; }
-    .bg-curve-bottom { position: fixed; bottom: -120px; right: -80px; width: 380px; height: 380px; background: radial-gradient(circle, var(--blob-color) 0%, transparent 72%); border-radius: 50%; pointer-events: none; z-index: 0; }
+
+    .bg-curve-top, .bg-curve-bottom { display: none; }
+    
 
     .splash-screen { position: fixed; inset: 0; background: var(--bg-main); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; animation: splashHide 0.55s ease 1.7s forwards; }
     @keyframes splashHide { to { opacity: 0; visibility: hidden; pointer-events: none; } }
