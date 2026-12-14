@@ -289,6 +289,79 @@
       from { opacity: 0; transform: translateY(8px); letter-spacing: 5px; }
       to { opacity: 0.9; transform: translateY(0); letter-spacing: 3px; }
           }
+
+        /* 1. Smooth Expanding Input Pill Transition */
+    .input-pill {
+      max-width: 580px;
+      height: 50px;
+      transition: max-width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.3s ease,
+                  border-color 0.3s ease;
+    }
+    .input-pill:focus-within,
+    .input-pill.expanded {
+      max-width: 720px;
+      height: 56px;
+      border-color: rgba(0, 123, 255, 0.35);
+      box-shadow: 0 6px 26px rgba(0, 123, 255, 0.14);
+    }
+
+    /* 2. Center Welcome 3D Gyro Logo */
+    .hero-3d-wrap {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 14px;
+      perspective: 700px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hero-ring-1 {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 1.8px solid transparent;
+      border-top-color: var(--accent-blue);
+      border-right-color: rgba(0, 123, 255, 0.3);
+      animation: spinOrbit1 3s linear infinite;
+    }
+    .hero-ring-2 {
+      position: absolute;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 1.8px solid transparent;
+      border-bottom-color: var(--accent-blue);
+      border-left-color: rgba(0, 123, 255, 0.35);
+      animation: spinOrbit2 2.4s linear infinite;
+    }
+    .hero-core-svg {
+      width: 28px;
+      height: 28px;
+      z-index: 2;
+      filter: drop-shadow(0 0 8px rgba(0, 123, 255, 0.45));
+    }
+
+    /* 3. Animated Savings Ticker Pill */
+    .savings-pill {
+      min-height: 30px;
+      overflow: hidden;
+    }
+    .ticker-text {
+      display: inline-block;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .ticker-text.slide-out {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    .ticker-text.slide-in {
+      opacity: 0;
+      transform: translateY(8px);
+      }
     
   </style>
 </head>
@@ -452,6 +525,12 @@
       const active = (document.activeElement === input) || input.value.trim().length > 0 || attachedFile !== null;
       mic.style.display = active ? 'none' : 'flex';
       arrow.style.display = active ? 'flex' : 'none';
+            const pill = document.querySelector('.input-pill');
+      if (pill) {
+        if (active) pill.classList.add('expanded');
+        else pill.classList.remove('expanded');
+      }
+      
     }
 
     function handleFileSelect(e) {
@@ -618,6 +697,37 @@
     }
 
     function renderMessages() {
+        const SAVINGS_MESSAGES = [
+      "Avg. user saves ₹4,200/mo with PerGenie",
+      "Smart AI scans 100+ bank & card offers in seconds",
+      "Stop overpaying — get instant price drop alerts",
+      "100% free personal AI built to protect your wallet"
+    ];
+    let tickerIndex = 0;
+    let tickerTimer = null;
+
+    function startSavingsTicker() {
+      if (tickerTimer) clearInterval(tickerTimer);
+      tickerTimer = setInterval(() => {
+        const el = document.getElementById('savingsTickerText');
+        if (!el) {
+          clearInterval(tickerTimer);
+          return;
+        }
+        el.classList.add('slide-out');
+        setTimeout(() => {
+          tickerIndex = (tickerIndex + 1) % SAVINGS_MESSAGES.length;
+          el.textContent = SAVINGS_MESSAGES[tickerIndex];
+          el.classList.remove('slide-out');
+          el.classList.add('slide-in');
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => el.classList.remove('slide-in'));
+          });
+        }, 320);
+      }, 3200);
+    }
+
+    function renderMessages() {
       const inner = document.getElementById('chatInner');
       inner.innerHTML = '';
       const session = sessions.find(s => s.id === currentSessionId);
@@ -625,13 +735,18 @@
       if (!session || session.messages.length === 0) {
         inner.innerHTML =
           '<div class="empty-hero" id="emptyHero">' +
-            '<div class="hero-badge">' +
-              '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>' +
+            '<div class="hero-3d-wrap">' +
+              '<div class="hero-ring-1"></div>' +
+              '<div class="hero-ring-2"></div>' +
+              '<svg class="hero-core-svg" viewBox="0 0 48 48">' +
+                '<path d="M18 38 V12 L28 12 L34 19 L28 26 L18 26" stroke="var(--accent-blue)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+                '<polygon points="28,16 31,19 28,22 25,19" fill="var(--accent-blue)"/>' +
+              '</svg>' +
             '</div>' +
             '<h2>' + getTimeGreeting() + '</h2>' +
             '<div class="savings-pill">' +
               '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>' +
-              '<span>Avg. user saves ₹4,200/mo with PerGenie</span>' +
+              '<span class="ticker-text" id="savingsTickerText">' + SAVINGS_MESSAGES[0] + '</span>' +
             '</div>' +
             '<div class="chip-grid">' +
               '<button class="chip-btn" onclick="quickAsk(\'Best smartphone under ₹25,000 with card discounts\')">' +
@@ -648,6 +763,7 @@
               '</button>' +
             '</div>' +
           '</div>';
+        startSavingsTicker();
         return;
       }
 
@@ -655,6 +771,7 @@
         appendMessageUI(m.parts[0].text, m.role === 'user' ? 'user' : 'ai', m.image || null);
       });
     }
+
 
 
     async function sendMessage() {
