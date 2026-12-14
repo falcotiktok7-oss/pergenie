@@ -493,7 +493,7 @@
         }
                           
     
-    function editUserMessage(msgIndex) {
+        function editUserMessage(msgIndex) {
       const session = sessions.find(s => s.id === currentSessionId);
       if (!session || !session.messages[msgIndex]) return;
       const oldText = session.messages[msgIndex].parts[0].text;
@@ -641,7 +641,7 @@
         appendMessageUI(m.parts[0].text, m.role === 'user' ? 'user' : 'ai', m.image || null, idx);
       });
     }
-      
+
     async function sendMessage() {
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
@@ -675,7 +675,7 @@
       dots.appendChild(document.createElement('span'));
       loadingRow.querySelector('.ai-bubble').appendChild(dots);
 
-            try {
+      try {
         let userLocation = null;
         if (navigator.geolocation) {
           userLocation = await new Promise((resolve) => {
@@ -703,7 +703,7 @@
         loadingRow.remove();
         appendMessageUI('Error: ' + err.message, 'ai');
       }
-
+    }
 
     createNewChat();
     renderHistory();
@@ -714,5 +714,11 @@
   </script>
 </body>
 </html>
+
+
+      
+
+ 
+        
 
 
