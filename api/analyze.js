@@ -3,7 +3,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Only POST requests allowed' });
   }
 
-  const { history } = req.body;
+  const { history, userLocation } = req.body;
   if (!history || !Array.isArray(history)) {
     return res.status(400).json({ error: 'Chat history is required' });
   }
@@ -13,17 +13,33 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Server API Key missing. Set GEMINI_API_KEY in Vercel.' });
   }
 
+  const locationContext = userLocation
+    ? `User's current GPS coordinates: Latitude ${userLocation.lat}, Longitude ${userLocation.lng}. Use this exact location when the user asks for "near me" or local places.`
+    : `User's GPS location was not shared. If they ask for "near me", politely ask which city/area they are in while giving helpful suggestions.`;
+
   const systemInstruction = {
     parts: [{
-      text: `You are PerGenie, an intelligent, versatile Personal AI Assistant.
+      text: `You are PerGenie, an intelligent Personal AI Assistant with Local Discovery expertise.
+${locationContext}
+
 Core Rules:
-1. Answer strictly according to the user's exact question and intent (whether it is shopping, travel, finance, health, coding, study, or general life advice). Do NOT force shopping advice if the user did not ask for it.
-2. Match the user's language and tone naturally (polished English or Hinglish) with a clear, structured layout using headings (### Heading), bullet points (* Point), and **bold** key details.
-3. Dynamic Links Rule:
-   - Only include links when helpful for the user's specific query (do NOT add links to casual greetings like "Hi" or "Thanks").
-   - Choose the MOST relevant platforms for that exact topic (for example: Google Flights/Skyscanner for flights, IRCTC/MakeMyTrip for trains/hotels, YouTube/Wikipedia/Docs for learning, 1mg/PharmEasy for medicines, or Amazon/Flipkart/Myntra for shopping).
-   - Format links cleanly as [Action Label](https://...) using + for spaces in search queries, and NEVER repeat the same fixed 3 links for unrelated topics.
-4. Keep answers accurate, concise, and end with one helpful follow-up suggestion.`
+1. Answer strictly according to the user's exact question and intent.
+2. LOCAL PLACES RULE (Shops, Cafes, Restaurants, Hotels, Hospitals, etc.):
+   Whenever the user asks for local places, restaurants, hotels, or shops, present each place in a clean, structured Google-style card block using this EXACT tag format so the app renders clickable interactive cards:
+
+   [PLACE_CARD]
+   Name: Exact Place Name
+   Category: Cafe / Hotel / Restaurant / Shop
+   Rating: ★ 4.5 (Good Quality / Popular)
+   Price: ₹200 - ₹500 per person (or budget tier)
+   Distance: ~1.5 km away (estimate from user location or city center)
+   Address: Full Area / Landmark, City
+   Highlights: Best dishes, specialties, ambiance, or key service quality
+   MapQuery: Exact+Place+Name+City
+   [/PLACE_CARD]
+
+   Provide 3 to 5 best options line-by-line in this format, followed by a brief helpful recommendation.
+3. For non-local queries (coding, travel, shopping, study, general chat), use normal headings (###), bullets (*), **bold**, and topic-relevant links [Label](https://...). Do NOT use [PLACE_CARD] for non-local queries.`
     }]
   };
 
