@@ -322,18 +322,12 @@
     }
 
     function updateActionIcon() {
-      const blankMsg = document.getElementById('blankPromptMsg');
-      if (blankMsg && document.activeElement === input) {
-        blankMsg.style.opacity = '0';
-        blankMsg.style.transform = 'translateY(-6px)';
-        setTimeout(() => { if (blankMsg) blankMsg.remove(); }, 220);
-      }
-      
       const input = document.getElementById('chatInput');
       const mic = document.getElementById('micIcon');
       const arrow = document.getElementById('arrowIcon');
       const pill = document.getElementById('inputPill');
-      const active = (document.activeElement === input) || input.value.trim().length > 0 || attachedFile !== null;
+      const isFocused = (document.activeElement === input);
+      const active = isFocused || input.value.trim().length > 0 || attachedFile !== null;
 
       if (mic) mic.style.display = active ? 'none' : 'flex';
       if (arrow) arrow.style.display = active ? 'flex' : 'none';
@@ -341,7 +335,18 @@
         if (active) pill.classList.add('expanded');
         else pill.classList.remove('expanded');
       }
+
+      const blankMsg = document.getElementById('blankPromptMsg');
+      if (blankMsg && isFocused) {
+        blankMsg.style.opacity = '0';
+        blankMsg.style.transform = 'translateY(-6px)';
+        setTimeout(() => {
+          const el = document.getElementById('blankPromptMsg');
+          if (el) el.remove();
+        }, 220);
+      }
     }
+
 
     function handleFileSelect(e) {
       const file = e.target.files[0];
