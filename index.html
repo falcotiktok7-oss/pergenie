@@ -451,14 +451,20 @@
       });
     }
 
-    function getTimeGreeting() {
-      const hr = new Date().getHours();
+     function getTimeGreeting() {
+      const localHour = Number(
+        new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false }).format(new Date())
+      );
+      const hr = isNaN(localHour) ? new Date().getHours() : localHour;
       const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{"name":"Founder"}');
       const name = p.name || 'Founder';
-      if (hr < 12) return 'Good morning, ' + name;
-      if (hr < 17) return 'Good afternoon, ' + name;
-      return 'Good evening, ' + name;
+
+      if (hr >= 5 && hr < 12) return 'Good morning, ' + name;
+      if (hr >= 12 && hr < 17) return 'Good afternoon, ' + name;
+      if (hr >= 17 && hr < 21) return 'Good evening, ' + name;
+      return 'Good night, ' + name;
     }
+
 
     function quickAsk(text) {
       const input = document.getElementById('chatInput');
