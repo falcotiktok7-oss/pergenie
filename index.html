@@ -352,7 +352,8 @@
       renderHistory();
     }
 
-    function createNewChat() {
+        function createNewChat() {
+      sessions = sessions.filter(s => s.messages.length > 0);
       currentSessionId = 'chat_' + Date.now();
       sessions.unshift({ id: currentSessionId, title: 'New chat', messages: [] });
       saveSessions();
@@ -581,10 +582,8 @@
       }
     }
 
-    if (sessions.length > 0) currentSessionId = sessions[0].id;
-    else createNewChat();
+    createNewChat();
     renderHistory();
-    renderMessages();
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js');
