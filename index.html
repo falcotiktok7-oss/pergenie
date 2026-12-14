@@ -815,7 +815,340 @@
             const loadingRow = appendMessageUI('', 'ai');
       loadingRow.querySelector('.ai-bubble').innerHTML =
         '<div class="thinking-dots"><span></span><span></span><span></span></div>';
-      
+  <script>
+    const STORAGE_KEY = 'pergenie_clean_sessions';
+    const PROFILE_KEY = 'pergenie_user_profile';
+    const THEME_KEY = 'pergenie_theme_mode';
+
+    let sessions = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let currentSessionId = null;
+    let attachedFile = null;
+    let tickerIndex = 0;
+    let tickerTimer = null;
+
+    const SAVINGS_MESSAGES = [
+      "Avg. user saves ₹4,200/mo with PerGenie",
+      "Smart AI scans 100+ bank & card offers in seconds",
+      "Stop overpaying — get instant price drop alerts",
+      "100% free personal AI built to protect your wallet"
+    ];
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      const lbl = document.getElementById('themeLabel');
+      if (lbl) lbl.textContent = theme === 'dark' ? 'Dark' : 'Light';
+      localStorage.setItem(THEME_KEY, theme);
+    }
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(cur === 'light' ? 'dark' : 'light');
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+
+    function loadProfile() {
+      const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{"name":"Founder","bio":"Global Vision"}');
+      document.getElementById('profileName').textContent = p.name;
+      document.getElementById('profileEmail').textContent = p.bio;
+      document.getElementById('profileInitial').textContent = (p.name[0] || 'F').toUpperCase();
+    }
+
+    function openProfileModal() {
+      const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{"name":"Founder","bio":"Global Vision"}');
+      document.getElementById('inputUserName').value = p.name;
+      document.getElementById('inputUserBio').value = p.bio;
+      document.getElementById('profileModal').classList.add('open');
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profileModal').classList.remove('open');
+    }
+
+    function saveProfile() {
+      const name = document.getElementById('inputUserName').value.trim() || 'Founder';
+      const bio = document.getElementById('inputUserBio').value.trim() || 'Global Vision';
+      localStorage.setItem(PROFILE_KEY, JSON.stringify({ name, bio }));
+      loadProfile();
+      closeProfileModal();
+      renderMessages();
+    }
+    loadProfile();
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('overlay').classList.toggle('open');
+    }
+
+    function updateActionIcon() {
+      const input = document.getElementById('chatInput');
+      const mic = document.getElementById('micIcon');
+      const arrow = document.getElementById('arrowIcon');
+      const pill = document.querySelector('.input-pill');
+      const active = (document.activeElement === input) || input.value.trim().length > 0 || attachedFile !== null;
+
+      if (mic) mic.style.display = active ? 'none' : 'flex';
+      if (arrow) arrow.style.display = active ? 'flex' : 'none';
+      if (pill) {
+        if (active) pill.classList.add('expanded');
+        else pill.classList.remove('expanded');
+      }
+    }
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        attachedFile = { name: file.name, type: file.type, dataUrl: ev.target.result };
+        const strip = document.getElementById('previewStrip');
+        const img = document.getElementById('previewImg');
+        document.getElementById('previewName').textContent = file.name;
+        img.src = ev.target.result;
+        img.style.display = file.type.startsWith('image/') ? 'block' : 'none';
+        strip.style.display = 'flex';
+        updateActionIcon();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearAttachment() {
+      attachedFile = null;
+      document.getElementById('fileInput').value = '';
+      document.getElementById('previewStrip').style.display = 'none';
+      updateActionIcon();
+    }
+
+    function startVoiceInput() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) { alert('Voice input not supported in this browser.'); return; }
+      const rec = new SpeechRec();
+      rec.lang = 'en-IN';
+      const btn = document.getElementById('actionBtn');
+      rec.onstart = () => btn.classList.add('recording');
+      rec.onend = () => { btn.classList.remove('recording'); updateActionIcon(); };
+      rec.onresult = (ev) => {
+        const input = document.getElementById('chatInput');
+        input.value = ev.results[0][0].transcript;
+        input.focus();
+        updateActionIcon();
+      };
+      rec.start();
+    }
+    function handleActionClick() {
+      const input = document.getElementById('chatInput');
+      if (input.value.trim().length > 0 || attachedFile !== null) {
+        sendMessage();
+      } else if (document.activeElement !== input) {
+        startVoiceInput();
+      }
+    }
+
+    function saveSessions() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+      renderHistory();
+    }
+
+    function createNewChat() {
+      currentSessionId = 'chat_' + Date.now();
+      sessions.unshift({ id: currentSessionId, title: 'New chat', messages: [] });
+      saveSessions();
+      renderMessages();
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('overlay').classList.remove('open');
+    }
+
+    function loadChat(id) {
+      currentSessionId = id;
+      renderMessages();
+      renderHistory();
+      toggleSidebar();
+    }
+
+    function deleteChat(e, id) {
+      e.stopPropagation();
+      sessions = sessions.filter(s => s.id !== id);
+      if (currentSessionId === id) currentSessionId = sessions.length ? sessions[0].id : null;
+      if (!currentSessionId) createNewChat();
+      else { saveSessions(); renderMessages(); }
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      list.innerHTML = '';
+      sessions.forEach(s => {
+        const item = document.createElement('div');
+        item.className = 'history-item ' + (s.id === currentSessionId ? 'active' : '');
+        item.onclick = () => loadChat(s.id);
+        const span = document.createElement('span');
+        span.className = 'history-title';
+        span.textContent = s.title;
+        const btn = document.createElement('button');
+        btn.className = 'del-btn';
+        btn.textContent = '✕';
+        btn.onclick = (e) => deleteChat(e, s.id);
+        item.appendChild(span);
+        item.appendChild(btn);
+        list.appendChild(item);
+      });
+    }
+
+    function getTimeGreeting() {
+      const hr = new Date().getHours();
+      const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{"name":"Founder"}');
+      const name = p.name || 'Founder';
+      if (hr < 12) return 'Good morning, ' + name;
+      if (hr < 17) return 'Good afternoon, ' + name;
+      return 'Good evening, ' + name;
+    }
+
+    function quickAsk(text) {
+      const input = document.getElementById('chatInput');
+      input.value = text;
+      updateActionIcon();
+      sendMessage();
+    }
+
+    function formatRichText(raw) {
+      let safe = raw
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      safe = safe.replace(/^###\s+(.*)$/gm, '<div style="font-size:16.5px;font-weight:700;margin:12px 0 6px;color:var(--text-primary);">$1</div>');
+      safe = safe.replace(/^##\s+(.*)$/gm, '<div style="font-size:17.5px;font-weight:700;margin:14px 0 6px;color:var(--text-primary);">$1</div>');
+      safe = safe.replace(/^\s*[\*\-]\s+/gm, '• ');
+      safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>');
+      return safe;
+    }
+
+    function appendMessageUI(text, role, imageUrl) {
+      const hero = document.getElementById('emptyHero');
+      if (hero) hero.remove();
+
+      const inner = document.getElementById('chatInner');
+      const row = document.createElement('div');
+      row.className = 'msg-row ' + role;
+
+      if (role === 'user') {
+        const bubble = document.createElement('div');
+        bubble.className = 'user-bubble';
+        if (imageUrl) {
+          const img = document.createElement('img');
+          img.src = imageUrl;
+          bubble.appendChild(img);
+        }
+        if (text) {
+          const div = document.createElement('div');
+          div.textContent = text;
+          bubble.appendChild(div);
+        }
+        row.appendChild(bubble);
+      } else {
+        const bubble = document.createElement('div');
+        bubble.className = 'ai-bubble';
+        bubble.innerHTML = formatRichText(text);
+        row.appendChild(bubble);
+      }
+
+      inner.appendChild(row);
+      const scroll = document.getElementById('chatScroll');
+      scroll.scrollTop = scroll.scrollHeight;
+      return row;
+    }
+
+    function startSavingsTicker() {
+      if (tickerTimer) clearInterval(tickerTimer);
+      tickerTimer = setInterval(() => {
+        const el = document.getElementById('savingsTickerText');
+        if (!el) {
+          clearInterval(tickerTimer);
+          return;
+        }
+        el.classList.add('slide-out');
+        setTimeout(() => {
+          tickerIndex = (tickerIndex + 1) % SAVINGS_MESSAGES.length;
+          el.textContent = SAVINGS_MESSAGES[tickerIndex];
+          el.classList.remove('slide-out');
+          el.classList.add('slide-in');
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => el.classList.remove('slide-in'));
+          });
+        }, 320);
+      }, 3200);
+    }
+
+    function renderMessages() {
+      const inner = document.getElementById('chatInner');
+      inner.innerHTML = '';
+      const session = sessions.find(s => s.id === currentSessionId);
+
+      if (!session || session.messages.length === 0) {
+        inner.innerHTML =
+          '<div class="empty-hero" id="emptyHero">' +
+            '<div class="hero-3d-wrap">' +
+              '<div class="hero-ring-1"></div>' +
+              '<div class="hero-ring-2"></div>' +
+              '<svg class="hero-core-svg" viewBox="0 0 48 48">' +
+                '<path d="M18 38 V12 L28 12 L34 19 L28 26 L18 26" stroke="var(--accent-blue)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+                '<polygon points="28,16 31,19 28,22 25,19" fill="var(--accent-blue)"/>' +
+              '</svg>' +
+            '</div>' +
+            '<h2>' + getTimeGreeting() + '</h2>' +
+            '<div class="savings-pill">' +
+              '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>' +
+              '<span class="ticker-text" id="savingsTickerText">' + SAVINGS_MESSAGES[0] + '</span>' +
+            '</div>' +
+            '<div class="chip-grid">' +
+              '<button class="chip-btn" onclick="quickAsk(\'Best smartphone under ₹25,000 with card discounts\')">' +
+                '<strong>Best Deals</strong><span>Compare &amp; save on gadgets</span>' +
+              '</button>' +
+              '<button class="chip-btn" onclick="quickAsk(\'How can I reduce my monthly mobile and OTT bills?\')">' +
+                '<strong>Cut Bills</strong><span>Lower monthly expenses</span>' +
+              '</button>' +
+              '<button class="chip-btn" onclick="quickAsk(\'Cheapest way to book domestic flights in India\')">' +
+                '<strong>Travel Hacks</strong><span>Save on flights &amp; hotels</span>' +
+              '</button>' +
+              '<button class="chip-btn" onclick="document.getElementById(\'fileInput\').click()">' +
+                '<strong>Scan Bill</strong><span>Upload photo or receipt</span>' +
+              '</button>' +
+            '</div>' +
+          '</div>';
+        startSavingsTicker();
+        return;
+      }
+
+      session.messages.forEach(m => {
+        appendMessageUI(m.parts[0].text, m.role === 'user' ? 'user' : 'ai', m.image || null);
+      });
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text && !attachedFile) return;
+
+      let session = sessions.find(s => s.id === currentSessionId);
+      if (!session) { createNewChat(); session = sessions.find(s => s.id === currentSessionId); }
+
+      const displayPrompt = text || ('[Attached: ' + attachedFile.name + ']');
+      const imgPreview = (attachedFile && attachedFile.type.startsWith('image/')) ? attachedFile.dataUrl : null;
+
+      if (session.messages.length === 0) {
+        session.title = displayPrompt.slice(0, 28) + (displayPrompt.length > 28 ? '...' : '');
+      }
+
+      appendMessageUI(text, 'user', imgPreview);
+      session.messages.push({ role: 'user', parts: [{ text: displayPrompt }], image: imgPreview });
+      saveSessions();
+
+      input.value = '';
+      clearAttachment();
+      input.blur();
+      updateActionIcon();
+
+      const loadingRow = appendMessageUI('', 'ai');
+      loadingRow.querySelector('.ai-bubble').innerHTML =
+        '<div class="thinking-dots"><span></span><span></span><span></span></div>';
 
       try {
         const apiHistory = session.messages.map(m => ({ role: m.role, parts: m.parts }));
@@ -841,19 +1174,9 @@
     renderHistory();
     renderMessages();
 
-          window.addEventListener('load', () => {
-      setTimeout(() => {
-        const splash = document.getElementById('splashScreen');
-        if (splash) splash.classList.add('hide');
-      }, 1850);
-    });
-
-      
-      
-        if ('serviceWorker' in navigator) {
+    if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js');
-        }
-      
+    }
   </script>
 </body>
 </html>
