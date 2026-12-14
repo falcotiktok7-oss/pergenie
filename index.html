@@ -613,24 +613,42 @@
 
         const grid = document.createElement('div');
         grid.className = 'chip-grid';
-        const chips = [
+                const fallbackChips = [
           ['Best Deals', 'Compare & save on gadgets', 'Best smartphone under ₹25,000 with card discounts'],
-          ['Cut Bills', 'Lower monthly expenses', 'How can I reduce my monthly mobile and OTT bills?'],
+          ['Nearby Cafes', 'Top rated food & coffee spots', 'Best cafes and restaurants near me with prices'],
           ['Travel Hacks', 'Save on flights & hotels', 'Cheapest way to book domestic flights in India'],
           ['Scan Bill', 'Upload photo or receipt', 'SCAN']
         ];
-        chips.forEach(c => {
-          const btn = document.createElement('button');
-          btn.className = 'chip-btn';
-          const st = document.createElement('strong');
-          st.textContent = c[0];
-          const sp = document.createElement('span');
-          sp.textContent = c[1];
-          btn.appendChild(st);
-          btn.appendChild(sp);
-          btn.onclick = () => c[2] === 'SCAN' ? document.getElementById('fileInput').click() : quickAsk(c[2]);
-          grid.appendChild(btn);
-        });
+
+        function drawCards(cardList) {
+          grid.innerHTML = '';
+          cardList.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'chip-btn';
+            const st = document.createElement('strong');
+            st.textContent = c[0];
+            const sp = document.createElement('span');
+            sp.textContent = c[1];
+            btn.appendChild(st);
+            btn.appendChild(sp);
+            btn.onclick = () => c[2] === 'SCAN' ? document.getElementById('fileInput').click() : quickAsk(c[2]);
+            grid.appendChild(btn);
+          });
+        }
+
+        // Show instant cards first, then replace with live Google Trends
+        drawCards(fallbackChips);
+
+        fetch('/api/trends')
+          .then(r => r.json())
+          .then(data => {
+            if (data.trends && data.trends.length >= 4 && document.getElementById('emptyHero')) {
+              const liveList = data.trends.map(t => [t.title, t.sub, t.prompt]);
+              drawCards(liveList);
+            }
+          })
+          .catch(() => {});
+
         hero.appendChild(grid);
         inner.appendChild(hero);
         startSavingsTicker();
