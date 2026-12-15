@@ -1355,7 +1355,6 @@
     async function logoutUser() {
       await auth.signOut();
       localStorage.removeItem(PROFILE_KEY);
-      localStorage.removeItem(STORAGE_KEY);
       location.reload();
     }
 
