@@ -78,15 +78,26 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Server API Key missing.' });
   }
 
-  // Use browser GPS first; if not given, auto-detect from Vercel IP headers!
-  const ipLat = parseFloat(req.headers['x-vercel-ip-latitude']);
-  const ipLng = parseFloat(req.headers['x-vercel-ip-longitude']);
-  const detectedCity = decodeURIComponent(req.headers['x-vercel-ip-city'] || '');
-  const detectedCountry = req.headers['x-vercel-ip-country'] || '';
+  const finalLat = (userLocation && userLocation.lat) ? Number(userLocation.lat) : null;
+  const finalLng = (userLocation && userLocation.lng) ? Number(userLocation.lng) : null;
+  let locationLabel = '';
 
-  const finalLat = (userLocation && userLocation.lat) ? userLocation.lat : (!isNaN(ipLat) ? ipLat : null);
-  const finalLng = (userLocation && userLocation.lng) ? userLocation.lng : (!isNaN(ipLng) ? ipLng : null);
-  const locationLabel = [detectedCity, detectedCountry].filter(Boolean).join(', ') || 'your area';
+  if (finalLat && finalLng) {
+    try {
+      const nomHost = ['nominatim', 'openstreetmap', 'org'].join('.');
+      const geoRes = await fetch(`https://${nomHost}/reverse?format=json&lat=${finalLat}&lon=${finalLng}&zoom=14`, {
+        headers: { 'User-Agent': 'PerGenieApp/1.0' }
+      });
+      if (geoRes.ok) {
+        const geoData = await geoRes.json();
+        const addr = geoData.address || {};
+        const town = addr.town || addr.city || addr.village || addr.suburb || addr.county || '';
+        const state = addr.state || '';
+        locationLabel = [town, state].filter(Boolean).join(', ');
+      }
+    } catch (e) {}
+    if (!locationLabel) locationLabel = `GPS (${finalLat.toFixed(4)}, ${finalLng.toFixed(4)})`;
+  }
 
   const lastUserMsg = history[history.length - 1]?.parts?.[0]?.text || '';
   const isLocalQuery = /\b(near|nearby|cafe|coffee|restaurant|hotel|shop|store|hospital|clinic|dhaba|food|paas|aas paas|dukan|places)\b/i.test(lastUserMsg);
@@ -95,19 +106,21 @@ export default async function handler(req, res) {
   if (isLocalQuery && finalLat && finalLng) {
     const realPlaces = await fetchRealNearbyPlaces(finalLat, finalLng, locationLabel, lastUserMsg);
     if (realPlaces.length > 0) {
-      realPlacesContext = `\nUSER LOCATION: ${locationLabel} (GPS: ${finalLat}, ${finalLng}).
+      realPlacesContext = `\nUSER EXACT GPS LOCATION: ${locationLabel} (${finalLat}, ${finalLng}).
 VERIFIED REAL PLACES FOUND:\n` +
         realPlaces.map(p => `- Name: ${p.name} | Type: ${p.type} | Distance: ${p.distance} | Address: ${p.address} | Website: ${p.website || 'None'} | Phone: ${p.phone || 'None'} | Cuisine: ${p.cuisine || 'General'} | Coords: ${p.lat},${p.lng}`).join('\n') +
-        `\nCRITICAL INSTRUCTION: Do NOT ask the user for their city/location—you already know they are in ${locationLabel}! Immediately display these verified places using [PLACE_CARD] format with their exact Distance, Website (only if not 'None'), Phone (only if not 'None'), and Coords.`;
+        `\nCRITICAL INSTRUCTION: User is currently at ${locationLabel}. Immediately display these verified places using [PLACE_CARD] format with their exact Distance, Website (only if not 'None'), Phone (only if not 'None'), and Coords.`;
     } else {
-      realPlacesContext = `\nUSER LOCATION: ${locationLabel} (GPS: ${finalLat}, ${finalLng}).
-CRITICAL INSTRUCTION: Do NOT ask the user for their city—you already know they are in ${locationLabel}! Tell them what live options exist in ${locationLabel} and give ONE direct Google Maps Search card/link for "${lastUserMsg} in ${locationLabel}" so they can see every live listing immediately.`;
+      realPlacesContext = `\nUSER EXACT GPS LOCATION: ${locationLabel} (${finalLat}, ${finalLng}).
+CRITICAL INSTRUCTION: User is currently at ${locationLabel}. Tell them honestly that limited mapped listings exist in the open database for ${locationLabel}, and provide ONE direct Google Maps Search link for "${lastUserMsg} in ${locationLabel}" so they can see every live listing immediately.`;
     }
+  } else if (isLocalQuery && !finalLat) {
+    realPlacesContext = `\nCRITICAL INSTRUCTION: User's browser blocked GPS permission. Politely ask them to allow Location access in their browser (or type their city/area name) so PerGenie can find exact places near them.`;
   }
 
   const systemInstruction = {
     parts: [{
-      text: `You are PerGenie, an ultra-helpful Personal AI Assistant that gives complete, Google-ready answers immediately without asking unnecessary clarifying questions.
+      text: `You are PerGenie, an ultra-helpful Personal AI Assistant that gives complete, accurate answers immediately.
 ${realPlacesContext}
 
 Formatting Rules:
@@ -187,4 +200,4 @@ Coords: lat,lng
   } catch (error) {
     res.status(500).json({ error: 'Network error: ' + error.message });
   }
-    }
+ }
