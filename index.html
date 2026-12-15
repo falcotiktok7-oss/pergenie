@@ -798,24 +798,30 @@
 
 
     function saveSessions() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
-      renderHistory();
-        if (typeof currentAuthUser !== 'undefined' && currentAuthUser && currentSessionId) {
-        const activeChat = sessions.find(s => s.id === currentSessionId);
-        if (activeChat && activeChat.messages.length > 0) {
-          const cleanMsgs = activeChat.messages.map(m => ({
-            role: m.role,
-            parts: [{ text: (m.parts && m.parts[0] && m.parts[0].text) ? m.parts[0].text : '' }]
-          }));
-          db.collection('users').doc(currentAuthUser.uid).collection('chats').doc(activeChat.id).set({
-            id: activeChat.id,
-            title: activeChat.title,
-            messages: cleanMsgs,
-            updatedAt: Date.now()
-          }, { merge: true }).catch(() => {});
+      if (typeof currentAuthUser !== 'undefined' && currentAuthUser) {
+        localStorage.setItem(STORAGE_KEY + '_' + currentAuthUser.uid, JSON.stringify(sessions));
+        renderHistory();
+        if (currentSessionId) {
+          const activeChat = sessions.find(s => s.id === currentSessionId);
+          if (activeChat && activeChat.messages.length > 0) {
+            const cleanMsgs = activeChat.messages.map(m => ({
+              role: m.role,
+              parts: [{ text: (m.parts && m.parts[0] && m.parts[0].text) ? m.parts[0].text : '' }]
+            }));
+            db.collection('users').doc(currentAuthUser.uid).collection('chats').doc(activeChat.id).set({
+              id: activeChat.id,
+              title: activeChat.title,
+              messages: cleanMsgs,
+              updatedAt: Date.now()
+            }, { merge: true }).catch(() => {});
+          }
         }
+      } else {
+        sessionStorage.setItem(STORAGE_KEY + '_guest', JSON.stringify(sessions));
+        renderHistory();
       }
     }
+
 
 
     let isBlankNewChat = false;
@@ -1269,7 +1275,7 @@
       } catch (err) {
         bubble.innerHTML = 'Error: ' + err.message;
       }
-          }
+    }
       
 
       
@@ -1355,6 +1361,7 @@
     async function logoutUser() {
       await auth.signOut();
       localStorage.removeItem(PROFILE_KEY);
+      sessionStorage.removeItem(STORAGE_KEY + '_guest');
       location.reload();
     }
 
@@ -1365,10 +1372,31 @@
         document.getElementById('profileEmail').textContent = 'Claim your unique @username';
         document.getElementById('profileInitial').textContent = 'G';
         document.getElementById('logoutBtn').style.display = 'none';
+
+        // Clear any old shared storage & load temporary guest session only
+        localStorage.removeItem(STORAGE_KEY);
+        sessions = JSON.parse(sessionStorage.getItem(STORAGE_KEY + '_guest') || '[]');
+        if (sessions.length === 0) {
+          createNewChat();
+        } else {
+          currentSessionId = sessions[0].id;
+          renderHistory();
+          renderMessages();
+        }
         return;
       }
 
       document.getElementById('logoutBtn').style.display = 'flex';
+      // Load this specific user's cached chats immediately
+      sessions = JSON.parse(localStorage.getItem(STORAGE_KEY + '_' + user.uid) || '[]');
+      if (sessions.length > 0) {
+        currentSessionId = sessions[0].id;
+        renderHistory();
+        renderMessages();
+      } else {
+        createNewChat();
+      }
+
       const userDoc = await db.collection('users').doc(user.uid).get();
 
       if (userDoc.exists && userDoc.data().username) {
@@ -1388,6 +1416,8 @@
         openAuthModal('username');
       }
     });
+
+
 
 
     async function claimUniqueUsername() {
@@ -1488,18 +1518,21 @@
       }
     }
 
-    async function syncChatsFromCloud(uid) {
+  async function syncChatsFromCloud(uid) {
       try {
         const snap = await db.collection('users').doc(uid).collection('chats').orderBy('updatedAt', 'desc').limit(30).get();
         if (!snap.empty) {
           const cloudChats = [];
           snap.forEach(doc => cloudChats.push(doc.data()));
           sessions = cloudChats;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+          localStorage.setItem(STORAGE_KEY + '_' + uid, JSON.stringify(sessions));
+          currentSessionId = sessions[0].id;
           renderHistory();
+          renderMessages();
         }
       } catch (e) {}
     }
+
       
   </script>
 </body>
