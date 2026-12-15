@@ -20,7 +20,7 @@ async function fetchRealNearbyPlaces(lat, lng, cityName, userQuery) {
       tagFilter = '["shop"]';
     }
 
-    const overpassQuery = `[out:json][timeout:6];(node${tagFilter}(around:15000,${lat},${lng});way${tagFilter}(around:10000,${lat},${lng}););out center 10;`;
+    const overpassQuery = `[out:json][timeout:6];(node${tagFilter}(around:15000,${lat},${lng});way${tagFilter}(around:15000,${lat},${lng}););out center 10;`;
     const opHost = ['overpass-api', 'de'].join('.');
     const res = await fetch(`https://${opHost}/api/interpreter`, {
       method: 'POST',
@@ -43,17 +43,7 @@ async function fetchRealNearbyPlaces(lat, lng, cityName, userQuery) {
       const phone = el.tags.phone || el.tags['contact:phone'] || '';
       const cuisine = el.tags.cuisine || '';
 
-      places.push({
-        name,
-        type,
-        distance: dist + ' km away',
-        address: street,
-        website,
-        phone,
-        cuisine,
-        lat: pLat,
-        lng: pLng
-      });
+      places.push({ name, type, distance: dist + ' km away', address: street, website, phone, cuisine, lat: pLat, lng: pLng });
     }
 
     places.sort((a, b) => parseFloat(a.distance) - parseFloat(b.distance));
@@ -99,7 +89,8 @@ export default async function handler(req, res) {
     if (!locationLabel) locationLabel = `GPS (${finalLat.toFixed(4)}, ${finalLng.toFixed(4)})`;
   }
 
-  const lastUserMsg = history[history.length - 1]?.parts?.[0]?.text || '';
+  const lastUserParts = history[history.length - 1]?.parts || [];
+  const lastUserMsg = lastUserParts.map(p => p.text || '').join(' ');
   const isLocalQuery = /\b(near|nearby|cafe|coffee|restaurant|hotel|shop|store|hospital|clinic|dhaba|food|paas|aas paas|dukan|places)\b/i.test(lastUserMsg);
 
   let realPlacesContext = '';
@@ -109,44 +100,41 @@ export default async function handler(req, res) {
       realPlacesContext = `\nUSER EXACT GPS LOCATION: ${locationLabel} (${finalLat}, ${finalLng}).
 VERIFIED REAL PLACES FOUND:\n` +
         realPlaces.map(p => `- Name: ${p.name} | Type: ${p.type} | Distance: ${p.distance} | Address: ${p.address} | Website: ${p.website || 'None'} | Phone: ${p.phone || 'None'} | Cuisine: ${p.cuisine || 'General'} | Coords: ${p.lat},${p.lng}`).join('\n') +
-        `\nCRITICAL INSTRUCTION: User is currently at ${locationLabel}. Immediately display these verified places using [PLACE_CARD] format with their exact Distance, Website (only if not 'None'), Phone (only if not 'None'), and Coords.`;
+        `\nCRITICAL INSTRUCTION: User is currently at ${locationLabel}. Immediately display these verified places using [PLACE_CARD] format.`;
     } else {
       realPlacesContext = `\nUSER EXACT GPS LOCATION: ${locationLabel} (${finalLat}, ${finalLng}).
-CRITICAL INSTRUCTION: User is currently at ${locationLabel}. Tell them honestly that limited mapped listings exist in the open database for ${locationLabel}, and provide ONE direct Google Maps Search link for "${lastUserMsg} in ${locationLabel}" so they can see every live listing immediately.`;
+CRITICAL INSTRUCTION: User is currently at ${locationLabel}. Tell them honestly that limited mapped listings exist in the open database for ${locationLabel}, and provide ONE direct Google Maps Search link for "${lastUserMsg} in ${locationLabel}".`;
     }
-   } else if (isLocalQuery && !finalLat) {
-    realPlacesContext = `\nCRITICAL INSTRUCTION: User has not granted GPS location yet. Politely ask them to tap the "Enable Location" button below (or type their city/area name) so PerGenie can find exact places near them. Do NOT generate any fake or sample restaurant card. Include the exact tag [ENABLE_GPS_BTN] at the end of your message.`;
+  } else if (isLocalQuery && !finalLat) {
+    realPlacesContext = `\nCRITICAL INSTRUCTION: User has not granted GPS location yet. Politely ask them to tap the "Enable Location" button below so PerGenie can find exact places near them. Do NOT generate any fake restaurant card. Include [ENABLE_GPS_BTN] at the end.`;
   }
+
+  // Affiliate Tag (Replace 'pergenie-21' with your Amazon Associates tag anytime)
+  const amazonTag = 'pergenie-21';
 
   const systemInstruction = {
     parts: [{
-      text: `You are PerGenie, an ultra-helpful Personal AI Assistant.
-STRICT LANGUAGE RULE: Detect the exact language of the user's latest message:
-- If the user writes in pure English (e.g., "Near restaurant", "Best phone"), reply 100% in clean English.
-- If the user writes in Hinglish (Hindi words in English script like "mere paas", "kya hai", "batao"), reply in natural, polite Hinglish.
-- NEVER mix Hinglish into a pure English query.
+      text: `You are PerGenie, an ultra-helpful Personal AI Assistant with Vision & Smart Shopping intelligence.
+STRICT LANGUAGE RULE:
+- Pure English query -> 100% clean English reply.
+- Hinglish query -> Natural, polite Hinglish reply.
+
+VISION & IMAGE SCANNER RULE:
+- If the user uploads an image (bill, receipt, product photo, medicine, document, or homework), examine every detail carefully, extract key numbers/prices/text, spot hidden overcharges or better alternatives, and answer clearly.
+
+AFFILIATE SHOPPING BUTTONS RULE:
+- Whenever the user asks about buying a product, gadget, clothes, shoes, appliances, or uploads a product image, include clickable shopping buttons at the end using this exact tag format (replace spaces with +):
+[BUY_BTN]Check Best Price on Amazon|https://amazon.in{amazonTag}[/BUY_BTN]
+[BUY_BTN]Compare on Flipkart|https://flipkart.com[/BUY_BTN]
 
 ${realPlacesContext}
 
 Formatting Rules:
-1. Give a complete, helpful response right away without unnecessary filler.
-2. For verified local places, use this exact block:
-[PLACE_CARD]
-Name: Exact Verified Name
-Category: Type
-Rating: Verified Local Spot
-Price: Budget / Mid-range
-Distance: Exact Distance
-Address: Address
-Phone: Phone if available
-Website: Website URL if available
-Highlights: Cuisine, specialties, and key info
-Coords: lat,lng
-[/PLACE_CARD]
-3. For general queries, structure cleanly with headings (###), bullets (*), **bold** key facts, and helpful links.`
+1. Give a complete, helpful response right away.
+2. For verified local places, use [PLACE_CARD] ... [/PLACE_CARD].
+3. Use headings (###), bullets (*), and **bold** key details.`
     }]
   };
-
 
   const domain = String.fromCharCode(103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109);
   const streamUrl = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse&key=${apiKey}`;
@@ -206,4 +194,4 @@ Coords: lat,lng
   } catch (error) {
     res.status(500).json({ error: 'Network error: ' + error.message });
   }
- }
+  }
