@@ -392,9 +392,8 @@
             <button class="btn-sm" style="flex:1; background:var(--accent-blue); color:#fff; padding:10px;" onclick="loginWithPhonePass(false)">Sign In</button>
             <button class="btn-sm" style="flex:1; background:var(--bg-user-bubble); color:var(--text-primary); padding:10px;" onclick="loginWithPhonePass(true)">Create Account</button>
           </div>
-        </div>
-
-        <button class="btn-sm" style="background:transparent; color:var(--text-secondary); width:100%;" onclick="closeAuthModal()">Maybe Later</button>
+          
+         <div id="authInlineError" style="display:none; background:rgba(239,68,68,0.12); color:#ef4444; font-size:12.5px; font-weight:500; padding:9px 12px; border-radius:10px; margin-bottom:10px; text-align:left; line-height:1.4;"></div>
     </div>
 
 
@@ -1403,6 +1402,7 @@
       document.getElementById('usernameClaimStep').style.display = (mode === 'username') ? 'block' : 'none';
       document.getElementById('authModalTitle').textContent = (mode === 'username') ? 'Claim Your @username' : 'Sign in to PerGenie';
       document.getElementById('authModal').classList.add('open');
+      showAuthError('');
     }
 
     function closeAuthModal() {
@@ -1422,7 +1422,7 @@
         const provider = new firebase.auth.GoogleAuthProvider();
         await auth.signInWithPopup(provider);
       } catch (err) {
-        alert('Login failed: ' + err.message);
+        showAuthError('Google sign-in was cancelled or failed. Please try again.');
       }
     }
 
@@ -1536,16 +1536,58 @@
     }
 
 
-   function switchAuthTab(tab) {
+    function showAuthError(msg) {
+      const box = document.getElementById('authInlineError');
+      if (!box) return;
+      if (!msg) {
+        box.style.display = 'none';
+        box.textContent = '';
+        return;
+      }
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+
+    function formatFriendlyAuthError(err, isPhone) {
+      const code = (err && err.code) ? err.code : '';
+      const label = isPhone ? 'mobile number' : 'email';
+      if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') {
+        return 'Incorrect password or ' + label + '. Please check and try again.';
+      }
+      if (code === 'auth/user-not-found') {
+        return 'No account found with this ' + label + '. Tap "Create Account" to register.';
+      }
+      if (code === 'auth/email-already-in-use') {
+        return 'An account already exists with this ' + label + '. Tap "Sign In" instead.';
+      }
+      if (code === 'auth/invalid-email') {
+        return 'Please enter a valid ' + label + '.';
+      }
+      if (code === 'auth/weak-password') {
+        return 'Password is too weak. Please use at least 6 characters.';
+      }
+      if (code === 'auth/too-many-requests') {
+        return 'Too many failed attempts. Please wait a minute and try again.';
+      }
+      return 'Could not sign in. Please check your details and try again.';
+    }
+
+    function switchAuthTab(tab) {
+      showAuthError('');
       document.getElementById('emailAuthBox').style.display = (tab === 'email') ? 'block' : 'none';
       document.getElementById('phoneAuthBox').style.display = (tab === 'phone') ? 'block' : 'none';
     }
 
     async function loginWithEmail(isSignUp) {
+      showAuthError('');
       const email = document.getElementById('authEmailInput').value.trim();
       const pass = document.getElementById('authPassInput').value.trim();
-      if (!email || pass.length < 6) {
-        alert('Please enter a valid email and at least 6-character password.');
+      if (!email) {
+        showAuthError('Please enter your email address.');
+        return;
+      }
+      if (pass.length < 6) {
+        showAuthError('Password must be at least 6 characters long.');
         return;
       }
       try {
@@ -1555,16 +1597,21 @@
           await auth.signInWithEmailAndPassword(email, pass);
         }
       } catch (err) {
-        alert(err.message);
+        showAuthError(formatFriendlyAuthError(err, false));
       }
     }
 
     async function loginWithPhonePass(isSignUp) {
+      showAuthError('');
       const code = document.getElementById('authCountryCode').value.trim();
       const phone = document.getElementById('authPhoneInput').value.trim();
       const pass = document.getElementById('authPhonePassInput').value.trim();
-      if (!code || phone.length < 6 || pass.length < 6) {
-        alert('Please enter country code, valid mobile number, and at least 6-character password.');
+      if (!code || phone.length < 6) {
+        showAuthError('Please enter a valid country code and mobile number.');
+        return;
+      }
+      if (pass.length < 6) {
+        showAuthError('Password must be at least 6 characters long.');
         return;
       }
       const virtualEmail = (code + phone) + '@phone.pergenie.app';
@@ -1575,9 +1622,10 @@
           await auth.signInWithEmailAndPassword(virtualEmail, pass);
         }
       } catch (err) {
-        alert(err.message.replace('email address', 'mobile number'));
+        showAuthError(formatFriendlyAuthError(err, true));
       }
     }
+
 
     async function syncChatsFromCloud(uid) {
       try {
@@ -1600,9 +1648,5 @@
 </html>
 
 
-      
-
- 
-        
 
 
