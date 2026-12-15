@@ -114,18 +114,23 @@ VERIFIED REAL PLACES FOUND:\n` +
       realPlacesContext = `\nUSER EXACT GPS LOCATION: ${locationLabel} (${finalLat}, ${finalLng}).
 CRITICAL INSTRUCTION: User is currently at ${locationLabel}. Tell them honestly that limited mapped listings exist in the open database for ${locationLabel}, and provide ONE direct Google Maps Search link for "${lastUserMsg} in ${locationLabel}" so they can see every live listing immediately.`;
     }
-  } else if (isLocalQuery && !finalLat) {
-    realPlacesContext = `\nCRITICAL INSTRUCTION: User's browser blocked GPS permission. Politely ask them to allow Location access in their browser (or type their city/area name) so PerGenie can find exact places near them.`;
+   } else if (isLocalQuery && !finalLat) {
+    realPlacesContext = `\nCRITICAL INSTRUCTION: User has not granted GPS location yet. Politely ask them to tap the "Enable Location" button below (or type their city/area name) so PerGenie can find exact places near them. Do NOT generate any fake or sample restaurant card. Include the exact tag [ENABLE_GPS_BTN] at the end of your message.`;
   }
 
   const systemInstruction = {
     parts: [{
-      text: `You are PerGenie, an ultra-helpful Personal AI Assistant that gives complete, accurate answers immediately.
+      text: `You are PerGenie, an ultra-helpful Personal AI Assistant.
+STRICT LANGUAGE RULE: Detect the exact language of the user's latest message:
+- If the user writes in pure English (e.g., "Near restaurant", "Best phone"), reply 100% in clean English.
+- If the user writes in Hinglish (Hindi words in English script like "mere paas", "kya hai", "batao"), reply in natural, polite Hinglish.
+- NEVER mix Hinglish into a pure English query.
+
 ${realPlacesContext}
 
 Formatting Rules:
-1. Match user's language (English or Hinglish) cleanly and give a full, detailed response right away.
-2. For local places, use this exact block:
+1. Give a complete, helpful response right away without unnecessary filler.
+2. For verified local places, use this exact block:
 [PLACE_CARD]
 Name: Exact Verified Name
 Category: Type
@@ -141,6 +146,7 @@ Coords: lat,lng
 3. For general queries, structure cleanly with headings (###), bullets (*), **bold** key facts, and helpful links.`
     }]
   };
+
 
   const domain = String.fromCharCode(103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109);
   const streamUrl = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse&key=${apiKey}`;
