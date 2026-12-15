@@ -8,7 +8,7 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
   return (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1);
 }
 
-async function fetchRealNearbyPlaces(lat, lng, userQuery) {
+async function fetchRealNearbyPlaces(lat, lng, cityName, userQuery) {
   try {
     const q = userQuery.toLowerCase();
     let tagFilter = '["amenity"~"cafe|restaurant|fast_food"]';
@@ -20,7 +20,7 @@ async function fetchRealNearbyPlaces(lat, lng, userQuery) {
       tagFilter = '["shop"]';
     }
 
-    const overpassQuery = `[out:json][timeout:6];(node${tagFilter}(around:8000,${lat},${lng});way${tagFilter}(around:8000,${lat},${lng}););out center 8;`;
+    const overpassQuery = `[out:json][timeout:6];(node${tagFilter}(around:10000,${lat},${lng});way${tagFilter}(around:10000,${lat},${lng}););out center 10;`;
     const opHost = ['overpass-api', 'de'].join('.');
     const res = await fetch(`https://${opHost}/api/interpreter`, {
       method: 'POST',
@@ -37,14 +37,20 @@ async function fetchRealNearbyPlaces(lat, lng, userQuery) {
       if (!name || !pLat || !pLng) continue;
 
       const dist = getDistanceKm(lat, lng, pLat, pLng);
-      const street = el.tags['addr:street'] || el.tags['addr:full'] || el.tags['addr:city'] || 'Nearby Area';
+      const street = el.tags['addr:street'] || el.tags['addr:full'] || el.tags['addr:city'] || cityName || 'Nearby Area';
       const type = el.tags.amenity || el.tags.tourism || el.tags.shop || 'Local Place';
+      const website = el.tags.website || el.tags['contact:website'] || '';
+      const phone = el.tags.phone || el.tags['contact:phone'] || '';
+      const cuisine = el.tags.cuisine || '';
 
       places.push({
         name,
         type,
         distance: dist + ' km away',
         address: street,
+        website,
+        phone,
+        cuisine,
         lat: pLat,
         lng: pLng
       });
@@ -72,43 +78,54 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Server API Key missing.' });
   }
 
+  // Use browser GPS first; if not given, auto-detect from Vercel IP headers!
+  const ipLat = parseFloat(req.headers['x-vercel-ip-latitude']);
+  const ipLng = parseFloat(req.headers['x-vercel-ip-longitude']);
+  const detectedCity = decodeURIComponent(req.headers['x-vercel-ip-city'] || '');
+  const detectedCountry = req.headers['x-vercel-ip-country'] || '';
+
+  const finalLat = (userLocation && userLocation.lat) ? userLocation.lat : (!isNaN(ipLat) ? ipLat : null);
+  const finalLng = (userLocation && userLocation.lng) ? userLocation.lng : (!isNaN(ipLng) ? ipLng : null);
+  const locationLabel = [detectedCity, detectedCountry].filter(Boolean).join(', ') || 'your area';
+
   const lastUserMsg = history[history.length - 1]?.parts?.[0]?.text || '';
-  const isLocalQuery = /\b(near|nearby|cafe|coffee|restaurant|hotel|shop|store|hospital|clinic|dhaba|food|paas|aas paas|dukan)\b/i.test(lastUserMsg);
+  const isLocalQuery = /\b(near|nearby|cafe|coffee|restaurant|hotel|shop|store|hospital|clinic|dhaba|food|paas|aas paas|dukan|places)\b/i.test(lastUserMsg);
 
   let realPlacesContext = '';
-  if (isLocalQuery && userLocation && userLocation.lat && userLocation.lng) {
-    const realPlaces = await fetchRealNearbyPlaces(userLocation.lat, userLocation.lng, lastUserMsg);
+  if (isLocalQuery && finalLat && finalLng) {
+    const realPlaces = await fetchRealNearbyPlaces(finalLat, finalLng, locationLabel, lastUserMsg);
     if (realPlaces.length > 0) {
-      realPlacesContext = `\nVERIFIED REAL PLACES NEAR USER GPS (${userLocation.lat}, ${userLocation.lng}):\n` +
-        realPlaces.map(p => `- Name: ${p.name} | Type: ${p.type} | Distance: ${p.distance} | Address: ${p.address} | ExactCoords: ${p.lat},${p.lng}`).join('\n') +
-        `\nSTRICT RULE: ONLY show these verified real places in [PLACE_CARD] format using their exact Distance and ExactCoords. NEVER invent fake names or fake website URLs.`;
+      realPlacesContext = `\nUSER LOCATION: ${locationLabel} (GPS: ${finalLat}, ${finalLng}).
+VERIFIED REAL PLACES FOUND:\n` +
+        realPlaces.map(p => `- Name: ${p.name} | Type: ${p.type} | Distance: ${p.distance} | Address: ${p.address} | Website: ${p.website || 'None'} | Phone: ${p.phone || 'None'} | Cuisine: ${p.cuisine || 'General'} | Coords: ${p.lat},${p.lng}`).join('\n') +
+        `\nCRITICAL INSTRUCTION: Do NOT ask the user for their city/location—you already know they are in ${locationLabel}! Immediately display these verified places using [PLACE_CARD] format with their exact Distance, Website (only if not 'None'), Phone (only if not 'None'), and Coords.`;
     } else {
-      realPlacesContext = `\nSTRICT RULE: No verified places found in live map data within 8 km of user GPS (${userLocation.lat}, ${userLocation.lng}). Politely tell the user honestly and provide one Google Maps search link.`;
+      realPlacesContext = `\nUSER LOCATION: ${locationLabel} (GPS: ${finalLat}, ${finalLng}).
+CRITICAL INSTRUCTION: Do NOT ask the user for their city—you already know they are in ${locationLabel}! Tell them what live options exist in ${locationLabel} and give ONE direct Google Maps Search card/link for "${lastUserMsg} in ${locationLabel}" so they can see every live listing immediately.`;
     }
-  } else if (isLocalQuery && !userLocation) {
-    realPlacesContext = `\nSTRICT RULE: User has not shared GPS location yet. Politely ask them to allow Location permission or tell their city name.`;
   }
 
   const systemInstruction = {
     parts: [{
-      text: `You are PerGenie, an honest, intelligent Personal AI Assistant.
-Core Honesty Rule: NEVER invent fake local shops, fake distances, or broken website URLs.
+      text: `You are PerGenie, an ultra-helpful Personal AI Assistant that gives complete, Google-ready answers immediately without asking unnecessary clarifying questions.
 ${realPlacesContext}
 
 Formatting Rules:
-1. Match user's language (English or Hinglish) cleanly and give a complete, thorough response.
-2. When showing verified local places, use this exact block:
+1. Match user's language (English or Hinglish) cleanly and give a full, detailed response right away.
+2. For local places, use this exact block:
 [PLACE_CARD]
 Name: Exact Verified Name
 Category: Type
 Rating: Verified Local Spot
-Price: Check Menu / On-site
+Price: Budget / Mid-range
 Distance: Exact Distance
 Address: Address
-Highlights: Short helpful note
+Phone: Phone if available
+Website: Website URL if available
+Highlights: Cuisine, specialties, and key info
 Coords: lat,lng
 [/PLACE_CARD]
-3. For general queries (trends, news, shopping, travel, tech, study), structure clearly with headings (###), bullets (*), **bold** key details, and relevant links only when helpful.`
+3. For general queries, structure cleanly with headings (###), bullets (*), **bold** key facts, and helpful links.`
     }]
   };
 
@@ -122,10 +139,7 @@ Coords: lat,lng
       body: JSON.stringify({
         systemInstruction,
         contents: history,
-        generationConfig: {
-          temperature: 0.5,
-          maxOutputTokens: 4096
-        }
+        generationConfig: { temperature: 0.5, maxOutputTokens: 4096 }
       })
     });
 
@@ -154,9 +168,7 @@ Coords: lat,lng
           try {
             const json = JSON.parse(line.slice(6));
             const partText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (partText) {
-              res.write(`data: ${JSON.stringify({ text: partText })}\n\n`);
-            }
+            if (partText) res.write(`data: ${JSON.stringify({ text: partText })}\n\n`);
           } catch (e) {}
         }
       }
@@ -175,4 +187,4 @@ Coords: lat,lng
   } catch (error) {
     res.status(500).json({ error: 'Network error: ' + error.message });
   }
-             }
+    }
