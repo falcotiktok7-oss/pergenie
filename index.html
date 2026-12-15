@@ -1326,7 +1326,7 @@
     }
     const auth = firebase.auth();
     const db = firebase.firestore();
-    let currentAuthUser = null;
+    var currentAuthUser = null;
 
     function openAuthModal(step) {
       const mode = step || 'login';
