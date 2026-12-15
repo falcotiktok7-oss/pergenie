@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
+
+  <script>
+    window.addEventListener('error', function(e) {
+      document.body.innerHTML = '<div style="padding:24px;font-family:sans-serif;color:#ef4444;background:#111;min-height:100vh;"><h2>Code Error Found:</h2><p>' + e.message + '</p><p><b>Line Number: ' + e.lineno + '</b></p></div>';
+    }, true);
+  </script>
+  
+  
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>PerGenie AI</title>
@@ -299,10 +307,6 @@
 
   <script>
 
-    window.onerror = function(msg, url, line) {
-      alert("Line " + line + ": " + msg);
-    };
-    
     (function() {
       const cdn = 'https:' + String.fromCharCode(47,47) + String.fromCharCode(119,119,119,46,103,115,116,97,116,105,99,46,99,111,109) + '/firebasejs/10.12.2/';
       ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js'].forEach(function(file) {
