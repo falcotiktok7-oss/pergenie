@@ -20,7 +20,7 @@ async function fetchRealNearbyPlaces(lat, lng, cityName, userQuery) {
       tagFilter = '["shop"]';
     }
 
-    const overpassQuery = `[out:json][timeout:6];(node${tagFilter}(around:10000,${lat},${lng});way${tagFilter}(around:10000,${lat},${lng}););out center 10;`;
+    const overpassQuery = `[out:json][timeout:6];(node${tagFilter}(around:15000,${lat},${lng});way${tagFilter}(around:10000,${lat},${lng}););out center 10;`;
     const opHost = ['overpass-api', 'de'].join('.');
     const res = await fetch(`https://${opHost}/api/interpreter`, {
       method: 'POST',
