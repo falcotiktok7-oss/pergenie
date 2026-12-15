@@ -754,6 +754,10 @@
       text = text.replace(new RegExp('^\\s*[\\*\\-]\\s+', 'gm'), '• ');
       text = text.replace(new RegExp('\\*\\*(.*?)\\*\\*', 'g'), '<strong>$1</strong>');
       text = text.replace(new RegExp('\\[([^\\]]+)\\]\\((https?:[^\\s)]+)\\)', 'g'), '<a href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>');
+      text = text.replace(/\[ENABLE_GPS_BTN\]/g,
+        '<div style="margin-top:12px;"><button onclick="triggerInAppGPS()" style="background:var(--accent-blue);color:#fff;border:none;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;cursor:pointer;">Enable Location Now</button></div>'
+      );
+      
       return text;
         }
                           
