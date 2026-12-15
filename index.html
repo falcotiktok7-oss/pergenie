@@ -296,6 +296,11 @@
     .ai-actions { display: flex; gap: 12px; margin-top: 6px; padding-left: 2px; }
     
   </style>
+
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+
 </head>
 <body>
   <div id="mapConfig" data-search="https://google.com" data-dir="https://google.com" style="display:none;"></div>
@@ -327,27 +332,43 @@
         <span>Theme Settings</span>
         <span id="themeLabel" style="font-size:12px; color:var(--text-secondary);">Light</span>
       </button>
-      <div class="profile-card" onclick="openProfileModal()">
-        <div class="profile-avatar" id="profileInitial">F</div>
+    <div class="profile-card" id="sidebarProfileCard" onclick="handleProfileClick()">
+        <div class="profile-avatar" id="profileInitial">G</div>
         <div class="profile-info">
-          <div class="profile-name" id="profileName">Founder</div>
-          <div class="profile-sub" id="profileEmail">Tap to edit profile</div>
+          <div class="profile-name" id="profileName">Sign in with Google</div>
+          <div class="profile-sub" id="profileEmail">Claim your unique @username</div>
         </div>
+      </div>
+      <button id="logoutBtn" class="settings-row" style="display:none; color:#ef4444; font-size:13px;" onclick="logoutUser()">
+        <span>Sign Out</span>
+      </button>
+
+    </div>
+  </div>
+
+  <div class="modal" id="authModal">
+    <div class="modal-card" style="text-align:center;">
+      <h3 id="authModalTitle">Sign in to PerGenie</h3>
+      <p id="authModalSub" style="font-size:13px; color:var(--text-secondary); margin-bottom:16px;">
+        Sync your profile &amp; claim your unique @username
+      </p>
+
+      <div id="googleLoginStep">
+        <button onclick="loginWithGoogle()" style="width:100%; padding:11px; border-radius:12px; border:1px solid var(--border-subtle); background:var(--bg-main); color:var(--text-primary); font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:10px;">
+          <span style="font-weight:800; color:#4285F4; font-size:16px;">G</span> Continue with Google
+        </button>
+        <button class="btn-sm" style="background:transparent; color:var(--text-secondary); width:100%;" onclick="closeAuthModal()">Maybe Later</button>
+      </div>
+
+      <div id="usernameClaimStep" style="display:none; text-align:left;">
+        <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:6px;">Choose your permanent unique username:</label>
+        <input type="text" id="inputUniqueUsername" placeholder="e.g. ikka_founder" oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9_]/g, '')" />
+        <div id="usernameError" style="font-size:12px; color:#ef4444; margin-bottom:10px; min-height:16px;"></div>
+        <button id="claimBtn" class="btn-sm" style="width:100%; background:var(--accent-blue); color:#fff; padding:11px;" onclick="claimUniqueUsername()">Claim @username &amp; Continue</button>
       </div>
     </div>
   </div>
 
-  <div class="modal" id="profileModal">
-    <div class="modal-card">
-      <h3>User Profile Details</h3>
-      <input type="text" id="inputUserName" placeholder="Your Name" />
-      <input type="text" id="inputUserBio" placeholder="Role / Goal (e.g. Global Founder)" />
-      <div class="modal-actions">
-        <button class="btn-sm" style="background:var(--bg-user-bubble); color:var(--text-primary);" onclick="closeProfileModal()">Cancel</button>
-        <button class="btn-sm" style="background:var(--accent-blue); color:#fff;" onclick="saveProfile()">Save</button>
-      </div>
-    </div>
-  </div>
 
   <div class="main">
     <div class="fade-top"></div>
@@ -1140,7 +1161,136 @@
         { enableHighAccuracy: true, timeout: 6000 }
       );
           }
-      
+
+
+          const firebaseConfig = {
+      apiKey: "AIzaSyBRfTT48wu2D2b6ZwIMaoIOixYNjhCE2fg",
+      authDomain: "https://firebaseapp.com",
+      projectId: "pergenie0007",
+      storageBucket: "pergenie0007.firebasestorage.app",
+      messagingSenderId: "784729063219",
+      appId: "1:784729063219:web:7d9031a96ed076969d4846",
+      measurementId: "G-J7KE71YJSB"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    let currentAuthUser = null;
+
+    function openAuthModal(step) {
+      const mode = step || 'login';
+      document.getElementById('googleLoginStep').style.display = (mode === 'login') ? 'block' : 'none';
+      document.getElementById('usernameClaimStep').style.display = (mode === 'username') ? 'block' : 'none';
+      document.getElementById('authModalTitle').textContent = (mode === 'username') ? 'Claim Your @username' : 'Sign in to PerGenie';
+      document.getElementById('authModal').classList.add('open');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.remove('open');
+    }
+
+    function handleProfileClick() {
+      if (!currentAuthUser) {
+        openAuthModal('login');
+      } else {
+        openProfileModal();
+      }
+    }
+
+    async function loginWithGoogle() {
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await auth.signInWithPopup(provider);
+      } catch (err) {
+        alert('Login failed: ' + err.message);
+      }
+    }
+
+    async function logoutUser() {
+      await auth.signOut();
+      localStorage.removeItem(PROFILE_KEY);
+      location.reload();
+    }
+
+    auth.onAuthStateChanged(async (user) => {
+      currentAuthUser = user;
+      if (!user) {
+        document.getElementById('profileName').textContent = 'Sign in with Google';
+        document.getElementById('profileEmail').textContent = 'Claim your unique @username';
+        document.getElementById('profileInitial').textContent = 'G';
+        document.getElementById('logoutBtn').style.display = 'none';
+        return;
+      }
+
+      document.getElementById('logoutBtn').style.display = 'flex';
+      const userDoc = await db.collection('users').doc(user.uid).get();
+
+      if (userDoc.exists && userDoc.data().username) {
+        const uData = userDoc.data();
+        const displayName = uData.name || user.displayName || 'User';
+        localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: displayName, bio: '@' + uData.username }));
+        loadProfile();
+        document.getElementById('profileEmail').textContent = '@' + uData.username;
+        closeAuthModal();
+        renderMessages();
+      } else {
+        openAuthModal('username');
+      }
+    });
+
+    async function claimUniqueUsername() {
+      if (!currentAuthUser) return;
+      const raw = document.getElementById('inputUniqueUsername').value.trim().toLowerCase();
+      const errBox = document.getElementById('usernameError');
+      const btn = document.getElementById('claimBtn');
+
+      if (raw.length < 3 || raw.length > 20) {
+        errBox.textContent = 'Username must be 3 to 20 characters (letters, numbers, _).';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Checking availability...';
+      errBox.textContent = '';
+
+      try {
+        const unameRef = db.collection('usernames').doc(raw);
+        const userRef = db.collection('users').doc(currentAuthUser.uid);
+
+        await db.runTransaction(async (tx) => {
+          const unameSnap = await tx.get(unameRef);
+          if (unameSnap.exists) {
+            throw new Error('This @' + raw + ' is already taken! Try another.');
+          }
+          tx.set(unameRef, { uid: currentAuthUser.uid, createdAt: Date.now() });
+          tx.set(userRef, {
+            uid: currentAuthUser.uid,
+            name: currentAuthUser.displayName || raw,
+            email: currentAuthUser.email || '',
+            username: raw,
+            createdAt: Date.now()
+          }, { merge: true });
+        });
+
+        localStorage.setItem(PROFILE_KEY, JSON.stringify({
+          name: currentAuthUser.displayName || raw,
+          bio: '@' + raw
+        }));
+        loadProfile();
+        document.getElementById('profileEmail').textContent = '@' + raw;
+        closeAuthModal();
+        renderMessages();
+      } catch (e) {
+        errBox.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Claim @username & Continue';
+      }
+    }
+                                
   </script>
 </body>
 </html>
