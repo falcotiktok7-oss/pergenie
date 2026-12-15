@@ -434,6 +434,18 @@
       </div>
     </div>
     </div>
+
+    <!-- Custom PerGenie Rename Modal -->
+  <div class="modal" id="renameModal">
+    <div class="modal-card">
+      <h3 style="margin-bottom:12px;">Rename Chat</h3>
+      <input type="text" id="renameChatInput" placeholder="Enter chat title..." maxlength="50" onkeydown="if(event.key==='Enter') confirmRenameChat()" />
+      <div class="modal-actions">
+        <button class="btn-sm" style="background:var(--bg-user-bubble); color:var(--text-primary);" onclick="closeRenameModal()">Cancel</button>
+        <button class="btn-sm" style="background:var(--accent-blue); color:#fff;" onclick="confirmRenameChat()">Save Name</button>
+      </div>
+    </div>
+  </div>
   
 
   <div class="main">
@@ -899,16 +911,35 @@
       });
     }
 
+    let renamingChatId = null;
+
     function renameChat(e, id) {
       e.stopPropagation();
       const chat = sessions.find(s => s.id === id);
       if (!chat) return;
-      const newTitle = prompt('Rename chat:', chat.title || 'New Chat');
-      if (newTitle && newTitle.trim()) {
-        chat.title = newTitle.trim();
+      renamingChatId = id;
+      const inp = document.getElementById('renameChatInput');
+      inp.value = chat.title || 'New Chat';
+      document.getElementById('renameModal').classList.add('open');
+      setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    }
+
+    function closeRenameModal() {
+      document.getElementById('renameModal').classList.remove('open');
+      renamingChatId = null;
+    }
+
+    function confirmRenameChat() {
+      if (!renamingChatId) return;
+      const chat = sessions.find(s => s.id === renamingChatId);
+      const newTitle = document.getElementById('renameChatInput').value.trim();
+      if (chat && newTitle) {
+        chat.title = newTitle;
         saveSessions();
       }
+      closeRenameModal();
     }
+
 
 
      function getTimeGreeting() {
