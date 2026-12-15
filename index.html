@@ -359,12 +359,43 @@
         Sync your profile &amp; claim your unique @username
       </p>
 
-      <div id="googleLoginStep">
+    <div id="googleLoginStep">
         <button onclick="loginWithGoogle()" style="width:100%; padding:11px; border-radius:12px; border:1px solid var(--border-subtle); background:var(--bg-main); color:var(--text-primary); font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:10px;">
           <span style="font-weight:800; color:#4285F4; font-size:16px;">G</span> Continue with Google
         </button>
+
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <button onclick="switchAuthTab('email')" style="flex:1; padding:10px; border-radius:12px; border:1px solid var(--border-subtle); background:var(--bg-user-bubble); color:var(--text-primary); font-size:13px; font-weight:600; cursor:pointer;">✉️ Email</button>
+          <button onclick="switchAuthTab('phone')" style="flex:1; padding:10px; border-radius:12px; border:1px solid var(--border-subtle); background:var(--bg-user-bubble); color:var(--text-primary); font-size:13px; font-weight:600; cursor:pointer;">📱 Phone</button>
+        </div>
+
+        <div id="emailAuthBox" style="display:none; text-align:left; margin-bottom:10px;">
+          <input type="email" id="authEmailInput" placeholder="Enter your email" />
+          <input type="password" id="authPassInput" placeholder="Password (min 6 chars)" />
+          <div style="display:flex; gap:8px;">
+            <button class="btn-sm" style="flex:1; background:var(--accent-blue); color:#fff; padding:10px;" onclick="loginWithEmail(false)">Sign In</button>
+            <button class="btn-sm" style="flex:1; background:var(--bg-user-bubble); color:var(--text-primary); padding:10px;" onclick="loginWithEmail(true)">Create Account</button>
+          </div>
+        </div>
+
+        <div id="phoneAuthBox" style="display:none; text-align:left; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:6px; margin-bottom:10px;">
+            <div style="display:flex; align-items:center; border:1px solid var(--border-subtle); border-radius:10px; background:var(--bg-main); padding:0 8px; width:76px;">
+              <span style="color:var(--text-secondary); font-weight:700; font-size:14px;">+</span>
+              <input type="tel" id="authCountryCode" value="91" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')" style="border:none; background:transparent; padding:10px 4px; margin-bottom:0; width:100%; font-weight:600; font-size:14px;" title="Country Code" />
+            </div>
+            <input type="tel" id="authPhoneInput" placeholder="Mobile number" oninput="this.value = this.value.replace(/[^0-9]/g, '')" maxlength="15" style="flex:1; margin-bottom:0;" />
+          </div>
+          <input type="password" id="authPhonePassInput" placeholder="Create or enter password (min 6 chars)" />
+          <div style="display:flex; gap:8px;">
+            <button class="btn-sm" style="flex:1; background:var(--accent-blue); color:#fff; padding:10px;" onclick="loginWithPhonePass(false)">Sign In</button>
+            <button class="btn-sm" style="flex:1; background:var(--bg-user-bubble); color:var(--text-primary); padding:10px;" onclick="loginWithPhonePass(true)">Create Account</button>
+          </div>
+        </div>
+
         <button class="btn-sm" style="background:transparent; color:var(--text-secondary); width:100%;" onclick="closeAuthModal()">Maybe Later</button>
-      </div>
+    </div>
+
 
       <div id="usernameClaimStep" style="display:none; text-align:left;">
         <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:6px;">Choose your permanent unique username:</label>
@@ -644,7 +675,7 @@
       updateActionIcon();
     }
       
-        let activeRecognition = null;
+    let activeRecognition = null;
     let waveAnimId = null;
     let liveSpokenText = '';
     let isSpeakingNow = false;
@@ -768,7 +799,23 @@
     function saveSessions() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
       renderHistory();
+      if (currentAuthUser && currentSessionId) {
+        const activeChat = sessions.find(s => s.id === currentSessionId);
+        if (activeChat && activeChat.messages.length > 0) {
+          const cleanMsgs = activeChat.messages.map(m => ({
+            role: m.role,
+            parts: [{ text: (m.parts && m.parts[0] && m.parts[0].text) ? m.parts[0].text : '' }]
+          }));
+          db.collection('users').doc(currentAuthUser.uid).collection('chats').doc(activeChat.id).set({
+            id: activeChat.id,
+            title: activeChat.title,
+            messages: cleanMsgs,
+            updatedAt: Date.now()
+          }, { merge: true }).catch(() => {});
+        }
+      }
     }
+
 
     let isBlankNewChat = false;
 
@@ -794,6 +841,7 @@
     function deleteChat(e, id) {
       e.stopPropagation();
       sessions = sessions.filter(s => s.id !== id);
+      if (currentAuthUser) { db.collection('users').doc(currentAuthUser.uid).collection('chats').doc(id).delete().catch(() => {}); }
       if (currentSessionId === id) currentSessionId = sessions.length ? sessions[0].id : null;
       if (!currentSessionId) createNewChat(true);
       else { saveSessions(); renderMessages(); }
@@ -1306,6 +1354,7 @@
     async function logoutUser() {
       await auth.signOut();
       localStorage.removeItem(PROFILE_KEY);
+      localStorage.removeItem(STORAGE_KEY);
       location.reload();
     }
 
@@ -1332,6 +1381,7 @@
           photo: savedPhoto
         }));
         loadProfile();
+        await syncChatsFromCloud(user.uid);
         closeAuthModal();
         renderMessages();
       } else {
@@ -1392,7 +1442,64 @@
         btn.textContent = 'Claim @username & Continue';
       }
     }
-                                
+
+
+   function switchAuthTab(tab) {
+      document.getElementById('emailAuthBox').style.display = (tab === 'email') ? 'block' : 'none';
+      document.getElementById('phoneAuthBox').style.display = (tab === 'phone') ? 'block' : 'none';
+    }
+
+    async function loginWithEmail(isSignUp) {
+      const email = document.getElementById('authEmailInput').value.trim();
+      const pass = document.getElementById('authPassInput').value.trim();
+      if (!email || pass.length < 6) {
+        alert('Please enter a valid email and at least 6-character password.');
+        return;
+      }
+      try {
+        if (isSignUp) {
+          await auth.createUserWithEmailAndPassword(email, pass);
+        } else {
+          await auth.signInWithEmailAndPassword(email, pass);
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function loginWithPhonePass(isSignUp) {
+      const code = document.getElementById('authCountryCode').value.trim();
+      const phone = document.getElementById('authPhoneInput').value.trim();
+      const pass = document.getElementById('authPhonePassInput').value.trim();
+      if (!code || phone.length < 6 || pass.length < 6) {
+        alert('Please enter country code, valid mobile number, and at least 6-character password.');
+        return;
+      }
+      const virtualEmail = (code + phone) + '@phone.pergenie.app';
+      try {
+        if (isSignUp) {
+          await auth.createUserWithEmailAndPassword(virtualEmail, pass);
+        } else {
+          await auth.signInWithEmailAndPassword(virtualEmail, pass);
+        }
+      } catch (err) {
+        alert(err.message.replace('email address', 'mobile number'));
+      }
+    }
+
+    async function syncChatsFromCloud(uid) {
+      try {
+        const snap = await db.collection('users').doc(uid).collection('chats').orderBy('updatedAt', 'desc').limit(30).get();
+        if (!snap.empty) {
+          const cloudChats = [];
+          snap.forEach(doc => cloudChats.push(doc.data()));
+          sessions = cloudChats;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+          renderHistory();
+        }
+      } catch (e) {}
+    }
+      
   </script>
 </body>
 </html>
