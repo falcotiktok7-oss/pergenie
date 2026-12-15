@@ -263,6 +263,21 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    .stream-cursor {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      margin-left: 6px;
+      vertical-align: middle;
+      animation: cursorPulse 0.9s infinite ease-in-out;
+    }
+    @keyframes cursorPulse {
+      0%, 100% { transform: scale(0.7); opacity: 0.35; }
+      50% { transform: scale(1.2); opacity: 1; }
+    }
     
   </style>
 </head>
@@ -917,7 +932,7 @@
       });
     }
 
-      async function sendMessage() {
+          async function sendMessage() {
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
       if (!text && !attachedFile) return;
@@ -986,7 +1001,7 @@
                 const parsed = JSON.parse(payload);
                 if (parsed.text) {
                   fullReply += parsed.text;
-                  bubble.innerHTML = formatRichText(fullReply);
+                  bubble.innerHTML = formatRichText(fullReply) + '<span class="stream-cursor"></span>';
                   scroll.scrollTop = scroll.scrollHeight;
                 }
               } catch (e) {}
@@ -994,13 +1009,16 @@
           }
         }
 
+        bubble.innerHTML = formatRichText(fullReply);
         if (!fullReply) fullReply = 'No response received.';
         session.messages.push({ role: 'model', parts: [{ text: fullReply }] });
         saveSessions();
       } catch (err) {
         bubble.innerHTML = 'Error: ' + err.message;
       }
-      }
+          }
+      
+
       
 
     createNewChat();
