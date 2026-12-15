@@ -680,7 +680,7 @@
       e.stopPropagation();
       sessions = sessions.filter(s => s.id !== id);
       if (currentSessionId === id) currentSessionId = sessions.length ? sessions[0].id : null;
-      if (!currentSessionId) createNewChat();
+      if (!currentSessionId) createNewChat(true);
       else { saveSessions(); renderMessages(); }
     }
 
@@ -978,9 +978,6 @@
             grid.appendChild(btn);
           });
         }
-
-        // Show instant cards first, then replace with live Google Trends
-        drawCards(fallbackChips);
 
        const browserRegion = (navigator.language.split('-')[1] || '').toUpperCase();
         fetch('/api/trends?region=' + browserRegion)
