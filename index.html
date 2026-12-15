@@ -278,6 +278,22 @@
       0%, 100% { transform: scale(0.7); opacity: 0.35; }
       50% { transform: scale(1.2); opacity: 1; }
     }
+        /* Affiliate Buy Buttons & AI Copy/Share Actions */
+    .buy-btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 6px; }
+    .aff-buy-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--accent-blue); color: #ffffff !important;
+      padding: 9px 14px; border-radius: 12px; font-size: 13px;
+      font-weight: 600; text-decoration: none !important; border-bottom: none !important;
+      box-shadow: 0 3px 12px rgba(0, 123, 255, 0.25);
+    }
+    .aff-buy-btn.secondary {
+      background: var(--bg-user-bubble); color: var(--text-primary) !important;
+      box-shadow: none; border: 1px solid var(--border-subtle);
+    }
+    .ai-msg-wrap { display: flex; flex-direction: column; align-items: flex-start; max-width: 92%; }
+    .ai-msg-wrap .ai-bubble { max-width: 100%; }
+    .ai-actions { display: flex; gap: 12px; margin-top: 6px; padding-left: 2px; }
     
   </style>
 </head>
@@ -761,6 +777,13 @@
       text = text.replace(gpsBtnRegex,
         '<div style="margin-top:12px;"><button onclick="triggerInAppGPS()" style="background:var(--accent-blue);color:#fff;border:none;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;cursor:pointer;">Enable Location Now</button></div>'
       );
+
+      const buyRegex = new RegExp('\\[BUY_BTN\\]([^|\\]]+)\\|(https?:[^\\]]+)\\[\\/BUY_BTN\\]', 'g');
+      let buyIdx = 0;
+      text = text.replace(buyRegex, function(_, label, url) {
+        const cls = (buyIdx++ === 0) ? 'aff-buy-btn' : 'aff-buy-btn secondary';
+        return '<a class="' + cls + '" href="' + url.trim() + '" target="_blank" rel="noopener noreferrer">' + label.trim() + ' ↗</a>';
+      });
       
       return text;
         }
@@ -830,11 +853,47 @@
 
         row.appendChild(wrap);
       } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'ai-msg-wrap';
+
         const bubble = document.createElement('div');
         bubble.className = 'ai-bubble';
         bubble.innerHTML = formatRichText(text);
-        row.appendChild(bubble);
+        wrap.appendChild(bubble);
+
+        if (text) {
+          const actions = document.createElement('div');
+          actions.className = 'ai-actions';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.className = 'msg-act-btn';
+          copyBtn.textContent = 'Copy';
+          copyBtn.onclick = () => {
+            navigator.clipboard.writeText(bubble.innerText);
+            copyBtn.textContent = 'Copied';
+            setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
+          };
+
+          const shareBtn = document.createElement('button');
+          shareBtn.className = 'msg-act-btn';
+          shareBtn.textContent = 'Share';
+          shareBtn.onclick = () => {
+            const shareText = bubble.innerText + '\n\n— Answered by PerGenie AI (pergenie.com)';
+            if (navigator.share) {
+              navigator.share({ title: 'PerGenie AI', text: shareText }).catch(() => {});
+            } else {
+              window.open('https://wa.me' + encodeURIComponent(shareText), '_blank');
+            }
+          };
+
+          actions.appendChild(copyBtn);
+          actions.appendChild(shareBtn);
+          wrap.appendChild(actions);
+        }
+
+        row.appendChild(wrap);
       }
+
 
       inner.appendChild(row);
       const scroll = document.getElementById('chatScroll');
@@ -960,10 +1019,17 @@
         session.title = displayPrompt.slice(0, 28) + (displayPrompt.length > 28 ? '...' : '');
       }
 
+      const userParts = [{ text: displayPrompt }];
+      if (attachedFile && attachedFile.type.startsWith('image/')) {
+        const base64Data = attachedFile.dataUrl.split(',')[1];
+        userParts.push({ inlineData: { mimeType: attachedFile.type, data: base64Data } });
+      }
+
       const newIdx = session.messages.length;
       appendMessageUI(text, 'user', imgPreview, newIdx);
-      session.messages.push({ role: 'user', parts: [{ text: displayPrompt }], image: imgPreview });
+      session.messages.push({ role: 'user', parts: userParts, image: imgPreview });
       saveSessions();
+
 
       input.value = '';
       clearAttachment();
