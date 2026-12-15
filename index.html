@@ -799,7 +799,7 @@
     function saveSessions() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
       renderHistory();
-      if (currentAuthUser && currentSessionId) {
+        if (typeof currentAuthUser !== 'undefined' && currentAuthUser && currentSessionId) {
         const activeChat = sessions.find(s => s.id === currentSessionId);
         if (activeChat && activeChat.messages.length > 0) {
           const cleanMsgs = activeChat.messages.map(m => ({
@@ -841,7 +841,7 @@
     function deleteChat(e, id) {
       e.stopPropagation();
       sessions = sessions.filter(s => s.id !== id);
-      if (currentAuthUser) { db.collection('users').doc(currentAuthUser.uid).collection('chats').doc(id).delete().catch(() => {}); }
+      if (typeof currentAuthUser !== 'undefined' && currentAuthUser) { db.collection('users').doc(currentAuthUser.uid).collection('chats').doc(id).delete().catch(() => {}); }
       if (currentSessionId === id) currentSessionId = sessions.length ? sessions[0].id : null;
       if (!currentSessionId) createNewChat(true);
       else { saveSessions(); renderMessages(); }
