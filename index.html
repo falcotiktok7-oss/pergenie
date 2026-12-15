@@ -757,6 +757,10 @@
       text = text.replace(/\[ENABLE_GPS_BTN\]/g,
         '<div style="margin-top:12px;"><button onclick="triggerInAppGPS()" style="background:var(--accent-blue);color:#fff;border:none;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;cursor:pointer;">Enable Location Now</button></div>'
       );
+      const gpsBtnRegex = new RegExp('\\[ENABLE_GPS_BTN\\]', 'g');
+      text = text.replace(gpsBtnRegex,
+        '<div style="margin-top:12px;"><button onclick="triggerInAppGPS()" style="background:var(--accent-blue);color:#fff;border:none;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;cursor:pointer;">Enable Location Now</button></div>'
+      );
       
       return text;
         }
@@ -1048,6 +1052,31 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js');
     }
+    function triggerInAppGPS() {
+      if (!navigator.geolocation) {
+        alert('Geolocation is not supported on this device.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          window.cachedUserLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          const session = sessions.find(s => s.id === currentSessionId);
+          if (session && session.messages.length >= 2) {
+            const lastUserText = session.messages[session.messages.length - 2].parts[0].text;
+            session.messages = session.messages.slice(0, -2);
+            saveSessions();
+            renderMessages();
+            document.getElementById('chatInput').value = lastUserText;
+            sendMessage();
+          }
+        },
+        () => {
+          alert('Please turn ON your phone GPS / Location toggle from the top quick settings bar and try again.');
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+          }
+      
   </script>
 </body>
 </html>
