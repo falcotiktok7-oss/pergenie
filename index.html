@@ -845,7 +845,7 @@
       toggleSidebar();
     }
 
-    function deleteChat(e, id) {
+   function deleteChat(e, id) {
       e.stopPropagation();
       sessions = sessions.filter(s => s.id !== id);
       if (typeof currentAuthUser !== 'undefined' && currentAuthUser) { db.collection('users').doc(currentAuthUser.uid).collection('chats').doc(id).delete().catch(() => {}); }
@@ -858,21 +858,58 @@
       const list = document.getElementById('historyList');
       list.innerHTML = '';
       sessions.forEach(s => {
+        if (s.messages.length === 0 && s.id !== currentSessionId) return;
+        const isActive = (s.id === currentSessionId);
         const item = document.createElement('div');
-        item.className = 'history-item ' + (s.id === currentSessionId ? 'active' : '');
-        item.onclick = () => loadChat(s.id);
-        const span = document.createElement('span');
-        span.className = 'history-title';
-        span.textContent = s.title;
-        const btn = document.createElement('button');
-        btn.className = 'del-btn';
-        btn.textContent = '✕';
-        btn.onclick = (e) => deleteChat(e, s.id);
-        item.appendChild(span);
-        item.appendChild(btn);
+        item.className = 'history-item' + (isActive ? ' active' : '');
+        item.onclick = () => {
+          currentSessionId = s.id;
+          renderHistory();
+          renderMessages();
+          if (window.innerWidth <= 768) toggleSidebar();
+        };
+
+        const titleSpan = document.createElement('span');
+        titleSpan.style.cssText = 'overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;';
+        titleSpan.textContent = s.title || 'New Chat';
+
+        const btnsWrap = document.createElement('div');
+        btnsWrap.style.cssText = 'display:flex; align-items:center; gap:6px; margin-left:6px;';
+
+        if (isActive && s.messages.length > 0) {
+          const renBtn = document.createElement('span');
+          renBtn.className = 'del-chat';
+          renBtn.style.opacity = '1';
+          renBtn.title = 'Rename chat';
+          renBtn.textContent = '✎';
+          renBtn.onclick = (e) => renameChat(e, s.id);
+          btnsWrap.appendChild(renBtn);
+        }
+
+        const delBtn = document.createElement('span');
+        delBtn.className = 'del-chat';
+        delBtn.title = 'Delete chat';
+        delBtn.textContent = '✕';
+        delBtn.onclick = (e) => deleteChat(e, s.id);
+        btnsWrap.appendChild(delBtn);
+
+        item.appendChild(titleSpan);
+        item.appendChild(btnsWrap);
         list.appendChild(item);
       });
     }
+
+    function renameChat(e, id) {
+      e.stopPropagation();
+      const chat = sessions.find(s => s.id === id);
+      if (!chat) return;
+      const newTitle = prompt('Rename chat:', chat.title || 'New Chat');
+      if (newTitle && newTitle.trim()) {
+        chat.title = newTitle.trim();
+        saveSessions();
+      }
+    }
+
 
      function getTimeGreeting() {
       const localHour = Number(
@@ -1387,15 +1424,8 @@
       }
 
       document.getElementById('logoutBtn').style.display = 'flex';
-      // Load this specific user's cached chats immediately
       sessions = JSON.parse(localStorage.getItem(STORAGE_KEY + '_' + user.uid) || '[]');
-      if (sessions.length > 0) {
-        currentSessionId = sessions[0].id;
-        renderHistory();
-        renderMessages();
-      } else {
-        createNewChat();
-      }
+      createNewChat();
 
       const userDoc = await db.collection('users').doc(user.uid).get();
 
@@ -1518,20 +1548,20 @@
       }
     }
 
-  async function syncChatsFromCloud(uid) {
+    async function syncChatsFromCloud(uid) {
       try {
         const snap = await db.collection('users').doc(uid).collection('chats').orderBy('updatedAt', 'desc').limit(30).get();
         if (!snap.empty) {
           const cloudChats = [];
           snap.forEach(doc => cloudChats.push(doc.data()));
-          sessions = cloudChats;
-          localStorage.setItem(STORAGE_KEY + '_' + uid, JSON.stringify(sessions));
-          currentSessionId = sessions[0].id;
+          const activeBlank = sessions.find(s => s.id === currentSessionId && s.messages.length === 0);
+          sessions = activeBlank ? [activeBlank, ...cloudChats] : cloudChats;
+          localStorage.setItem(STORAGE_KEY + '_' + uid, JSON.stringify(cloudChats));
           renderHistory();
-          renderMessages();
         }
       } catch (e) {}
     }
+
 
       
   </script>
