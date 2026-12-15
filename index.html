@@ -728,20 +728,25 @@
         const dist = getField('Distance');
         const addr = getField('Address');
         const high = getField('Highlights');
+        const phone = getField('Phone');
+        const site = getField('Website');
         const coords = getField('Coords');
         const query = coords ? encodeURIComponent(coords) : encodeURIComponent(name + ' ' + addr);
-
+        const hasValidSite = site && site.startsWith('http');
 
         return '<div class="place-card">' +
           '<div class="place-top"><div class="place-name">' + name + '</div><div class="place-rating">' + rating + '</div></div>' +
           '<div class="place-meta">' + (cat ? '<span>' + cat + '</span>•' : '') + (price ? '<span>' + price + '</span>•' : '') + (dist ? '<span>' + dist + '</span>' : '') + '</div>' +
           (addr ? '<div style="font-size:12px;color:var(--text-secondary);">📍 ' + addr + '</div>' : '') +
+          (phone && phone !== 'None' ? '<div style="font-size:12px;color:var(--text-secondary);">📞 ' + phone + '</div>' : '') +
           (high ? '<div class="place-desc">' + high + '</div>' : '') +
           '<div class="place-actions">' +
-            '<a class="place-btn primary" href="' + mapsUrlBase + query + '" target="_blank" rel="noopener noreferrer">View on Maps &amp; Reviews</a>' +
-            '<a class="place-btn secondary" href="' + dirUrlBase + query + '" target="_blank" rel="noopener noreferrer">Directions ↗</a>' +
+            '<a class="place-btn primary" href="' + dirUrlBase + query + '" target="_blank" rel="noopener noreferrer">Directions ↗</a>' +
+            '<a class="place-btn secondary" href="' + mapsUrlBase + query + '" target="_blank" rel="noopener noreferrer">Reviews &amp; Map</a>' +
+            (hasValidSite ? '<a class="place-btn secondary" href="' + site + '" target="_blank" rel="noopener noreferrer">Website ↗</a>' : '') +
           '</div>' +
         '</div>';
+
       });
 
       text = text.replace(new RegExp('^###\\s+(.*)$', 'gm'), '<div style="font-size:16.5px;font-weight:700;margin:12px 0 6px;">$1</div>');
