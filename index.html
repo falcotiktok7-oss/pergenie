@@ -937,7 +937,7 @@
       });
     }
 
-          async function sendMessage() {
+     async function sendMessage() {
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
       if (!text && !attachedFile) return;
@@ -974,13 +974,25 @@
       let fullReply = '';
       const scroll = document.getElementById('chatScroll');
 
-      try {
+    try {
+      let exactLoc = null;
+        if (navigator.geolocation) {
+          exactLoc = await new Promise((resolve) => {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+              () => resolve(null),
+              { enableHighAccuracy: true, timeout: 5000 }
+            );
+          });
+        }
+
         const apiHistory = session.messages.map(m => ({ role: m.role, parts: m.parts }));
         const res = await fetch('/api/analyze', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ history: apiHistory, userLocation: window.cachedUserLocation || null })
+          body: JSON.stringify({ history: apiHistory, userLocation: exactLoc })
         });
+
 
         if (!res.ok) {
           const errJson = await res.json();
