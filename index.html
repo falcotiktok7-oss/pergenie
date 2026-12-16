@@ -1620,12 +1620,18 @@
     }
 
     async function loginWithEmail(isSignUp) {
+      showAuthError('');
       const email = document.getElementById('authEmailInput').value.trim();
       const pass = document.getElementById('authPassInput').value.trim();
       if (!email || pass.length < 6) {
-        alert('Please enter a valid email and at least 6-character password.');
-        return;
+        return showAuthError('Enter a valid email and at least 6-character password.');
       }
+      const box = document.getElementById('emailAuthBox');
+      const btns = box.querySelectorAll('button');
+      btns.forEach(b => b.disabled = true);
+      const activeBtn = isSignUp ? btns[1] : btns[0];
+      const oldText = activeBtn.textContent;
+      activeBtn.textContent = isSignUp ? 'Creating account...' : 'Signing in...';
       try {
         if (isSignUp) {
           await auth.createUserWithEmailAndPassword(email, pass);
@@ -1633,18 +1639,27 @@
           await auth.signInWithEmailAndPassword(email, pass);
         }
       } catch (err) {
-        alert(err.message);
+        showAuthError(formatFriendlyAuthError(err, false));
+      } finally {
+        btns.forEach(b => b.disabled = false);
+        activeBtn.textContent = oldText;
       }
     }
 
     async function loginWithPhonePass(isSignUp) {
+      showAuthError('');
       const code = document.getElementById('authCountryCode').value.trim();
       const phone = document.getElementById('authPhoneInput').value.trim();
       const pass = document.getElementById('authPhonePassInput').value.trim();
       if (!code || phone.length < 6 || pass.length < 6) {
-        alert('Please enter country code, valid mobile number, and at least 6-character password.');
-        return;
+        return showAuthError('Enter country code, valid mobile number, and 6+ char password.');
       }
+      const box = document.getElementById('phoneAuthBox');
+      const btns = box.querySelectorAll('button');
+      btns.forEach(b => b.disabled = true);
+      const activeBtn = isSignUp ? btns[1] : btns[0];
+      const oldText = activeBtn.textContent;
+      activeBtn.textContent = isSignUp ? 'Creating account...' : 'Signing in...';
       const virtualEmail = (code + phone) + '@phone.pergenie.app';
       try {
         if (isSignUp) {
@@ -1653,9 +1668,13 @@
           await auth.signInWithEmailAndPassword(virtualEmail, pass);
         }
       } catch (err) {
-        alert(err.message.replace('email address', 'mobile number'));
+        showAuthError(formatFriendlyAuthError(err, true));
+      } finally {
+        btns.forEach(b => b.disabled = false);
+        activeBtn.textContent = oldText;
       }
     }
+
 
     async function syncChatsFromCloud(uid) {
       try {
