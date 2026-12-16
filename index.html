@@ -413,3 +413,620 @@
       </div>
     </div>
     </div>
+ <div class="modal" id="profileModal">
+    <div class="modal-card" style="text-align:center;">
+      <h3 style="margin-bottom:14px;">Edit Profile</h3>
+
+      <!-- Profile Photo Upload Circle -->
+      <div style="position:relative; width:76px; height:76px; margin:0 auto 12px; cursor:pointer;" onclick="document.getElementById('avatarFileInput').click()">
+        <div id="modalAvatarPreview" style="width:76px; height:76px; border-radius:50%; background:var(--accent-blue); color:#fff; font-size:28px; font-weight:700; display:flex; align-items:center; justify-content:center; overflow:hidden; border:2px solid var(--border-subtle);">F</div>
+        <div style="position:absolute; bottom:0; right:0; background:var(--text-primary); color:var(--bg-main); width:24px; height:24px; border-radius:50%; font-size:12px; display:flex; align-items:center; justify-content:center; font-weight:700;">✎</div>
+      </div>
+      <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarSelect(event)" />
+      <div style="font-size:12px; color:var(--accent-blue); font-weight:600; margin-bottom:14px; cursor:pointer;" onclick="document.getElementById('avatarFileInput').click()">Change Profile Photo</div>
+
+      <!-- Display Name Input -->
+      <div style="text-align:left;">
+        <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:4px;">Display Name</label>
+        <input type="text" id="inputUserName" placeholder="Your Name" />
+
+        <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:4px;">Permanent Username (Locked)</label>
+        <input type="text" id="inputUserBio" disabled style="opacity:0.65; cursor:not-allowed;" />
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-sm" style="background:var(--bg-user-bubble); color:var(--text-primary);" onclick="closeProfileModal()">Cancel</button>
+        <button id="saveProfBtn" class="btn-sm" style="background:var(--accent-blue); color:#fff;" onclick="saveProfile()">Save Profile</button>
+      </div>
+    </div>
+    </div>
+
+    <!-- Custom PerGenie Rename Modal -->
+  <div class="modal" id="renameModal">
+    <div class="modal-card">
+      <h3 style="margin-bottom:12px;">Rename Chat</h3>
+      <input type="text" id="renameChatInput" placeholder="Enter chat title..." maxlength="50" onkeydown="if(event.key==='Enter') confirmRenameChat()" />
+      <div class="modal-actions">
+        <button class="btn-sm" style="background:var(--bg-user-bubble); color:var(--text-primary);" onclick="closeRenameModal()">Cancel</button>
+        <button class="btn-sm" style="background:var(--accent-blue); color:#fff;" onclick="confirmRenameChat()">Save Name</button>
+      </div>
+    </div>
+  </div>
+  
+
+  <div class="main">
+    <div class="fade-top"></div>
+    <div class="fade-bottom"></div>
+
+    <div class="floating-header">
+      <button class="circle-btn" onclick="toggleSidebar()" title="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="15" y2="12"/><line x1="4" y1="17" x2="18" y2="17"/></svg>
+      </button>
+      <button class="circle-btn" onclick="createNewChat(true)" title="New Chat">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      </button>
+    </div>
+    
+    <div class="chat-scroll" id="chatScroll">
+      <div class="chat-inner" id="chatInner"></div>
+    </div>
+
+    <div class="bottom-dock">
+      <div class="preview-strip" id="previewStrip">
+        <img id="previewImg" src="" alt="" />
+        <span id="previewName"></span>
+        <button class="remove-file" onclick="clearAttachment()">✕</button>
+      </div>
+      <div class="input-pill" id="inputPill">
+        <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.txt" style="display:none;" onchange="handleFileSelect(event)" />
+        <button class="plus-btn" onclick="document.getElementById('fileInput').click()" title="Attach">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <div class="divider-line"></div>
+        <input type="text" class="chat-input" id="chatInput" placeholder="Ask questions" onfocus="updateActionIcon()" onblur="setTimeout(updateActionIcon, 150)" oninput="updateActionIcon()" onkeydown="if(event.key==='Enter') sendMessage()" />
+        <button class="action-btn" id="actionBtn" onclick="handleActionClick()">
+          <span id="micIcon" style="display:flex;align-items:center;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          </span>
+          <span id="arrowIcon" style="display:none;align-items:center;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="voice-dock-row" id="voiceDock">
+        <!-- Left: Cancel Voice & Back to Chat -->
+        <button class="voice-side-btn" onclick="liveSpokenText=''; exitVoiceMode(false);" title="Cancel Voice">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+
+
+        <!-- Center: 3D Liquid Blue Voice Capsule -->
+        <div class="liquid-capsule" id="liquidCapsule">
+          <div class="liquid-wave-1" id="wave1"></div>
+          <div class="liquid-wave-2" id="wave2"></div>
+          <span class="liquid-label" id="voiceStatusText">Listening...</span>
+        </div>
+
+        <!-- Right: Send & Back to Chat Button -->
+        <button class="voice-side-btn send-back" onclick="exitVoiceMode(true)" title="Send &amp; Back">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        </button>
+      </div>
+
+      
+    </div>
+  </div>
+    <script>
+    const STORAGE_KEY = 'pergenie_clean_sessions';
+    const PROFILE_KEY = 'pergenie_user_profile';
+    const THEME_KEY = 'pergenie_theme_mode';
+
+    let sessions = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let currentSessionId = null;
+    let attachedFile = null;
+    let tickerIndex = 0;
+    let tickerTimer = null;
+
+    const SAVINGS_MESSAGES = [
+      "Avg. user saves money with PerGenie",
+      "Scans 100+ bank & card offers in seconds",
+      "Get instant price drops & hidden coupons",
+      "100% free AI built to protect your wallet"
+    ];
+
+      
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      const lbl = document.getElementById('themeLabel');
+      if (lbl) lbl.textContent = theme === 'dark' ? 'Dark' : 'Light';
+      localStorage.setItem(THEME_KEY, theme);
+    }
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(cur === 'light' ? 'dark' : 'light');
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+
+    let pendingAvatarDataUrl = null;
+
+    function renderAvatarCircle(el, name, photoUrl) {
+      if (!el) return;
+      if (photoUrl) {
+        el.innerHTML = '<img src="' + photoUrl + '" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" />';
+      } else {
+        el.textContent = (name && name[0] ? name[0] : 'U').toUpperCase();
+      }
+    }
+
+   function loadProfile() {
+      if (!currentAuthUser) return;
+      const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{"name":"User","bio":"@user","photo":""}');
+      document.getElementById('profileName').textContent = p.name;
+      document.getElementById('profileEmail').textContent = p.bio;
+      renderAvatarCircle(document.getElementById('profileInitial'), p.name, p.photo);
+    }
+
+    function openProfileModal() {
+      const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{"name":"User","bio":"@user","photo":""}');
+      pendingAvatarDataUrl = p.photo || '';
+      document.getElementById('inputUserName').value = p.name;
+      document.getElementById('inputUserBio').value = p.bio;
+      renderAvatarCircle(document.getElementById('modalAvatarPreview'), p.name, pendingAvatarDataUrl);
+      document.getElementById('profileModal').classList.add('open');
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profileModal').classList.remove('open');
+    }
+
+    function handleAvatarSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          // Compress avatar to 160x160 JPEG so it saves instantly in Firestore
+          const canvas = document.createElement('canvas');
+          canvas.width = 160;
+          canvas.height = 160;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 160, 160);
+          pendingAvatarDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          const curName = document.getElementById('inputUserName').value.trim() || 'U';
+          renderAvatarCircle(document.getElementById('modalAvatarPreview'), curName, pendingAvatarDataUrl);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveProfile() {
+      const name = document.getElementById('inputUserName').value.trim() || 'User';
+      const bio = document.getElementById('inputUserBio').value.trim() || '@user';
+      const btn = document.getElementById('saveProfBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        if (currentAuthUser) {
+          await db.collection('users').doc(currentAuthUser.uid).set({
+            name: name,
+            photo: pendingAvatarDataUrl || ''
+          }, { merge: true });
+        }
+        localStorage.setItem(PROFILE_KEY, JSON.stringify({
+          name: name,
+          bio: bio,
+          photo: pendingAvatarDataUrl || ''
+        }));
+        loadProfile();
+        closeProfileModal();
+        renderMessages();
+      } catch (err) {
+        alert('Error saving profile: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Profile';
+      }
+      }
+
+      function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('overlay').classList.toggle('open');
+    }
+
+    function updateActionIcon() {
+      const input = document.getElementById('chatInput');
+      const mic = document.getElementById('micIcon');
+      const arrow = document.getElementById('arrowIcon');
+      const pill = document.getElementById('inputPill');
+      const isFocused = (document.activeElement === input);
+      const active = isFocused || input.value.trim().length > 0 || attachedFile !== null;
+
+      if (mic) mic.style.display = active ? 'none' : 'flex';
+      if (arrow) arrow.style.display = active ? 'flex' : 'none';
+      if (pill) {
+        if (active) pill.classList.add('expanded');
+        else pill.classList.remove('expanded');
+      }
+
+      const blankMsg = document.getElementById('blankPromptMsg');
+      if (blankMsg && isFocused) {
+        blankMsg.style.opacity = '0';
+        blankMsg.style.transform = 'translateY(-6px)';
+        setTimeout(() => {
+          const el = document.getElementById('blankPromptMsg');
+          if (el) el.remove();
+        }, 220);
+      }
+    }
+
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        attachedFile = { name: file.name, type: file.type, dataUrl: ev.target.result };
+        const strip = document.getElementById('previewStrip');
+        const img = document.getElementById('previewImg');
+        document.getElementById('previewName').textContent = file.name;
+        img.src = ev.target.result;
+        img.style.display = file.type.startsWith('image/') ? 'block' : 'none';
+        strip.style.display = 'flex';
+        updateActionIcon();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearAttachment() {
+      attachedFile = null;
+      document.getElementById('fileInput').value = '';
+      document.getElementById('previewStrip').style.display = 'none';
+      updateActionIcon();
+    }
+      
+    let activeRecognition = null;
+    let waveAnimId = null;
+    let liveSpokenText = '';
+    let isSpeakingNow = false;
+
+    function startLiquidAnimation() {
+      let phase = 0;
+      function step() {
+        phase += 0.14;
+        // Smooth dynamic wave: rises high when speaking, gentle ripple when listening
+        const baseHeight = isSpeakingNow ? 26 : 54;
+        const ripple = Math.sin(phase) * (isSpeakingNow ? 10 : 4);
+        const w1 = document.getElementById('wave1');
+        const w2 = document.getElementById('wave2');
+        if (w1) w1.style.top = (baseHeight + ripple) + '%';
+        if (w2) w2.style.top = (baseHeight - ripple + 4) + '%';
+        waveAnimId = requestAnimationFrame(step);
+      }
+      step();
+    }
+
+    function startVoiceInput() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        alert('Voice recognition is not supported in this browser.');
+        return;
+      }
+
+      document.getElementById('inputPill').style.display = 'none';
+      document.getElementById('voiceDock').classList.add('active');
+      document.getElementById('voiceStatusText').textContent = 'Listening...';
+      liveSpokenText = '';
+      isSpeakingNow = false;
+
+      startLiquidAnimation();
+
+      activeRecognition = new SpeechRec();
+      activeRecognition.lang = navigator.language || 'en-IN';
+      activeRecognition.interimResults = true;
+      activeRecognition.continuous = false;
+
+      activeRecognition.onspeechstart = () => {
+        isSpeakingNow = true;
+        document.getElementById('voiceStatusText').textContent = 'Hearing you...';
+      };
+
+      activeRecognition.onspeechend = () => {
+        isSpeakingNow = false;
+      };
+
+      activeRecognition.onresult = (ev) => {
+        isSpeakingNow = true;
+        let transcript = '';
+        for (let i = 0; i < ev.results.length; i++) {
+          transcript += ev.results[i][0].transcript;
+        }
+        liveSpokenText = transcript.trim();
+        if (liveSpokenText) {
+          document.getElementById('voiceStatusText').textContent = liveSpokenText;
+        }
+      };
+
+      activeRecognition.onend = () => {
+        const finalSpeech = liveSpokenText;
+        exitVoiceMode(false);
+        if (finalSpeech) {
+          const input = document.getElementById('chatInput');
+          input.value = finalSpeech;
+          sendMessage();
+        }
+      };
+
+      activeRecognition.onerror = (err) => {
+        if (err.error === 'not-allowed') {
+          alert('Please allow Microphone permission in browser settings.');
+        }
+        exitVoiceMode(false);
+      };
+
+      try {
+        activeRecognition.start();
+      } catch (e) {
+        exitVoiceMode(false);
+      }
+    }
+      function exitVoiceMode(shouldSendNow) {
+      if (waveAnimId) {
+        cancelAnimationFrame(waveAnimId);
+        waveAnimId = null;
+      }
+      isSpeakingNow = false;
+
+      if (activeRecognition) {
+        const rec = activeRecognition;
+        activeRecognition = null;
+        try { rec.stop(); } catch (e) {}
+      }
+
+      document.getElementById('voiceDock').classList.remove('active');
+      document.getElementById('inputPill').style.display = 'flex';
+      updateActionIcon();
+
+      if (shouldSendNow && liveSpokenText) {
+        const textToSend = liveSpokenText;
+        liveSpokenText = '';
+        document.getElementById('chatInput').value = textToSend;
+        sendMessage();
+      }
+    }
+
+    function handleActionClick() {
+      const input = document.getElementById('chatInput');
+      if (input.value.trim().length > 0 || attachedFile !== null) {
+        sendMessage();
+      } else {
+        startVoiceInput();
+      }
+    }
+
+
+    function saveSessions() {
+      if (typeof currentAuthUser !== 'undefined' && currentAuthUser) {
+        localStorage.setItem(STORAGE_KEY + '_' + currentAuthUser.uid, JSON.stringify(sessions));
+        renderHistory();
+        if (currentSessionId) {
+          const activeChat = sessions.find(s => s.id === currentSessionId);
+          if (activeChat && activeChat.messages.length > 0) {
+            const cleanMsgs = activeChat.messages.map(m => ({
+              role: m.role,
+              parts: [{ text: (m.parts && m.parts[0] && m.parts[0].text) ? m.parts[0].text : '' }]
+            }));
+            db.collection('users').doc(currentAuthUser.uid).collection('chats').doc(activeChat.id).set({
+              id: activeChat.id,
+              title: activeChat.title,
+              messages: cleanMsgs,
+              updatedAt: Date.now()
+            }, { merge: true }).catch(() => {});
+          }
+        }
+      } else {
+        sessionStorage.setItem(STORAGE_KEY + '_guest', JSON.stringify(sessions));
+        renderHistory();
+      }
+    }
+
+
+
+    let isBlankNewChat = false;
+
+    function createNewChat(fromButton = false) {
+      isBlankNewChat = (fromButton === true);
+      sessions = sessions.filter(s => s.messages.length > 0);
+      currentSessionId = 'chat_' + Date.now();
+      sessions.unshift({ id: currentSessionId, title: 'New chat', messages: [] });
+      saveSessions();
+      renderMessages();
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('overlay').classList.remove('open');
+    }
+
+
+    function loadChat(id) {
+      currentSessionId = id;
+      renderMessages();
+      renderHistory();
+      toggleSidebar();
+    }
+
+      
+   function deleteChat(e, id) {
+      e.stopPropagation();
+      sessions = sessions.filter(s => s.id !== id);
+      if (typeof currentAuthUser !== 'undefined' && currentAuthUser) { db.collection('users').doc(currentAuthUser.uid).collection('chats').doc(id).delete().catch(() => {}); }
+      if (currentSessionId === id) currentSessionId = sessions.length ? sessions[0].id : null;
+      if (!currentSessionId) createNewChat(true);
+      else { saveSessions(); renderMessages(); }
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      list.innerHTML = '';
+      sessions.forEach(s => {
+        if (s.messages.length === 0 && s.id !== currentSessionId) return;
+        const isActive = (s.id === currentSessionId);
+        const item = document.createElement('div');
+        item.className = 'history-item' + (isActive ? ' active' : '');
+        item.onclick = () => {
+          currentSessionId = s.id;
+          renderHistory();
+          renderMessages();
+          if (window.innerWidth <= 768) toggleSidebar();
+        };
+
+        const titleSpan = document.createElement('span');
+        titleSpan.style.cssText = 'overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;';
+        titleSpan.textContent = s.title || 'New Chat';
+
+        const btnsWrap = document.createElement('div');
+        btnsWrap.style.cssText = 'display:flex; align-items:center; gap:6px; margin-left:6px;';
+
+        if (isActive && s.messages.length > 0) {
+          const renBtn = document.createElement('span');
+          renBtn.className = 'del-chat';
+          renBtn.style.opacity = '1';
+          renBtn.title = 'Rename chat';
+          renBtn.textContent = '✎';
+          renBtn.onclick = (e) => renameChat(e, s.id);
+          btnsWrap.appendChild(renBtn);
+        }
+
+        const delBtn = document.createElement('span');
+        delBtn.className = 'del-chat';
+        delBtn.title = 'Delete chat';
+        delBtn.textContent = '✕';
+        delBtn.onclick = (e) => deleteChat(e, s.id);
+        btnsWrap.appendChild(delBtn);
+
+        item.appendChild(titleSpan);
+        item.appendChild(btnsWrap);
+        list.appendChild(item);
+      });
+    }
+
+    let renamingChatId = null;
+      
+    function renameChat(e, id) {
+      e.stopPropagation();
+      const chat = sessions.find(s => s.id === id);
+      if (!chat) return;
+      renamingChatId = id;
+      const inp = document.getElementById('renameChatInput');
+      inp.value = chat.title || 'New Chat';
+      document.getElementById('renameModal').classList.add('open');
+      setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    }
+
+    function closeRenameModal() {
+      document.getElementById('renameModal').classList.remove('open');
+      renamingChatId = null;
+    }
+
+    function confirmRenameChat() {
+      if (!renamingChatId) return;
+      const chat = sessions.find(s => s.id === renamingChatId);
+      const newTitle = document.getElementById('renameChatInput').value.trim();
+      if (chat && newTitle) {
+        chat.title = newTitle;
+        saveSessions();
+      }
+      closeRenameModal();
+    }
+
+
+
+     function getTimeGreeting() {
+      const localHour = Number(
+        new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false }).format(new Date())
+      );
+      const hr = isNaN(localHour) ? new Date().getHours() : localHour;
+      const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{"name":"Founder"}');
+      const name = p.name || 'Founder';
+
+      if (hr >= 5 && hr < 12) return 'Good morning, ' + name;
+      if (hr >= 12 && hr < 17) return 'Good afternoon, ' + name;
+      if (hr >= 17 && hr < 21) return 'Good evening, ' + name;
+      return 'Good night, ' + name;
+    }
+
+
+    function quickAsk(text) {
+      const input = document.getElementById('chatInput');
+      input.value = text;
+      updateActionIcon();
+      sendMessage();
+    }
+
+    function formatRichText(raw) {
+      let text = raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const gHost = String.fromCharCode(119,119,119,46,103,111,111,103,108,101,46,99,111,109);
+      const mapsUrlBase = 'https:' + String.fromCharCode(47,47) + gHost + '/maps/search/?api=1&query=';
+      const dirUrlBase = 'https:' + String.fromCharCode(47,47) + gHost + '/maps/dir/?api=1&destination=';
+
+      const cardRegex = new RegExp('\\[PLACE_CARD\\]([\\s\\S]*?)\\[\\/PLACE_CARD\\]', 'g');
+      text = text.replace(cardRegex, function(_, block) {
+        const getField = (label) => {
+          const m = block.match(new RegExp('^' + label + ':\\s*(.*)$', 'mi'));
+          return m ? m[1].trim() : '';
+        };
+        const name = getField('Name') || 'Local Place';
+        const cat = getField('Category');
+        const rating = getField('Rating') || '★ 4.4';
+        const price = getField('Price');
+        const dist = getField('Distance');
+        const addr = getField('Address');
+        const high = getField('Highlights');
+        const phone = getField('Phone');
+        const site = getField('Website');
+        const coords = getField('Coords');
+        const query = coords ? encodeURIComponent(coords) : encodeURIComponent(name + ' ' + addr);
+        const hasValidSite = site && site.startsWith('http');
+
+        return '<div class="place-card">' +
+          '<div class="place-top"><div class="place-name">' + name + '</div><div class="place-rating">' + rating + '</div></div>' +
+          '<div class="place-meta">' + (cat ? '<span>' + cat + '</span>•' : '') + (price ? '<span>' + price + '</span>•' : '') + (dist ? '<span>' + dist + '</span>' : '') + '</div>' +
+          (addr ? '<div style="font-size:12px;color:var(--text-secondary);">📍 ' + addr + '</div>' : '') +
+          (phone && phone !== 'None' ? '<div style="font-size:12px;color:var(--text-secondary);">📞 ' + phone + '</div>' : '') +
+          (high ? '<div class="place-desc">' + high + '</div>' : '') +
+          '<div class="place-actions">' +
+            '<a class="place-btn primary" href="' + dirUrlBase + query + '" target="_blank" rel="noopener noreferrer">Directions ↗</a>' +
+            '<a class="place-btn secondary" href="' + mapsUrlBase + query + '" target="_blank" rel="noopener noreferrer">Reviews &amp; Map</a>' +
+            (hasValidSite ? '<a class="place-btn secondary" href="' + site + '" target="_blank" rel="noopener noreferrer">Website ↗</a>' : '') +
+          '</div>' +
+        '</div>';
+
+      });
+
+      text = text.replace(new RegExp('^###\\s+(.*)$', 'gm'), '<div style="font-size:16.5px;font-weight:700;margin:12px 0 6px;">$1</div>');
+      text = text.replace(new RegExp('^##\\s+(.*)$', 'gm'), '<div style="font-size:17.5px;font-weight:700;margin:14px 0 6px;">$1</div>');
+      text = text.replace(new RegExp('^\\s*[\\*\\-]\\s+', 'gm'), '• ');
+      text = text.replace(new RegExp('\\*\\*(.*?)\\*\\*', 'g'), '<strong>$1</strong>');
+      text = text.replace(new RegExp('\\[([^\\]]+)\\]\\((https?:[^\\s)]+)\\)', 'g'), '<a href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>');
+      text = text.replace(/\[ENABLE_GPS_BTN\]/g,
+        '<div style="margin-top:12px;"><button onclick="triggerInAppGPS()" style="background:var(--accent-blue);color:#fff;border:none;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;cursor:pointer;">Enable Location Now</button></div>'
+      );
+      const gpsBtnRegex = new RegExp('\\[ENABLE_GPS_BTN\\]', 'g');
+      text = text.replace(gpsBtnRegex,
+        '<div style="margin-top:12px;"><button onclick="triggerInAppGPS()" style="background:var(--accent-blue);color:#fff;border:none;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;cursor:pointer;">Enable Location Now</button></div>'
+      );
+
+      const buyRegex = new RegExp('\\[BUY_BTN\\]([^|\\]]+)\\|(https?:[^\\]]+)\\[\\/BUY_BTN\\]', 'g');
+      let buyIdx = 0;
+      text = text.replace(buyRegex, function(_, label, url) {
+        const cls = (buyIdx++ === 0) ? 'aff-buy-btn' : 'aff-buy-btn secondary';
+        return '<a class="' + cls + '" href="' + url.trim() + '" target="_blank" rel="noopener noreferrer">' + label.trim() + ' ↗</a>';
+      });
+      
+      return text;
+    }
