@@ -1489,14 +1489,20 @@
       }
     }
 
-    async function loginWithGoogle() {
+     async function loginWithGoogle() {
+      showAuthError('');
       try {
         const provider = new firebase.auth.GoogleAuthProvider();
         await auth.signInWithPopup(provider);
       } catch (err) {
-        alert('Login failed: ' + err.message);
+        if (err && err.code === 'auth/popup-closed-by-user') {
+          showAuthError('Google sign-in popup was closed. Please try again.');
+        } else {
+          showAuthError('Google sign-in failed. Please try again.');
+        }
       }
     }
+
 
     async function logoutUser() {
       await auth.signOut();
