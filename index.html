@@ -1030,3 +1030,617 @@
       
       return text;
     }
+
+     function editUserMessage(msgIndex) {
+      const session = sessions.find(s => s.id === currentSessionId);
+      if (!session || !session.messages[msgIndex]) return;
+      const oldText = session.messages[msgIndex].parts[0].text;
+      session.messages = session.messages.slice(0, msgIndex);
+      saveSessions();
+      renderMessages();
+      const input = document.getElementById('chatInput');
+      input.value = oldText;
+      input.focus();
+      updateActionIcon();
+    }
+
+    function appendMessageUI(text, role, imageUrl, msgIndex) {
+      const hero = document.getElementById('emptyHero');
+      if (hero) hero.remove();
+
+      const inner = document.getElementById('chatInner');
+      const row = document.createElement('div');
+      row.className = 'msg-row ' + role;
+
+      if (role === 'user') {
+        const wrap = document.createElement('div');
+        wrap.className = 'user-msg-wrap';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'user-bubble';
+        if (imageUrl) {
+          const img = document.createElement('img');
+          img.src = imageUrl;
+          bubble.appendChild(img);
+        }
+        if (text) {
+          const div = document.createElement('div');
+          div.textContent = text;
+          bubble.appendChild(div);
+        }
+        wrap.appendChild(bubble);
+
+        if (text && typeof msgIndex === 'number') {
+          const actions = document.createElement('div');
+          actions.className = 'msg-actions';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.className = 'msg-act-btn';
+          copyBtn.textContent = 'Copy';
+          copyBtn.onclick = () => {
+            navigator.clipboard.writeText(text);
+            copyBtn.textContent = 'Copied';
+            setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
+          };
+
+          const editBtn = document.createElement('button');
+          editBtn.className = 'msg-act-btn';
+          editBtn.textContent = 'Edit';
+          editBtn.onclick = () => editUserMessage(msgIndex);
+
+          actions.appendChild(copyBtn);
+          actions.appendChild(editBtn);
+          wrap.appendChild(actions);
+        }
+
+        row.appendChild(wrap);
+      } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'ai-msg-wrap';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'ai-bubble';
+        bubble.innerHTML = formatRichText(text);
+        wrap.appendChild(bubble);
+
+        if (text) {
+          const actions = document.createElement('div');
+          actions.className = 'ai-actions';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.className = 'msg-act-btn';
+          copyBtn.textContent = 'Copy';
+          copyBtn.onclick = () => {
+            navigator.clipboard.writeText(bubble.innerText);
+            copyBtn.textContent = 'Copied';
+            setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
+          };
+
+          const shareBtn = document.createElement('button');
+          shareBtn.className = 'msg-act-btn';
+          shareBtn.textContent = 'Share';
+          shareBtn.onclick = () => {
+            const shareText = bubble.innerText + '\n\n— Answered by PerGenie AI (pergenie.com)';
+            if (navigator.share) {
+              navigator.share({ title: 'PerGenie AI', text: shareText }).catch(() => {});
+            } else {
+              window.open('https://wa.me' + encodeURIComponent(shareText), '_blank');
+            }
+          };
+
+          actions.appendChild(copyBtn);
+          actions.appendChild(shareBtn);
+          wrap.appendChild(actions);
+        }
+
+        row.appendChild(wrap);
+      }
+
+
+      inner.appendChild(row);
+      const scroll = document.getElementById('chatScroll');
+      scroll.scrollTop = scroll.scrollHeight;
+      return row;
+    }
+
+    function startSavingsTicker() {
+      if (tickerTimer) clearInterval(tickerTimer);
+      tickerTimer = setInterval(() => {
+        const el = document.getElementById('savingsTickerText');
+        if (!el) { clearInterval(tickerTimer); return; }
+        el.classList.add('slide-out');
+        setTimeout(() => {
+          tickerIndex = (tickerIndex + 1) % SAVINGS_MESSAGES.length;
+          el.textContent = SAVINGS_MESSAGES[tickerIndex];
+          el.classList.remove('slide-out');
+        }, 300);
+      }, 3200);
+      }
+      function renderMessages() {
+      const inner = document.getElementById('chatInner');
+      inner.innerHTML = '';
+      const session = sessions.find(s => s.id === currentSessionId);
+
+      if (!session || session.messages.length === 0) {
+      
+        if (isBlankNewChat) {
+          inner.innerHTML =
+            '<div id="blankPromptMsg" style="margin:auto; text-align:center; padding:20px; transition:opacity 0.25s ease, transform 0.25s ease;">' +
+              '<div style="font-size:18px; font-weight:600; color:var(--text-primary); margin-bottom:6px;">What’s on your mind today?</div>' +
+              '<div style="font-size:13px; color:var(--text-secondary);">Ask anything — shopping deals, local places, or daily tasks.</div>' +
+            '</div>';
+          return;
+                }
+        
+        const hero = document.createElement('div');
+        hero.className = 'empty-hero';
+        hero.id = 'emptyHero';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'hero-3d-wrap';
+        wrap.innerHTML = '<div class="hero-ring-1"></div><div class="hero-ring-2"></div><svg width="28" height="28" viewBox="0 0 48 48" style="z-index:2;"><path d="M18 38 V12 L28 12 L34 19 L28 26 L18 26" stroke="var(--accent-blue)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><polygon points="28,16 31,19 28,22 25,19" fill="var(--accent-blue)"/></svg>';
+        hero.appendChild(wrap);
+
+        const h2 = document.createElement('h2');
+        h2.textContent = getTimeGreeting();
+        hero.appendChild(h2);
+
+        const pill = document.createElement('div');
+        pill.className = 'savings-pill';
+        const tSpan = document.createElement('span');
+        tSpan.className = 'ticker-text';
+        tSpan.id = 'savingsTickerText';
+        tSpan.textContent = SAVINGS_MESSAGES[0];
+        pill.appendChild(tSpan);
+        hero.appendChild(pill);
+
+        const grid = document.createElement('div');
+        grid.className = 'chip-grid';
+        const fallbackChips = [
+          ['Best Deals', 'Compare & save on top tech', 'Best smartphones and laptops with top value right now'],
+          ['Nearby Places', 'Cafes, hotels & restaurants', 'Best cafes and restaurants near me with ratings & prices'],
+          ['Travel Hacks', 'Save on flights & stays', 'Smartest hacks to book cheaper international and domestic flights'],
+          ['Scan Receipt', 'Upload photo or bill', 'SCAN']
+        ];
+
+        function drawCards(cardList) {
+          grid.innerHTML = '';
+          cardList.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'chip-btn';
+            const st = document.createElement('strong');
+            st.textContent = c[0];
+            const sp = document.createElement('span');
+            sp.textContent = c[1];
+            btn.appendChild(st);
+            btn.appendChild(sp);
+            btn.onclick = () => c[2] === 'SCAN' ? document.getElementById('fileInput').click() : quickAsk(c[2]);
+            grid.appendChild(btn);
+          });
+        }
+
+       const browserRegion = (navigator.language.split('-')[1] || '').toUpperCase();
+        fetch('/api/trends?region=' + browserRegion)
+          .then(r => r.json())
+          .then(data => {
+            if (data.trends && data.trends.length >= 4 && document.getElementById('emptyHero')) {
+              const liveList = data.trends.map(t => [t.title, t.sub, t.prompt]);
+              drawCards(liveList);
+            }
+          })
+          .catch(() => {});
+
+
+        hero.appendChild(grid);
+        inner.appendChild(hero);
+        startSavingsTicker();
+        return;
+      }
+
+      session.messages.forEach((m, idx) => {
+        appendMessageUI(m.parts[0].text, m.role === 'user' ? 'user' : 'ai', m.image || null, idx);
+      });
+    }
+
+     async function sendMessage() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text && !attachedFile) return;
+
+      let session = sessions.find(s => s.id === currentSessionId);
+      if (!session) { createNewChat(); session = sessions.find(s => s.id === currentSessionId); }
+
+      const displayPrompt = text || ('[Attached: ' + attachedFile.name + ']');
+      const imgPreview = (attachedFile && attachedFile.type.startsWith('image/')) ? attachedFile.dataUrl : null;
+
+      if (session.messages.length === 0) {
+        session.title = displayPrompt.slice(0, 28) + (displayPrompt.length > 28 ? '...' : '');
+      }
+
+      const userParts = [{ text: displayPrompt }];
+      if (attachedFile && attachedFile.type.startsWith('image/')) {
+        const base64Data = attachedFile.dataUrl.split(',')[1];
+        userParts.push({ inlineData: { mimeType: attachedFile.type, data: base64Data } });
+      }
+
+      const newIdx = session.messages.length;
+      appendMessageUI(text, 'user', imgPreview, newIdx);
+      session.messages.push({ role: 'user', parts: userParts, image: imgPreview });
+      saveSessions();
+
+
+      input.value = '';
+      clearAttachment();
+      input.blur();
+      updateActionIcon();
+
+      const aiRow = appendMessageUI('', 'ai');
+      const bubble = aiRow.querySelector('.ai-bubble');
+      const dots = document.createElement('div');
+      dots.className = 'thinking-dots';
+      dots.appendChild(document.createElement('span'));
+      dots.appendChild(document.createElement('span'));
+      dots.appendChild(document.createElement('span'));
+      bubble.appendChild(dots);
+
+      let fullReply = '';
+      const scroll = document.getElementById('chatScroll');
+
+    try {
+      let exactLoc = null;
+        if (navigator.geolocation) {
+          exactLoc = await new Promise((resolve) => {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+              () => resolve(null),
+              { enableHighAccuracy: true, timeout: 5000 }
+            );
+          });
+        }
+
+        const apiHistory = session.messages.map(m => ({ role: m.role, parts: m.parts }));
+        const res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ history: apiHistory, userLocation: exactLoc })
+        });
+
+
+        if (!res.ok) {
+          const errJson = await res.json();
+          throw new Error(errJson.error || 'Server error');
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop();
+
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              const payload = line.slice(6).trim();
+              if (payload === '[DONE]') break;
+              try {
+                const parsed = JSON.parse(payload);
+                if (parsed.text) {
+                  fullReply += parsed.text;
+                  bubble.innerHTML = formatRichText(fullReply) + '<span class="stream-cursor"></span>';
+                  scroll.scrollTop = scroll.scrollHeight;
+                }
+              } catch (e) {}
+            }
+          }
+        }
+
+        bubble.innerHTML = formatRichText(fullReply);
+        if (!fullReply) fullReply = 'No response received.';
+        session.messages.push({ role: 'model', parts: [{ text: fullReply }] });
+        saveSessions();
+      } catch (err) {
+        bubble.innerHTML = 'Error: ' + err.message;
+      }
+      }
+
+      createNewChat();
+    renderHistory();
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js');
+    }
+    function triggerInAppGPS() {
+      if (!navigator.geolocation) {
+        alert('Geolocation is not supported on this device.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          window.cachedUserLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          const session = sessions.find(s => s.id === currentSessionId);
+          if (session && session.messages.length >= 2) {
+            const lastUserText = session.messages[session.messages.length - 2].parts[0].text;
+            session.messages = session.messages.slice(0, -2);
+            saveSessions();
+            renderMessages();
+            document.getElementById('chatInput').value = lastUserText;
+            sendMessage();
+          }
+        },
+        () => {
+          alert('Please turn ON your phone GPS / Location toggle from the top quick settings bar and try again.');
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+          }
+
+
+     const firebaseConfig = {
+      apiKey: "AIzaSyBRfTT48wu2D2b6ZwIMaoIOixYNjhCE2fg",
+      authDomain: "pergenie0007" + "." + "firebaseapp" + "." + "com",
+      projectId: "pergenie0007",
+      storageBucket: "pergenie0007.firebasestorage.app",
+      messagingSenderId: "784729063219",
+      appId: "1:784729063219:web:7d9031a96ed076969d4846",
+      measurementId: "G-J7KE71YJSB"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    var currentAuthUser = null;
+
+    function openAuthModal(step) {
+      const mode = step || 'login';
+      document.getElementById('googleLoginStep').style.display = (mode === 'login') ? 'block' : 'none';
+      document.getElementById('usernameClaimStep').style.display = (mode === 'username') ? 'block' : 'none';
+      document.getElementById('authModalTitle').textContent = (mode === 'username') ? 'Claim Your @username' : 'Sign in to PerGenie';
+      document.getElementById('authModal').classList.add('open');
+      showAuthError('');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.remove('open');
+    }
+
+    function handleProfileClick() {
+      if (!currentAuthUser) {
+        openAuthModal('login');
+      } else {
+        openProfileModal();
+      }
+    }
+
+    async function loginWithGoogle() {
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await auth.signInWithPopup(provider);
+      } catch (err) {
+        showAuthError('Google sign-in was cancelled or failed. Please try again.');
+      }
+    }
+
+    async function logoutUser() {
+      await auth.signOut();
+      localStorage.removeItem(PROFILE_KEY);
+      sessionStorage.removeItem(STORAGE_KEY + '_guest');
+      location.reload();
+    }
+
+    auth.onAuthStateChanged(async (user) => {
+      currentAuthUser = user;
+      if (!user) {
+        document.getElementById('profileName').textContent = 'Sign in with Google';
+        document.getElementById('profileEmail').textContent = 'Claim your unique @username';
+        document.getElementById('profileInitial').textContent = 'G';
+        document.getElementById('logoutBtn').style.display = 'none';
+
+        // Clear any old shared storage & load temporary guest session only
+        localStorage.removeItem(STORAGE_KEY);
+        sessions = JSON.parse(sessionStorage.getItem(STORAGE_KEY + '_guest') || '[]');
+        if (sessions.length === 0) {
+          createNewChat();
+        } else {
+          currentSessionId = sessions[0].id;
+          renderHistory();
+          renderMessages();
+        }
+        return;
+      }
+
+      document.getElementById('logoutBtn').style.display = 'flex';
+      sessions = JSON.parse(localStorage.getItem(STORAGE_KEY + '_' + user.uid) || '[]');
+      createNewChat();
+
+      const userDoc = await db.collection('users').doc(user.uid).get();
+
+      if (userDoc.exists && userDoc.data().username) {
+        const uData = userDoc.data();
+        const savedName = uData.name || user.displayName || 'User';
+        const savedPhoto = uData.photo || user.photoURL || '';
+        localStorage.setItem(PROFILE_KEY, JSON.stringify({
+          name: savedName,
+          bio: '@' + uData.username,
+          photo: savedPhoto
+        }));
+        loadProfile();
+        await syncChatsFromCloud(user.uid);
+        closeAuthModal();
+        renderMessages();
+      } else {
+        openAuthModal('username');
+      }
+    });
+
+      
+    async function claimUniqueUsername() {
+      if (!currentAuthUser) return;
+      const raw = document.getElementById('inputUniqueUsername').value.trim().toLowerCase();
+      const errBox = document.getElementById('usernameError');
+      const btn = document.getElementById('claimBtn');
+
+      if (raw.length < 3 || raw.length > 20) {
+        errBox.textContent = 'Username must be 3 to 20 characters (letters, numbers, _).';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Checking availability...';
+      errBox.textContent = '';
+
+      try {
+        const unameRef = db.collection('usernames').doc(raw);
+        const userRef = db.collection('users').doc(currentAuthUser.uid);
+
+        await db.runTransaction(async (tx) => {
+          const unameSnap = await tx.get(unameRef);
+          if (unameSnap.exists) {
+            throw new Error('This @' + raw + ' is already taken! Try another.');
+          }
+          tx.set(unameRef, { uid: currentAuthUser.uid, createdAt: Date.now() });
+          tx.set(userRef, {
+            uid: currentAuthUser.uid,
+            name: currentAuthUser.displayName || raw,
+            email: currentAuthUser.email || '',
+            username: raw,
+            createdAt: Date.now()
+          }, { merge: true });
+        });
+
+        localStorage.setItem(PROFILE_KEY, JSON.stringify({
+          name: currentAuthUser.displayName || raw,
+          bio: '@' + raw,
+          photo: currentAuthUser.photoURL || ''
+        }));
+
+        
+
+        loadProfile();
+        document.getElementById('profileEmail').textContent = '@' + raw;
+        closeAuthModal();
+        renderMessages();
+      } catch (e) {
+        errBox.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Claim @username & Continue';
+      }
+    }
+
+
+    function showAuthError(msg) {
+      const box = document.getElementById('authInlineError');
+      if (!box) return;
+      if (!msg) {
+        box.style.display = 'none';
+        box.textContent = '';
+        return;
+      }
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+
+    function formatFriendlyAuthError(err, isPhone) {
+      const code = (err && err.code) ? err.code : '';
+      const label = isPhone ? 'mobile number' : 'email';
+      if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') {
+        return 'Incorrect password or ' + label + '. Please check and try again.';
+      }
+      if (code === 'auth/user-not-found') {
+        return 'No account found with this ' + label + '. Tap "Create Account" to register.';
+      }
+      if (code === 'auth/email-already-in-use') {
+        return 'An account already exists with this ' + label + '. Tap "Sign In" instead.';
+      }
+      if (code === 'auth/invalid-email') {
+        return 'Please enter a valid ' + label + '.';
+      }
+      if (code === 'auth/weak-password') {
+        return 'Password is too weak. Please use at least 6 characters.';
+      }
+      if (code === 'auth/too-many-requests') {
+        return 'Too many failed attempts. Please wait a minute and try again.';
+      }
+      return 'Could not sign in. Please check your details and try again.';
+    }
+
+    function switchAuthTab(tab) {
+      showAuthError('');
+      document.getElementById('emailAuthBox').style.display = (tab === 'email') ? 'block' : 'none';
+      document.getElementById('phoneAuthBox').style.display = (tab === 'phone') ? 'block' : 'none';
+    }
+
+    async function loginWithEmail(isSignUp) {
+      showAuthError('');
+      const email = document.getElementById('authEmailInput').value.trim();
+      const pass = document.getElementById('authPassInput').value.trim();
+      if (!email) {
+        showAuthError('Please enter your email address.');
+        return;
+      }
+      if (pass.length < 6) {
+        showAuthError('Password must be at least 6 characters long.');
+        return;
+      }
+      try {
+        if (isSignUp) {
+          await auth.createUserWithEmailAndPassword(email, pass);
+        } else {
+          await auth.signInWithEmailAndPassword(email, pass);
+        }
+      } catch (err) {
+        showAuthError(formatFriendlyAuthError(err, false));
+      }
+    }
+
+    async function loginWithPhonePass(isSignUp) {
+      showAuthError('');
+      const code = document.getElementById('authCountryCode').value.trim();
+      const phone = document.getElementById('authPhoneInput').value.trim();
+      const pass = document.getElementById('authPhonePassInput').value.trim();
+      if (!code || phone.length < 6) {
+        showAuthError('Please enter a valid country code and mobile number.');
+        return;
+      }
+      if (pass.length < 6) {
+        showAuthError('Password must be at least 6 characters long.');
+        return;
+      }
+      const virtualEmail = (code + phone) + '@phone.pergenie.app';
+      try {
+        if (isSignUp) {
+          await auth.createUserWithEmailAndPassword(virtualEmail, pass);
+        } else {
+          await auth.signInWithEmailAndPassword(virtualEmail, pass);
+        }
+      } catch (err) {
+        showAuthError(formatFriendlyAuthError(err, true));
+      }
+    }
+
+
+    async function syncChatsFromCloud(uid) {
+      try {
+        const snap = await db.collection('users').doc(uid).collection('chats').orderBy('updatedAt', 'desc').limit(30).get();
+        if (!snap.empty) {
+          const cloudChats = [];
+          snap.forEach(doc => cloudChats.push(doc.data()));
+          const activeBlank = sessions.find(s => s.id === currentSessionId && s.messages.length === 0);
+          sessions = activeBlank ? [activeBlank, ...cloudChats] : cloudChats;
+          localStorage.setItem(STORAGE_KEY + '_' + uid, JSON.stringify(cloudChats));
+          renderHistory();
+        }
+      } catch (e) {}
+    }
+
+
+      
+  </script>
+</body>
+</html>
