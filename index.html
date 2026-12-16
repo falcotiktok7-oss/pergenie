@@ -296,12 +296,15 @@
     .ai-actions { display: flex; gap: 12px; margin-top: 6px; padding-left: 2px; }
 
 
-        /* Solid Anti-Glitch Hardware Lock for Chat Dock & Cards */
-    .bottom-dock, .input-pill, .floating-header, .chip-btn, .msg-row {
-      -webkit-transform: translateZ(0);
-      transform: translateZ(0);
-      will-change: transform;
+    /* Zero-Glitch Solid Lock (Cards excluded from GPU layer conflict) */
+    .bottom-dock, .input-pill, .floating-header {
+      -webkit-backface-visibility: hidden;
       backface-visibility: hidden;
+    }
+    .chip-btn {
+      transform: none !important;
+      will-change: auto !important;
+      transition: background 0.18s ease, border-color 0.18s ease !important;
     }
     .bottom-dock {
       display: block !important;
@@ -315,22 +318,22 @@
       overflow: hidden;
     }
 
-    /* Premium Apple-Style Frosted Glass Top & Bottom Fade */
+    /* Crystal Clear Light Frosted Glass Top & Bottom */
     .fade-top {
-      height: 86px !important;
-      background: rgba(var(--fade-rgb), 0.55) !important;
-      backdrop-filter: blur(16px) saturate(160%) !important;
-      -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
-      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 45%, rgba(0,0,0,0) 100%);
-      mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 45%, rgba(0,0,0,0) 100%);
+      height: 76px !important;
+      background: rgba(var(--fade-rgb), 0.18) !important;
+      backdrop-filter: blur(8px) saturate(140%) !important;
+      -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 100%);
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 100%);
     }
     .fade-bottom {
-      height: 112px !important;
-      background: rgba(var(--fade-rgb), 0.6) !important;
-      backdrop-filter: blur(18px) saturate(160%) !important;
-      -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
-      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 52%, rgba(0,0,0,0) 100%);
-      mask-image: linear-gradient(to top, rgba(0,0,0,1) 52%, rgba(0,0,0,0) 100%);
+      height: 98px !important;
+      background: rgba(var(--fade-rgb), 0.22) !important;
+      backdrop-filter: blur(9px) saturate(140%) !important;
+      -webkit-backdrop-filter: blur(9px) saturate(140%) !important;
+      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 38%, rgba(0,0,0,0) 100%);
+      mask-image: linear-gradient(to top, rgba(0,0,0,1) 38%, rgba(0,0,0,0) 100%);
     }
 
 
