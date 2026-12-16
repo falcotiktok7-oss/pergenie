@@ -1827,8 +1827,47 @@ window.loginWithPhonePass = async function(isSignUp) {
     activeBtn.textContent = oldText;
   }
 };
-      
 
+      
+      
+(function() {
+  const stepBox = document.getElementById('googleLoginStep');
+  const origHtml = stepBox ? stepBox.innerHTML : '';
+
+  function setAuthLoading(isLoading, text) {
+    if (!stepBox) return;
+    if (isLoading) {
+      stepBox.innerHTML = '<div style="padding:28px 10px;text-align:center;"><div style="width:28px;height:28px;border:3px solid var(--border-subtle);border-top-color:var(--accent-blue);border-radius:50%;margin:0 auto 12px;animation:spinAuth 0.7s linear infinite;"></div><div style="font-size:14px;font-weight:500;color:var(--text-primary);">' + (text || 'Signing you in...') + '</div></div>';
+    } else if (origHtml) {
+      stepBox.innerHTML = origHtml;
+    }
+  }
+
+  const st = document.createElement('style');
+  st.textContent = '@keyframes spinAuth{to{transform:rotate(360deg);}}';
+  document.head.appendChild(st);
+
+  const oldOpen = window.openAuthModal;
+  window.openAuthModal = function(step) {
+    if (!step || step === 'login') setAuthLoading(false);
+    if (typeof oldOpen === 'function') oldOpen(step);
+  };
+
+  window.loginWithGoogle = async function() {
+    setAuthLoading(true, 'Connecting with Google...');
+    try {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      await auth.signInWithPopup(provider);
+      setAuthLoading(true, 'Loading your PerGenie account...');
+    } catch (err) {
+      setAuthLoading(false);
+      if (typeof showAuthError === 'function') {
+        showAuthError('Google sign-in was cancelled or failed. Please try again.');
+      }
+    }
+  };
+})();
+        
 
 
       
