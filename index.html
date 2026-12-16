@@ -493,7 +493,7 @@
 
       <div id="usernameClaimStep" style="display:none; text-align:left;">
         <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:6px;">Choose your permanent unique username:</label>
-        <input type="text" id="inputUniqueUsername" placeholder="e.g. ikka_founder" oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9_]/g, '')" />
+       <input type="text" id="inputUniqueUsername" placeholder="@username" maxlength="20" oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9_]/g, '')" />
         <div id="usernameError" style="font-size:12px; color:#ef4444; margin-bottom:10px; min-height:16px;"></div>
         <button id="claimBtn" class="btn-sm" style="width:100%; background:var(--accent-blue); color:#fff; padding:11px;" onclick="claimUniqueUsername()">Claim @username &amp; Continue</button>
       </div>
