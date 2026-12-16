@@ -393,7 +393,7 @@
             <button class="btn-sm" style="flex:1; background:var(--bg-user-bubble); color:var(--text-primary); padding:10px;" onclick="loginWithPhonePass(true)">Create Account</button>
           </div>
         </div>
-
+        <div id="authInlineError" style="display:none;background:rgba(239,68,68,0.12);color:#ef4444;font-size:12.5px;padding:9px;border-radius:10px;margin-bottom:10px;text-align:left;"></div>
         <button class="btn-sm" style="background:transparent; color:var(--text-secondary); width:100%;" onclick="closeAuthModal()">Maybe Later</button>
     </div>
 
@@ -435,7 +435,17 @@
     </div>
     </div>
   
-
+  <div class="modal" id="renameModal">
+  <div class="modal-card">
+    <h3>Rename Chat</h3>
+    <input type="text" id="renameChatInput" maxlength="50" />
+    <div class="modal-actions">
+      <button class="btn-sm" style="background:var(--bg-user-bubble);color:var(--text-primary);" onclick="closeRenameModal()">Cancel</button>
+      <button class="btn-sm" style="background:var(--accent-blue);color:#fff;" onclick="confirmRenameChat()">Save</button>
+    </div>
+  </div>
+  </div>
+  
   <div class="main">
     <div class="fade-top"></div>
     <div class="fade-bottom"></div>
@@ -1562,7 +1572,61 @@
       } catch (e) {}
     }
 
-
+let activeRenameId = null;
+function showAuthError(m) {
+  const b = document.getElementById('authInlineError');
+  if (b) { b.textContent = m || ''; b.style.display = m ? 'block' : 'none'; }
+}
+function mapAuthMsg(err, isMob) {
+  const c = (err && err.code) || '';
+  const t = isMob ? 'mobile number' : 'email';
+  if (c.includes('wrong-password') || c.includes('invalid-credential')) return 'Incorrect ' + t + ' or password. Please try again.';
+  if (c.includes('user-not-found')) return 'No account found with this ' + t + '. Tap "Create Account" first.';
+  if (c.includes('email-already-in-use')) return 'Account already exists with this ' + t + '. Tap "Sign In" instead.';
+  if (c.includes('weak-password')) return 'Password must be at least 6 characters.';
+  return 'Sign in failed. Check your ' + t + ' and password.';
+}
+window.switchAuthTab = function(tab) {
+  showAuthError('');
+  document.getElementById('emailAuthBox').style.display = tab === 'email' ? 'block' : 'none';
+  document.getElementById('phoneAuthBox').style.display = tab === 'phone' ? 'block' : 'none';
+};
+window.loginWithEmail = async function(isNew) {
+  showAuthError('');
+  const e = document.getElementById('authEmailInput').value.trim();
+  const p = document.getElementById('authPassInput').value.trim();
+  if (!e || p.length < 6) return showAuthError('Enter a valid email and at least 6-character password.');
+  try { isNew ? await auth.createUserWithEmailAndPassword(e, p) : await auth.signInWithEmailAndPassword(e, p); }
+  catch (err) { showAuthError(mapAuthMsg(err, false)); }
+};
+window.loginWithPhonePass = async function(isNew) {
+  showAuthError('');
+  const cc = document.getElementById('authCountryCode').value.trim();
+  const ph = document.getElementById('authPhoneInput').value.trim();
+  const pw = document.getElementById('authPhonePassInput').value.trim();
+  if (!cc || ph.length < 6 || pw.length < 6) return showAuthError('Enter country code, valid mobile number, and 6+ char password.');
+  const id = (cc + ph) + '@phone.pergenie.app';
+  try { isNew ? await auth.createUserWithEmailAndPassword(id, pw) : await auth.signInWithEmailAndPassword(id, pw); }
+  catch (err) { showAuthError(mapAuthMsg(err, true)); }
+};
+window.renameChat = function(e, id) {
+  e.stopPropagation();
+  const c = sessions.find(s => s.id === id);
+  if (!c) return;
+  activeRenameId = id;
+  const inp = document.getElementById('renameChatInput');
+  inp.value = c.title || 'New Chat';
+  document.getElementById('renameModal').classList.add('open');
+  setTimeout(() => inp.focus(), 50);
+};
+function closeRenameModal() { document.getElementById('renameModal').classList.remove('open'); }
+function confirmRenameChat() {
+  const c = sessions.find(s => s.id === activeRenameId);
+  const v = document.getElementById('renameChatInput').value.trim();
+  if (c && v) { c.title = v; saveSessions(); }
+  closeRenameModal();
+      }
+      
       
   </script>
 </body>
