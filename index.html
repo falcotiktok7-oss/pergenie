@@ -364,17 +364,25 @@
     .chat-input ~ .divider-line {
       display: none !important;
     }
-    .chat-input, .chat-input:focus {
+    .chat-input {
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
       resize: none !important;
       outline: none !important;
       border: none !important;
       box-shadow: none !important;
+    }
+    .chat-input::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
     }
     .input-pill:focus-within, .input-pill.expanded {
       border-color: var(--border-subtle) !important;
       outline: none !important;
       box-shadow: none !important;
     }
+
 
     
   </style>
