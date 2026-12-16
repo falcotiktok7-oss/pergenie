@@ -984,7 +984,7 @@
           renBtn.className = 'del-chat';
           renBtn.style.opacity = '1';
           renBtn.title = 'Rename chat';
-          renBtn.textContent = '✎';
+          renBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
           renBtn.onclick = (e) => renameChat(e, s.id);
           btnsWrap.appendChild(renBtn);
         }
