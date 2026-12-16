@@ -318,4 +318,98 @@
 
 </head>
 <body>
+<div id="mapConfig" data-search="https://google.com" data-dir="https://google.com" style="display:none;"></div>
+  <div class="bg-curve-top"></div>
+  <div class="bg-curve-bottom"></div>
+  <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
 
+  <div class="splash-screen" id="splashScreen">
+    <div class="gyro-stage">
+      <div class="orbit-ring-1"></div>
+      <div class="orbit-ring-2"></div>
+      <svg width="42" height="42" viewBox="0 0 48 48">
+        <path d="M18 38 V12 L28 12 L34 19 L28 26 L18 26" stroke="var(--accent-blue)" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <polygon points="28,16 31,19 28,22 25,19" fill="var(--accent-blue)"/>
+      </svg>
+    </div>
+    <div class="splash-title">PerGenie</div>
+  </div>
+
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span>PerGenie</span>
+      <button class="del-btn" onclick="toggleSidebar()">&#10137;</button>
+    </div>
+    <div class="section-label">Chat History</div>
+    <div class="history-list" id="historyList"></div>
+    <div class="sidebar-bottom">
+      <button class="settings-row" onclick="toggleTheme()">
+        <span>Theme Settings</span>
+        <span id="themeLabel" style="font-size:12px; color:var(--text-secondary);">Light</span>
+      </button>
+    <div class="profile-card" id="sidebarProfileCard" onclick="handleProfileClick()">
+        <div class="profile-avatar" id="profileInitial">G</div>
+        <div class="profile-info">
+          <div class="profile-name" id="profileName">Sign in with Google</div>
+          <div class="profile-sub" id="profileEmail">Claim your unique @username</div>
+        </div>
+      </div>
+      <button id="logoutBtn" class="settings-row" style="display:none; color:#ef4444; font-size:13px;" onclick="logoutUser()">
+        <span>Sign Out</span>
+      </button>
+
+    </div>
+  </div>
+
+  <div class="modal" id="authModal">
+    <div class="modal-card" style="text-align:center;">
+      <h3 id="authModalTitle">Sign in to PerGenie</h3>
+      <p id="authModalSub" style="font-size:13px; color:var(--text-secondary); margin-bottom:16px;">
+        Sync your profile &amp; claim your unique @username
+      </p>
+
+    <div id="googleLoginStep">
+        <button onclick="loginWithGoogle()" style="width:100%; padding:11px; border-radius:12px; border:1px solid var(--border-subtle); background:var(--bg-main); color:var(--text-primary); font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:10px;">
+          <span style="font-weight:800; color:#4285F4; font-size:16px;">G</span> Continue with Google
+        </button>
+
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <button onclick="switchAuthTab('email')" style="flex:1; padding:10px; border-radius:12px; border:1px solid var(--border-subtle); background:var(--bg-user-bubble); color:var(--text-primary); font-size:13px; font-weight:600; cursor:pointer;">✉️ Email</button>
+          <button onclick="switchAuthTab('phone')" style="flex:1; padding:10px; border-radius:12px; border:1px solid var(--border-subtle); background:var(--bg-user-bubble); color:var(--text-primary); font-size:13px; font-weight:600; cursor:pointer;">📱 Phone</button>
+        </div>
+
+        <div id="emailAuthBox" style="display:none; text-align:left; margin-bottom:10px;">
+          <input type="email" id="authEmailInput" placeholder="Enter your email" />
+          <input type="password" id="authPassInput" placeholder="Password (min 6 chars)" />
+          <div style="display:flex; gap:8px;">
+            <button class="btn-sm" style="flex:1; background:var(--accent-blue); color:#fff; padding:10px;" onclick="loginWithEmail(false)">Sign In</button>
+            <button class="btn-sm" style="flex:1; background:var(--bg-user-bubble); color:var(--text-primary); padding:10px;" onclick="loginWithEmail(true)">Create Account</button>
+          </div>
+        </div>
+
+        <div id="phoneAuthBox" style="display:none; text-align:left; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:6px; margin-bottom:10px;">
+            <div style="display:flex; align-items:center; border:1px solid var(--border-subtle); border-radius:10px; background:var(--bg-main); padding:0 8px; width:76px;">
+              <span style="color:var(--text-secondary); font-weight:700; font-size:14px;">+</span>
+              <input type="tel" id="authCountryCode" value="91" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')" style="border:none; background:transparent; padding:10px 4px; margin-bottom:0; width:100%; font-weight:600; font-size:14px;" title="Country Code" />
+            </div>
+            <input type="tel" id="authPhoneInput" placeholder="Mobile number" oninput="this.value = this.value.replace(/[^0-9]/g, '')" maxlength="15" style="flex:1; margin-bottom:0;" />
+          </div>
+          <input type="password" id="authPhonePassInput" placeholder="Create or enter password (min 6 chars)" />
+          <div style="display:flex; gap:8px;">
+            <button class="btn-sm" style="flex:1; background:var(--accent-blue); color:#fff; padding:10px;" onclick="loginWithPhonePass(false)">Sign In</button>
+            <button class="btn-sm" style="flex:1; background:var(--bg-user-bubble); color:var(--text-primary); padding:10px;" onclick="loginWithPhonePass(true)">Create Account</button>
+          </div>
+          
+         <div id="authInlineError" style="display:none; background:rgba(239,68,68,0.12); color:#ef4444; font-size:12.5px; font-weight:500; padding:9px 12px; border-radius:10px; margin-bottom:10px; text-align:left; line-height:1.4;"></div>
+    </div>
+
+
+      <div id="usernameClaimStep" style="display:none; text-align:left;">
+        <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:6px;">Choose your permanent unique username:</label>
+        <input type="text" id="inputUniqueUsername" placeholder="e.g. ikka_founder" oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9_]/g, '')" />
+        <div id="usernameError" style="font-size:12px; color:#ef4444; margin-bottom:10px; min-height:16px;"></div>
+        <button id="claimBtn" class="btn-sm" style="width:100%; background:var(--accent-blue); color:#fff; padding:11px;" onclick="claimUniqueUsername()">Claim @username &amp; Continue</button>
+      </div>
+    </div>
+    </div>
