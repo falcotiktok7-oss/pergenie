@@ -1736,31 +1736,6 @@ if (typeof origSend === 'function') {
   };
       }
 
-
- (function() {
-  const EDIT_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
-  const COPY_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A2.5 2.5 0 0 1 2 12.5v-8A2.5 2.5 0 0 1 4.5 2h8A2.5 2.5 0 0 1 15 4.5V5"/></svg>';
-
-  function applyCustomIcons() {
-    document.querySelectorAll('.del-chat').forEach(el => {
-      if (el.title === 'Rename chat' || el.textContent.trim() === '✎') {
-        el.innerHTML = EDIT_SVG;
-      }
-    });
-    document.querySelectorAll('.action-icon-btn, .copy-code-btn, button').forEach(btn => {
-      const t = (btn.title || btn.getAttribute('aria-label') || btn.textContent || '').toLowerCase();
-      if (t.includes('copy') && !btn.dataset.customIconApplied && btn.querySelector('svg')) {
-        const oldSvg = btn.querySelector('svg');
-        oldSvg.outerHTML = COPY_SVG;
-        btn.dataset.customIconApplied = '1';
-      }
-    });
-  }
-
-  const obs = new MutationObserver(applyCustomIcons);
-  obs.observe(document.body, { childList: true, subtree: true });
-  setTimeout(applyCustomIcons, 100);
-})();
       
   </script>
 </body>
