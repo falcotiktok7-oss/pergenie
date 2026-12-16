@@ -294,6 +294,44 @@
     .ai-msg-wrap { display: flex; flex-direction: column; align-items: flex-start; max-width: 92%; }
     .ai-msg-wrap .ai-bubble { max-width: 100%; }
     .ai-actions { display: flex; gap: 12px; margin-top: 6px; padding-left: 2px; }
+
+
+        /* Solid Anti-Glitch Hardware Lock for Chat Dock & Cards */
+    .bottom-dock, .input-pill, .floating-header, .sidebar, .chip-btn, .msg-row {
+      -webkit-transform: translateZ(0);
+      transform: translateZ(0);
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+    .bottom-dock {
+      display: block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      z-index: 35 !important;
+    }
+    body, .main {
+      height: 100dvh;
+      min-height: -webkit-fill-available;
+      overflow: hidden;
+    }
+
+    /* Premium Apple-Style Frosted Glass Top & Bottom Fade */
+    .fade-top {
+      height: 86px !important;
+      background: rgba(var(--fade-rgb), 0.55) !important;
+      backdrop-filter: blur(16px) saturate(160%) !important;
+      -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 45%, rgba(0,0,0,0) 100%);
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 45%, rgba(0,0,0,0) 100%);
+    }
+    .fade-bottom {
+      height: 112px !important;
+      background: rgba(var(--fade-rgb), 0.6) !important;
+      backdrop-filter: blur(18px) saturate(160%) !important;
+      -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 52%, rgba(0,0,0,0) 100%);
+      mask-image: linear-gradient(to top, rgba(0,0,0,1) 52%, rgba(0,0,0,0) 100%);
+    }
     
   </style>
 
