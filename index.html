@@ -1761,6 +1761,76 @@ if (typeof origSend === 'function') {
   };
       }
 
+
+
+
+window.loginWithEmail = async function(isSignUp) {
+  if (typeof showAuthError === 'function') showAuthError('');
+  const email = document.getElementById('authEmailInput').value.trim();
+  const pass = document.getElementById('authPassInput').value.trim();
+  if (!email || pass.length < 6) {
+    if (typeof showAuthError === 'function') showAuthError('Enter a valid email and at least 6-character password.');
+    return;
+  }
+  const box = document.getElementById('emailAuthBox');
+  const btns = box.querySelectorAll('button');
+  btns.forEach(b => b.disabled = true);
+  const activeBtn = isSignUp ? btns[1] : btns[0];
+  const oldText = activeBtn.textContent;
+  activeBtn.textContent = isSignUp ? 'Creating account...' : 'Signing in...';
+  try {
+    if (isSignUp) {
+      await auth.createUserWithEmailAndPassword(email, pass);
+    } else {
+      await auth.signInWithEmailAndPassword(email, pass);
+    }
+    closeAuthModal();
+  } catch (err) {
+    if (typeof showAuthError === 'function' && typeof mapAuthMsg === 'function') {
+      showAuthError(mapAuthMsg(err, false));
+    }
+  } finally {
+    btns.forEach(b => b.disabled = false);
+    activeBtn.textContent = oldText;
+  }
+};
+
+window.loginWithPhonePass = async function(isSignUp) {
+  if (typeof showAuthError === 'function') showAuthError('');
+  const code = document.getElementById('authCountryCode').value.trim();
+  const phone = document.getElementById('authPhoneInput').value.trim();
+  const pass = document.getElementById('authPhonePassInput').value.trim();
+  if (!code || phone.length < 6 || pass.length < 6) {
+    if (typeof showAuthError === 'function') showAuthError('Enter country code, valid mobile number, and 6+ char password.');
+    return;
+  }
+  const box = document.getElementById('phoneAuthBox');
+  const btns = box.querySelectorAll('button');
+  btns.forEach(b => b.disabled = true);
+  const activeBtn = isSignUp ? btns[1] : btns[0];
+  const oldText = activeBtn.textContent;
+  activeBtn.textContent = isSignUp ? 'Creating account...' : 'Signing in...';
+  const virtualEmail = (code + phone) + '@phone.pergenie.app';
+  try {
+    if (isSignUp) {
+      await auth.createUserWithEmailAndPassword(virtualEmail, pass);
+    } else {
+      await auth.signInWithEmailAndPassword(virtualEmail, pass);
+    }
+    closeAuthModal();
+  } catch (err) {
+    if (typeof showAuthError === 'function' && typeof mapAuthMsg === 'function') {
+      showAuthError(mapAuthMsg(err, true));
+    }
+  } finally {
+    btns.forEach(b => b.disabled = false);
+    activeBtn.textContent = oldText;
+  }
+};
+      
+
+
+
       
   </script>
 </body>
