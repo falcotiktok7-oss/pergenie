@@ -332,6 +332,30 @@
       -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 52%, rgba(0,0,0,0) 100%);
       mask-image: linear-gradient(to top, rgba(0,0,0,1) 52%, rgba(0,0,0,0) 100%);
     }
+
+
+ .input-pill {
+  height: auto !important;
+  min-height: 50px;
+  border-radius: 26px !important;
+  align-items: flex-end !important;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+}
+.plus-btn, .action-btn {
+  margin-bottom: 1px;
+}
+.divider-line {
+  margin-bottom: 7px;
+}
+.chat-input {
+  resize: none;
+  overflow-y: auto;
+  max-height: 120px;
+  line-height: 1.45;
+  padding: 7px 0;
+  caret-color: var(--accent-blue) !important;
+}
     
   </style>
 
@@ -513,7 +537,7 @@
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         </button>
         <div class="divider-line"></div>
-        <input type="text" class="chat-input" id="chatInput" placeholder="Ask questions" onfocus="updateActionIcon()" onblur="setTimeout(updateActionIcon, 150)" oninput="updateActionIcon()" onkeydown="if(event.key==='Enter') sendMessage()" />
+        <textarea class="chat-input" id="chatInput" rows="1" placeholder="Ask questions" onfocus="updateActionIcon()" onblur="setTimeout(updateActionIcon, 150)" oninput="autoGrowBox(this); updateActionIcon()"></textarea>
         <button class="action-btn" id="actionBtn" onclick="handleActionClick()">
           <span id="micIcon" style="display:flex;align-items:center;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
@@ -1665,6 +1689,21 @@ function confirmRenameChat() {
   closeRenameModal();
       }
       
+
+
+ function autoGrowBox(el) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+const origSend = window.sendMessage;
+if (typeof origSend === 'function') {
+  window.sendMessage = async function() {
+    await origSend.apply(this, arguments);
+    const box = document.getElementById('chatInput');
+    if (box) { box.style.height = 'auto'; }
+  };
+      }
       
   </script>
 </body>
