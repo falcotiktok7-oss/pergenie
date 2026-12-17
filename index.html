@@ -1897,23 +1897,6 @@ function setEditSvg(btn) {
   btn.appendChild(s);
               }
       
-    (function() {
-  const origEdit = window.editUserMessage;
-  window.editUserMessage = function(idx) {
-    if (typeof origEdit === 'function') {
-      origEdit.apply(this, arguments);
-    }
-    const box = document.getElementById('chatInput');
-    if (box) {
-      box.style.height = 'auto';
-      const baseH = Math.max(box.scrollHeight, 44);
-      box.style.maxHeight = '260px';
-      box.style.height = Math.min(baseH * 2, 260) + 'px';
-      box.focus();
-    }
-  };
-})();
-      
       
   </script>
 </body>
