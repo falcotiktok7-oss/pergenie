@@ -2392,6 +2392,62 @@ function openFullImageViewer(src) {
   setTimeout(fixGreetingText, 300);
   setTimeout(fixGreetingText, 1200);
 })();
+
+  /* === REAL-TIME VOICE CONVERSATION (EARS & MOUTH FOR PERGENIE) === */
+(function() {
+  let voiceReplyEnabled = false;
+
+  const header = document.querySelector('header, .top-bar');
+  if (header && !document.getElementById('pgVoiceToggle')) {
+    const vBtn = document.createElement('button');
+    vBtn.id = 'pgVoiceToggle';
+    vBtn.type = 'button';
+    vBtn.title = 'Toggle AI Voice Reply';
+    vBtn.textContent = '🔇';
+    vBtn.style.cssText = 'border:none;background:transparent;font-size:18px;cursor:pointer;padding:6px 10px;border-radius:12px;';
+    vBtn.onclick = function() {
+      voiceReplyEnabled = !voiceReplyEnabled;
+      vBtn.textContent = voiceReplyEnabled ? '🔊' : '🔇';
+      if (!voiceReplyEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+    };
+    header.appendChild(vBtn);
+  }
+
+  function speakCleanText(rawText) {
+    if (!voiceReplyEnabled || !window.speechSynthesis || !rawText) return;
+    window.speechSynthesis.cancel();
+    const clean = rawText
+      .replace(/\[BUY_BTN\][\s\S]*?\[\/BUY_BTN\]/g, '')
+      .replace(/\[PLACE_CARD\][\s\S]*?\[\/PLACE_CARD\]/g, '')
+      .replace(/[#*`_~>-]/g, ' ')
+      .replace(/https?:\/\/\S+/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!clean) return;
+    const utter = new SpeechSynthesisUtterance(clean.slice(0, 900));
+    utter.lang = /[\u0900-\u097F]/.test(clean) ? 'hi-IN' : 'en-US';
+    utter.rate = 1.03;
+    window.speechSynthesis.speak(utter);
+  }
+
+  const origSave = window.saveSessions;
+  let lastSpokenId = '';
+  window.saveSessions = function() {
+    if (typeof origSave === 'function') origSave.apply(this, arguments);
+    if (!voiceReplyEnabled) return;
+    const chat = (typeof sessions !== 'undefined' && sessions) ? sessions.find(s => s.id === currentSessionId) : null;
+    if (!chat || !chat.messages || !chat.messages.length) return;
+    const lastMsg = chat.messages[chat.messages.length - 1];
+    if (lastMsg && lastMsg.role === 'model') {
+      const txt = (lastMsg.parts && lastMsg.parts[0] && lastMsg.parts[0].text) ? lastMsg.parts[0].text : '';
+      const msgKey = chat.id + '_' + chat.messages.length;
+      if (txt && msgKey !== lastSpokenId) {
+        lastSpokenId = msgKey;
+        speakCleanText(txt);
+      }
+    }
+  };
+})();
       
       
   </script>
