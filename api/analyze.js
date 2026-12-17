@@ -140,21 +140,69 @@ Formatting Rules:
   const streamUrl = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse&key=${apiKey}`;
 
   try {
-    const response = await fetch(streamUrl, {
+    const needsLiveWeb = /\b(today|latest|news|trending|live|score|price|weather|current|2026|aaj|khabar|taaza)\b/i.test(lastUserMsg);
+
+    let response = await fetch(streamUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         systemInstruction,
         contents: history,
-        tools: [{ googleSearch: {} }],
+        ...(needsLiveWeb ? { tools: [{ googleSearch: {} }] } : {}),
         generationConfig: { temperature: 0.5, maxOutputTokens: 4096 }
       })
     });
 
+    if (!response.ok && needsLiveWeb) {
+      response = await fetch(streamUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction,
+          contents: history,
+          generationConfig: { temperature: 0.5, maxOutputTokens: 4096 }
+        })
+      });
+    }
+
     if (!response.ok) {
+      const groqKey = process.env.GROQ_API_KEY;
+      if (groqKey) {
+        const groqMsgs = [
+          { role: 'system', content: systemInstruction.parts[0].text },
+          ...history.map(m => ({
+            role: m.role === 'model' ? 'assistant' : 'user',
+            content: (m.parts || []).map(p => p.text || '').join('\n')
+          }))
+        ];
+        const groqRes = await fetch('https://groq.com', {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer ' + groqKey,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: 'llama-3.3-70b-versatile',
+            messages: groqMsgs,
+            temperature: 0.5,
+            max_tokens: 2048
+          })
+        });
+        if (groqRes.ok) {
+          const gData = await groqRes.json();
+          const gText = gData?.choices?.[0]?.message?.content || '';
+          res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache, no-transform');
+          res.setHeader('Connection', 'keep-alive');
+          res.write(`data: ${JSON.stringify({ text: gText })}\n\n`);
+          res.write('data: [DONE]\n\n');
+          return res.end();
+        }
+      }
       const errData = await response.json();
       return res.status(500).json({ error: errData?.error?.message || 'AI Stream Error' });
     }
+
 
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
