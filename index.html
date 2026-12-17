@@ -1943,6 +1943,93 @@ function setShareSvg(btn) {
   btn.appendChild(s);
 }
 
+
+/* === HD IMAGE CARD + FULLSCREEN LIGHTBOX + EDIT ON IMAGE MESSAGES === */
+(function() {
+  // 1. Sleek compact size for chat images & full-screen lightbox styles
+  const st = document.createElement('style');
+  st.textContent = `
+    #chatBox .msg-row.user img {
+      max-width: 195px !important;
+      max-height: 220px !important;
+      width: auto !important;
+      height: auto !important;
+      object-fit: cover !important;
+      border-radius: 14px !important;
+      cursor: zoom-in !important;
+      display: block !important;
+      margin-bottom: 6px !important;
+    }
+    #pgImgLightbox {
+      display: none; position: fixed; inset: 0; z-index: 9999;
+      background: rgba(0,0,0,0.88); backdrop-filter: blur(8px);
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    #pgImgLightbox.open { display: flex; }
+    #pgImgLightbox img {
+      max-width: 95vw; max-height: 88vh; border-radius: 14px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5); object-fit: contain;
+    }
+    #pgImgClose {
+      position: absolute; top: 18px; right: 18px; width: 38px; height: 38px;
+      border-radius: 50%; border: none; background: rgba(255,255,255,0.18);
+      color: #fff; font-size: 20px; cursor: pointer;
+    }
+  `;
+  document.head.appendChild(st);
+
+  // 2. Full-screen lightbox modal on image click
+  const lb = document.createElement('div');
+  lb.id = 'pgImgLightbox';
+  lb.innerHTML = '<button id="pgImgClose" aria-label="Close">✕</button><img id="pgImgFull" src="" alt="Preview" />';
+  document.body.appendChild(lb);
+  lb.addEventListener('click', function(e) {
+    if (e.target === lb || e.target.id === 'pgImgClose') lb.classList.remove('open');
+  });
+
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.tagName === 'IMG' && e.target.closest('#chatBox .msg-row.user')) {
+      document.getElementById('pgImgFull').src = e.target.src;
+      lb.classList.add('open');
+    }
+  });
+
+  // 3. Ensure Edit button also appears on image-only user messages
+  const origRender = window.renderMessages;
+  function attachMissingEditBtns() {
+    const chat = (typeof sessions !== 'undefined' && sessions) ? sessions.find(s => s.id === currentSessionId) : null;
+    if (!chat || !chat.messages) return;
+    const userRows = document.querySelectorAll('#chatBox .msg-row.user');
+    let uIdx = 0;
+    chat.messages.forEach((m, fullIdx) => {
+      if (m.role !== 'user') return;
+      const row = userRows[uIdx++];
+      if (!row || row.querySelector('.msg-actions')) return;
+      const wrap = row.querySelector('.msg-wrap') || row;
+      const acts = document.createElement('div');
+      acts.className = 'msg-actions';
+      const editBtn = document.createElement('button');
+      editBtn.className = 'action-icon-btn';
+      editBtn.title = 'Edit';
+      if (typeof setEditSvg === 'function') setEditSvg(editBtn);
+      else editBtn.textContent = 'Edit';
+      editBtn.onclick = function() {
+        if (typeof editUserMessage === 'function') editUserMessage(fullIdx);
+      };
+      acts.appendChild(editBtn);
+      wrap.appendChild(acts);
+    });
+  }
+  if (typeof origRender === 'function') {
+    window.renderMessages = function() {
+      origRender.apply(this, arguments);
+      attachMissingEditBtns();
+    };
+  }
+  setTimeout(attachMissingEditBtns, 300);
+})();
+    
+      
       
   </script>
 </body>
