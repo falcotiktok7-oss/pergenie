@@ -146,6 +146,7 @@ Formatting Rules:
       body: JSON.stringify({
         systemInstruction,
         contents: history,
+        tools: [{ googleSearch: {} }],
         generationConfig: { temperature: 0.5, maxOutputTokens: 4096 }
       })
     });
@@ -162,6 +163,7 @@ Formatting Rules:
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let sseBuffer = '';
+    const webSources = new Map();
 
     while (true) {
       const { done, value } = await reader.read();
@@ -176,6 +178,12 @@ Formatting Rules:
             const json = JSON.parse(line.slice(6));
             const partText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
             if (partText) res.write(`data: ${JSON.stringify({ text: partText })}\n\n`);
+            const chunks = json?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+            for (const ch of chunks) {
+              if (ch?.web?.uri && ch?.web?.title && !webSources.has(ch.web.uri)) {
+                webSources.set(ch.web.uri, ch.web.title);
+              }
+            }
           } catch (e) {}
         }
       }
@@ -187,6 +195,17 @@ Formatting Rules:
         const partText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (partText) res.write(`data: ${JSON.stringify({ text: partText })}\n\n`);
       } catch (e) {}
+    }
+
+    if (webSources.size > 0) {
+      let citeBlock = '\n\n---\n**Sources:**\n';
+      let count = 0;
+      for (const [uri, title] of webSources.entries()) {
+        if (count >= 4) break;
+        citeBlock += `- [${title}](${uri})\n`;
+        count++;
+      }
+      res.write(`data: ${JSON.stringify({ text: citeBlock })}\n\n`);
     }
 
     res.write('data: [DONE]\n\n');
