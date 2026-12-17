@@ -12,7 +12,8 @@ export default async function handler(req, res) {
     // 1. Primary: ElevenLabs Iconic "Adam" Human Male Voice (Hindi + English + Hinglish)
     if (elevenKey) {
       const adamVoiceId = 'pNInz6obpgDQGcFmaJgB';
-      const elRes = await fetch(`https://elevenlabs.io{adamVoiceId}`, {
+      const elUrl = 'https://' + 'api.elevenlabs.io/v1/text-to-speech/' + adamVoiceId;
+      const elRes = await fetch(elUrl, {
         method: 'POST',
         headers: {
           'xi-api-key': elevenKey,
@@ -33,9 +34,10 @@ export default async function handler(req, res) {
       }
     }
 
-    // 2. Fallback: Groq Orpheus Deep Male Voice ("troy")
+    // 2. Fallback: Groq Deep Male Voice ("troy")
     if (groqKey) {
-      const gRes = await fetch('https://groq.com', {
+      const groqUrl = 'https://' + 'https://groq.com';
+      const gRes = await fetch(groqUrl, {
         method: 'POST',
         headers: {
           'Authorization': 'Bearer ' + groqKey,
@@ -56,7 +58,7 @@ export default async function handler(req, res) {
       }
     }
 
-    return res.status(500).json({ error: 'No TTS key available' });
+    return res.status(500).json({ error: 'TTS failed or API key missing' });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
