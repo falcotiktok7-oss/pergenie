@@ -2393,9 +2393,10 @@ function openFullImageViewer(src) {
   setTimeout(fixGreetingText, 1200);
 })();
 
-/* === HUMAN MALE STUDIO VOICE ("ADAM" MULTILINGUAL TTS - MOBILE UNLOCKED) === */
+/* === ULTRA-FAST ADAM HUMAN VOICE (INSTANT FIRST-SENTENCE QUEUE) === */
 (function() {
   let voiceReplyEnabled = false;
+  let playSessionToken = 0;
   const sharedAudio = new Audio();
   sharedAudio.preload = 'auto';
 
@@ -2409,8 +2410,8 @@ function openFullImageViewer(src) {
     vBtn.onclick = function() {
       voiceReplyEnabled = !voiceReplyEnabled;
       vBtn.textContent = voiceReplyEnabled ? '🔊' : '🔇';
+      playSessionToken++;
       if (voiceReplyEnabled) {
-        // Unlock mobile audio immediately on user tap
         sharedAudio.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
         sharedAudio.play().catch(() => {});
       } else {
@@ -2420,9 +2421,22 @@ function openFullImageViewer(src) {
     document.body.appendChild(vBtn);
   }
 
-  async function speakAsAdam(rawText) {
+  async function fetchAudioUrl(chunkText) {
+    const res = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: chunkText })
+    });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  }
+
+  async function speakAsAdamFast(rawText) {
     if (!voiceReplyEnabled || !rawText) return;
+    const myToken = ++playSessionToken;
     sharedAudio.pause();
+
     const clean = rawText
       .replace(/\[BUY_BTN\][\s\S]*?\[\/BUY_BTN\]/g, '')
       .replace(/\[PLACE_CARD\][\s\S]*?\[\/PLACE_CARD\]/g, '')
@@ -2433,19 +2447,26 @@ function openFullImageViewer(src) {
       .trim();
     if (!clean) return;
 
-    try {
-      const res = await fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: clean })
+    // Split first short sentence (~160 chars) for sub-second playback, rest in second chunk
+    const splitMatch = clean.slice(0, 220).match(/^(.{40,}?[.!?।])\s+/);
+    const chunks = splitMatch
+      ? [splitMatch[1], clean.slice(splitMatch[0].length, 820)].filter(Boolean)
+      : [clean.slice(0, 650)];
+
+    // Start fetching all chunks in parallel immediately
+    const urlPromises = chunks.map(c => fetchAudioUrl(c).catch(() => null));
+
+    for (let i = 0; i < urlPromises.length; i++) {
+      if (!voiceReplyEnabled || myToken !== playSessionToken) break;
+      const url = await urlPromises[i];
+      if (!url || !voiceReplyEnabled || myToken !== playSessionToken) break;
+      await new Promise(resolve => {
+        sharedAudio.src = url;
+        sharedAudio.onended = () => { URL.revokeObjectURL(url); resolve(); };
+        sharedAudio.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+        sharedAudio.play().catch(() => resolve());
       });
-      if (!res.ok) return;
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      sharedAudio.src = url;
-      sharedAudio.onended = () => URL.revokeObjectURL(url);
-      await sharedAudio.play();
-    } catch (e) {}
+    }
   }
 
   const origSave = window.saveSessions;
@@ -2461,11 +2482,12 @@ function openFullImageViewer(src) {
       const msgKey = chat.id + '_' + chat.messages.length;
       if (txt && msgKey !== lastSpokenId) {
         lastSpokenId = msgKey;
-        speakAsAdam(txt);
+        speakAsAdamFast(txt);
       }
     }
   };
 })();
+
 
 
 
