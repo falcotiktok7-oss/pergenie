@@ -2393,7 +2393,7 @@ function openFullImageViewer(src) {
   setTimeout(fixGreetingText, 1200);
 })();
 
-/* === AI REPLY ACTION BAR: COPY + SHARE + SPEAK (ADAM TTS WITH LOADING SPINNER) === */
+/* === AI REPLY ACTION BAR: COPY + SHARE + SPEAK (LIVE + HISTORY + SPINNER) === */
 (function() {
   const st = document.createElement('style');
   st.textContent = '@keyframes pgSpinSpeak { to { transform: rotate(360deg); } } .pg-spin-svg { animation: pgSpinSpeak 0.75s linear infinite; }';
@@ -2501,24 +2501,64 @@ function openFullImageViewer(src) {
     }
   }
 
-  function attachSpeakButtonsToAiReplies() {
+  function ensureAiThreeButtons() {
     const chat = (typeof sessions !== 'undefined' && sessions) ? sessions.find(s => s.id === currentSessionId) : null;
     const aiMsgs = (chat && chat.messages) ? chat.messages.filter(m => m.role === 'model') : [];
     const aiRows = document.querySelectorAll('#chatInner .msg-row.ai, #chatInner .msg-row.assistant');
 
+    // Match exact button/container classes from existing user actions
+    const sampleUserActs = document.querySelector('#chatInner .msg-row.user .msg-actions, #chatInner .msg-row.user .actions');
+    const actsClass = sampleUserActs ? sampleUserActs.className : 'msg-actions';
+    const sampleBtn = sampleUserActs ? sampleUserActs.querySelector('button') : null;
+    const btnClass = sampleBtn ? sampleBtn.className : 'action-icon-btn';
+
     aiRows.forEach((row, idx) => {
-      const actions = row.querySelector('.msg-actions, .actions');
-      if (!actions || actions.querySelector('.pg-speak-btn')) return;
+      const wrap = row.querySelector('.msg-wrap') || row;
+      let actions = row.querySelector('.msg-actions, .actions');
+
+      // If live streaming just finished and action bar wasn't created yet, build Copy + Share first
+      if (!actions) {
+        actions = document.createElement('div');
+        actions.className = actsClass;
+        actions.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:6px;';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = btnClass;
+        copyBtn.title = 'Copy';
+        if (typeof setCopySvg === 'function') setCopySvg(copyBtn);
+        copyBtn.onclick = function() {
+          const t = (aiMsgs[idx] && aiMsgs[idx].parts && aiMsgs[idx].parts[0]) ? aiMsgs[idx].parts[0].text : row.innerText;
+          navigator.clipboard.writeText(t || '');
+        };
+
+        const shareBtn = document.createElement('button');
+        shareBtn.type = 'button';
+        shareBtn.className = btnClass;
+        shareBtn.title = 'Share';
+        if (typeof setShareSvg === 'function') setShareSvg(shareBtn);
+        shareBtn.onclick = function() {
+          const t = (aiMsgs[idx] && aiMsgs[idx].parts && aiMsgs[idx].parts[0]) ? aiMsgs[idx].parts[0].text : row.innerText;
+          if (navigator.share) navigator.share({ text: t || '' }).catch(() => {});
+          else navigator.clipboard.writeText(t || '');
+        };
+
+        actions.appendChild(copyBtn);
+        actions.appendChild(shareBtn);
+        wrap.appendChild(actions);
+      }
+
+      if (actions.querySelector('.pg-speak-btn')) return;
 
       const speakBtn = document.createElement('button');
       speakBtn.type = 'button';
-      speakBtn.className = (actions.querySelector('button') ? actions.querySelector('button').className + ' ' : '') + 'pg-speak-btn';
+      speakBtn.className = btnClass + ' pg-speak-btn';
       speakBtn.title = 'Speak';
       setSpeakSvg(speakBtn);
 
       speakBtn.onclick = function() {
         const savedTxt = (aiMsgs[idx] && aiMsgs[idx].parts && aiMsgs[idx].parts[0]) ? aiMsgs[idx].parts[0].text : '';
-        const fallbackTxt = row.querySelector('.ai-bubble, .bubble') ? row.querySelector('.ai-bubble, .bubble').innerText : '';
+        const fallbackTxt = row.querySelector('.ai-bubble, .bubble') ? row.querySelector('.ai-bubble, .bubble').innerText : row.innerText;
         handleSpeakClick(speakBtn, savedTxt || fallbackTxt);
       };
 
@@ -2530,18 +2570,20 @@ function openFullImageViewer(src) {
   if (typeof origRender === 'function') {
     window.renderMessages = function() {
       origRender.apply(this, arguments);
-      attachSpeakButtonsToAiReplies();
+      ensureAiThreeButtons();
     };
   }
   const origSave = window.saveSessions;
   if (typeof origSave === 'function') {
     window.saveSessions = function() {
       origSave.apply(this, arguments);
-      setTimeout(attachSpeakButtonsToAiReplies, 80);
+      setTimeout(ensureAiThreeButtons, 60);
     };
   }
-  setTimeout(attachSpeakButtonsToAiReplies, 300);
+  setTimeout(ensureAiThreeButtons, 250);
+  setTimeout(ensureAiThreeButtons, 1000);
 })();
+
 
       
       
