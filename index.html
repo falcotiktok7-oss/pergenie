@@ -1326,11 +1326,12 @@
       let session = sessions.find(s => s.id === currentSessionId);
       if (!session) { createNewChat(); session = sessions.find(s => s.id === currentSessionId); }
 
-      const displayPrompt = text || ('[Attached: ' + attachedFile.name + ']');
+      const displayPrompt = text || (attachedFile && attachedFile.type.startsWith('image/') ? '' : ('[Attached: ' + attachedFile.name + ']'));
       const imgPreview = (attachedFile && attachedFile.type.startsWith('image/')) ? attachedFile.dataUrl : null;
 
-      if (session.messages.length === 0) {
-        session.title = displayPrompt.slice(0, 28) + (displayPrompt.length > 28 ? '...' : '');
+    if (session.messages.length === 0) {
+       const tTitle = displayPrompt || 'Image Analysis';
+       session.title = tTitle.slice(0, 28) + (tTitle.length > 28 ? '...' : '');
       }
 
       const userParts = [{ text: displayPrompt }];
