@@ -2119,6 +2119,92 @@ function openFullImageViewer(src) {
     if (typeof origClear === 'function') origClear.apply(this, arguments);
   };
 })();
+
+      /* === CHATGPT-STYLE SMOOTH MULTI-LINE COMPOSER UI === */
+(function() {
+  const st = document.createElement('style');
+  st.textContent = `
+    #inputPill {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      background: var(--bg-surface, #ffffff) !important;
+      border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.09)) !important;
+      border-radius: 26px !important;
+      padding: 6px 8px 6px 10px !important;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07) !important;
+      transition: border-radius 0.2s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+    }
+    #inputPill.is-multiline {
+      padding: 12px 12px 8px 14px !important;
+      border-radius: 24px !important;
+    }
+    #inputPill.is-multiline #chatInput {
+      order: -1 !important;
+      flex: 1 1 100% !important;
+      width: 100% !important;
+      margin-bottom: 8px !important;
+      padding: 2px 2px 4px 2px !important;
+      font-size: 15.5px !important;
+      line-height: 1.48 !important;
+      max-height: 165px !important;
+    }
+    #inputPill.is-multiline #pgUnifiedAttachBar {
+      order: -2 !important;
+    }
+    #inputPill.is-multiline .divider-line {
+      display: none !important;
+    }
+    #inputPill.is-multiline .plus-btn {
+      margin-right: auto !important;
+    }
+    #chatInput {
+      font-size: 15px !important;
+      line-height: 1.45 !important;
+      max-height: 165px !important;
+      overflow-y: auto !important;
+      transition: height 0.14s ease !important;
+    }
+  `;
+  document.head.appendChild(st);
+
+  const pill = document.getElementById('inputPill');
+  const box = document.getElementById('chatInput');
+
+  function syncComposerLayout() {
+    if (!pill || !box) return;
+    box.style.height = 'auto';
+    const sh = box.scrollHeight;
+    box.style.height = Math.min(sh, 165) + 'px';
+    const hasNewline = box.value.includes('\n') || sh > 42;
+    if (hasNewline) {
+      pill.classList.add('is-multiline');
+    } else {
+      pill.classList.remove('is-multiline');
+    }
+  }
+
+  if (box) {
+    box.addEventListener('input', syncComposerLayout);
+    box.addEventListener('focus', syncComposerLayout);
+  }
+
+  const origAutoGrow = window.autoGrowBox;
+  window.autoGrowBox = function(el) {
+    if (typeof origAutoGrow === 'function') origAutoGrow(el);
+    syncComposerLayout();
+  };
+
+  const origSend = window.sendMessage;
+  if (typeof origSend === 'function') {
+    window.sendMessage = async function() {
+      const res = await origSend.apply(this, arguments);
+      if (pill) pill.classList.remove('is-multiline');
+      if (box) box.style.height = 'auto';
+      return res;
+    };
+  }
+})();
       
       
   </script>
