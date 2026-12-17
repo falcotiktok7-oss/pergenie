@@ -2393,50 +2393,28 @@ function openFullImageViewer(src) {
   setTimeout(fixGreetingText, 1200);
 })();
 
-/* === ULTRA-FAST ADAM HUMAN VOICE (INSTANT FIRST-SENTENCE QUEUE) === */
+/* === INSTANT BUILT-IN VOICE REPLY === */
 (function() {
   let voiceReplyEnabled = false;
-  let playSessionToken = 0;
-  const sharedAudio = new Audio();
-  sharedAudio.preload = 'auto';
 
   if (!document.getElementById('pgVoiceToggle')) {
     const vBtn = document.createElement('button');
     vBtn.id = 'pgVoiceToggle';
     vBtn.type = 'button';
-    vBtn.title = 'Toggle Adam Human Voice';
+    vBtn.title = 'Toggle AI Voice Reply';
     vBtn.textContent = '🔇';
     vBtn.style.cssText = 'position:fixed;top:14px;right:68px;z-index:50;width:40px;height:40px;border-radius:50%;border:1px solid var(--border-subtle,rgba(0,0,0,0.08));background:var(--bg-surface,#fff);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,0.06);';
     vBtn.onclick = function() {
       voiceReplyEnabled = !voiceReplyEnabled;
       vBtn.textContent = voiceReplyEnabled ? '🔊' : '🔇';
-      playSessionToken++;
-      if (voiceReplyEnabled) {
-        sharedAudio.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-        sharedAudio.play().catch(() => {});
-      } else {
-        sharedAudio.pause();
-      }
+      if (!voiceReplyEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
     };
     document.body.appendChild(vBtn);
   }
 
-  async function fetchAudioUrl(chunkText) {
-    const res = await fetch('/api/tts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: chunkText })
-    });
-    if (!res.ok) return null;
-    const blob = await res.blob();
-    return URL.createObjectURL(blob);
-  }
-
-  async function speakAsAdamFast(rawText) {
-    if (!voiceReplyEnabled || !rawText) return;
-    const myToken = ++playSessionToken;
-    sharedAudio.pause();
-
+  function speakCleanText(rawText) {
+    if (!voiceReplyEnabled || !window.speechSynthesis || !rawText) return;
+    window.speechSynthesis.cancel();
     const clean = rawText
       .replace(/\[BUY_BTN\][\s\S]*?\[\/BUY_BTN\]/g, '')
       .replace(/\[PLACE_CARD\][\s\S]*?\[\/PLACE_CARD\]/g, '')
@@ -2447,26 +2425,20 @@ function openFullImageViewer(src) {
       .trim();
     if (!clean) return;
 
-    // Split first short sentence (~160 chars) for sub-second playback, rest in second chunk
-    const splitMatch = clean.slice(0, 220).match(/^(.{40,}?[.!?।])\s+/);
-    const chunks = splitMatch
-      ? [splitMatch[1], clean.slice(splitMatch[0].length, 820)].filter(Boolean)
-      : [clean.slice(0, 650)];
+    const utter = new SpeechSynthesisUtterance(clean.slice(0, 900));
+    const isHindi = /[\u0900-\u097F]/.test(clean);
+    utter.lang = isHindi ? 'hi-IN' : 'en-US';
+    utter.pitch = 0.88;
+    utter.rate = 1.02;
 
-    // Start fetching all chunks in parallel immediately
-    const urlPromises = chunks.map(c => fetchAudioUrl(c).catch(() => null));
+    const voices = window.speechSynthesis.getVoices() || [];
+    const maleVoice = voices.find(v =>
+      (isHindi ? v.lang.includes('hi') : v.lang.includes('en')) &&
+      /male|guy|david|mark|daniel|james|rishi|hemant|madhur/i.test(v.name)
+    );
+    if (maleVoice) utter.voice = maleVoice;
 
-    for (let i = 0; i < urlPromises.length; i++) {
-      if (!voiceReplyEnabled || myToken !== playSessionToken) break;
-      const url = await urlPromises[i];
-      if (!url || !voiceReplyEnabled || myToken !== playSessionToken) break;
-      await new Promise(resolve => {
-        sharedAudio.src = url;
-        sharedAudio.onended = () => { URL.revokeObjectURL(url); resolve(); };
-        sharedAudio.onerror = () => { URL.revokeObjectURL(url); resolve(); };
-        sharedAudio.play().catch(() => resolve());
-      });
-    }
+    window.speechSynthesis.speak(utter);
   }
 
   const origSave = window.saveSessions;
@@ -2482,7 +2454,7 @@ function openFullImageViewer(src) {
       const msgKey = chat.id + '_' + chat.messages.length;
       if (txt && msgKey !== lastSpokenId) {
         lastSpokenId = msgKey;
-        speakAsAdamFast(txt);
+        speakCleanText(txt);
       }
     }
   };
