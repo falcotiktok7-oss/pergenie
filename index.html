@@ -1996,7 +1996,21 @@ function setShareSvg(btn) {
       lb.classList.add('open');
     }
   }
-  document.addEventListener('click', function(e) { openLbFromTarget(e.target); }, true);
+  function bindDirectImgClicks() {
+    document.querySelectorAll('#chatBox img').forEach(function(imgEl) {
+      if (imgEl.dataset.lbBound) return;
+      imgEl.dataset.lbBound = '1';
+      imgEl.style.pointerEvents = 'auto';
+      imgEl.style.cursor = 'zoom-in';
+      imgEl.onclick = function(ev) {
+        ev.stopPropagation();
+        document.getElementById('pgImgFull').src = imgEl.src;
+        lb.classList.add('open');
+      };
+    });
+  }
+  bindDirectImgClicks();
+  setInterval(bindDirectImgClicks, 800);
 
   function attachMissingEditBtns() {
     const chat = (typeof sessions !== 'undefined' && sessions) ? sessions.find(s => s.id === currentSessionId) : null;
