@@ -1136,18 +1136,37 @@
         }
                           
 
-     function editUserMessage(msgIndex) {
+    function editUserMessage(msgIndex) {
       const session = sessions.find(s => s.id === currentSessionId);
       if (!session || !session.messages[msgIndex]) return;
-      const oldText = session.messages[msgIndex].parts[0].text;
-      session.messages = session.messages.slice(0, msgIndex);
-      saveSessions();
-      renderMessages();
+      const targetMsg = session.messages[msgIndex];
+      const oldText = (targetMsg.parts && targetMsg.parts[0] && targetMsg.parts[0].text) ? targetMsg.parts[0].text : '';
+
+      // Restore attached image preview if the message had an image
+      if (targetMsg.image && targetMsg.image.startsWith('data:image')) {
+        const mimeMatch = targetMsg.image.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.*)$/);
+        if (mimeMatch) {
+          attachedFile = { name: 'Edited-Image.jpg', type: mimeMatch[1], base64: mimeMatch[2], preview: targetMsg.image };
+          if (typeof renderAttachmentPreview === 'function') renderAttachmentPreview();
+        }
+      }
+
+      // Only slice when editing a follow-up message; keep chat intact if editing the first message until re-sent
+      if (msgIndex > 0) {
+        session.messages = session.messages.slice(0, msgIndex);
+        saveSessions();
+        renderMessages();
+      } else {
+        window._editingFirstMsg = true;
+      }
+
       const input = document.getElementById('chatInput');
       input.value = oldText;
       input.focus();
+      if (typeof autoGrowBox === 'function') autoGrowBox(input);
       updateActionIcon();
     }
+
 
     function appendMessageUI(text, role, imageUrl, msgIndex) {
       const hero = document.getElementById('emptyHero');
@@ -1353,7 +1372,7 @@
       });
           }
 
-       async function sendMessage() {
+    async function sendMessage() {
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
       if (!text && !attachedFile) return;
@@ -1374,9 +1393,10 @@
         const base64Data = attachedFile.dataUrl.split(',')[1];
         userParts.push({ inlineData: { mimeType: attachedFile.type, data: base64Data } });
       }
-
+      if (window._editingFirstMsg) { session.messages = []; window._editingFirstMsg = false; renderMessages(); }
       const newIdx = session.messages.length;
       appendMessageUI(text, 'user', imgPreview, newIdx);
+      if (window._editingFirstMsg) { session.messages = []; window._editingFirstMsg = false; }
       session.messages.push({ role: 'user', parts: userParts, image: imgPreview });
       saveSessions();
 
