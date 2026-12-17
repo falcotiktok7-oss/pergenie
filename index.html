@@ -402,6 +402,31 @@
   word-break: break-word !important;
   max-width: 100% !important;
 }
+
+        /* ChatGPT-Style Separate Image Card Above Text Bubble */
+    .msg-row.user .user-bubble:has(img) {
+      background: transparent !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-end !important;
+    }
+    .msg-row.user .user-bubble:has(img) img {
+      max-width: 195px !important;
+      max-height: 225px !important;
+      border-radius: 18px !important;
+      margin-bottom: 6px !important;
+      border: 1px solid var(--border-subtle, rgba(0,0,0,0.08)) !important;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.08) !important;
+    }
+    .msg-row.user .user-bubble:has(img) span,
+    .msg-row.user .user-bubble:has(img) div {
+      background: var(--bg-user-bubble, #eef4ff) !important;
+      padding: 11px 16px !important;
+      border-radius: 20px !important;
+      max-width: 100% !important;
+    }
     
     
   </style>
