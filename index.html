@@ -2205,6 +2205,21 @@ function openFullImageViewer(src) {
     };
   }
 })();
+
+/* === AUTO-HIDE OLD DUPLICATE ATTACHMENT BAR === */
+(function() {
+  function hideLegacyBar() {
+    document.querySelectorAll('.bottom-dock > div, .main > div').forEach(el => {
+      if (el.id === 'inputPill' || el.id === 'pgUnifiedAttachBar' || el.contains(document.getElementById('inputPill'))) return;
+      if (el.querySelector('img') && el.textContent.includes('✕') && el.offsetHeight < 90) {
+        el.style.display = 'none';
+      }
+    });
+  }
+  document.addEventListener('change', () => setTimeout(hideLegacyBar, 30), true);
+  setInterval(hideLegacyBar, 350);
+})();
+      
       
       
   </script>
