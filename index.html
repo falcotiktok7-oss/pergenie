@@ -1906,8 +1906,7 @@ function setShareSvg(btn) {
   btn.appendChild(s);
 }
 
-
-/* === STEP 1 FIXED: UNIVERSAL PERSISTENT IMAGE MEMORY + PERSONAL MEMORY === */
+/* === STEP 1 RELOAD-PROOF: PERSISTENT IMAGE MEMORY + PERSONAL MEMORY === */
 (function() {
   const MEM_KEY = 'pergenie_user_memory_v1';
   let lastCompressedThumb = '';
@@ -1916,20 +1915,19 @@ function setShareSvg(btn) {
     if (!dataUrl || !dataUrl.startsWith('data:image')) return callback(dataUrl);
     const img = new Image();
     img.onload = function() {
-      const maxW = 380;
+      const maxW = 360;
       const scale = Math.min(1, maxW / img.width);
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      callback(canvas.toDataURL('image/jpeg', 0.68));
+      callback(canvas.toDataURL('image/jpeg', 0.65));
     };
     img.onerror = function() { callback(dataUrl); };
     img.src = dataUrl;
   }
 
-  // Capture any image uploaded via file input and store compressed thumbnail
   document.addEventListener('change', function(e) {
     const inp = e.target;
     if (inp && inp.type === 'file' && inp.files && inp.files[0] && inp.files[0].type.startsWith('image/')) {
@@ -1943,7 +1941,29 @@ function setShareSvg(btn) {
     }
   }, true);
 
-  // Override saveSessions to attach compressed thumbnail to user messages
+  function injectSavedImagesIntoDom() {
+    const chat = (typeof sessions !== 'undefined' && sessions) ? sessions.find(s => s.id === currentSessionId) : null;
+    if (!chat || !chat.messages) return;
+    const rows = document.querySelectorAll('#chatBox .msg-row.user');
+    const userMsgs = chat.messages.filter(m => m.role === 'user');
+    rows.forEach((row, i) => {
+      const uMsg = userMsgs[i];
+      const savedImg = uMsg && (uMsg.imageUrl || uMsg.image);
+      const bubble = row.querySelector('.bubble');
+      if (savedImg && bubble) {
+        if (!bubble.querySelector('img.persisted-thumb')) {
+          const imgEl = document.createElement('img');
+          imgEl.className = 'persisted-thumb';
+          imgEl.src = savedImg;
+          imgEl.style.cssText = 'max-width:210px;border-radius:12px;margin-bottom:6px;display:block;';
+          bubble.insertBefore(imgEl, bubble.firstChild);
+        }
+        // Hide ugly raw "[Attached: Screenshot_...jpg]" text when image is shown
+        bubble.innerHTML = bubble.innerHTML.replace(/\[Attached:[^\]]+\]\s*/g, '');
+      }
+    });
+  }
+
   window.saveSessions = function() {
     const safeSessions = (sessions || []).slice(0, 30).map(s => ({
       id: s.id,
@@ -1958,7 +1978,7 @@ function setShareSvg(btn) {
         }
         return {
           role: m.role,
-          imageUrl: (imgSrc && imgSrc.length < 70000) ? imgSrc : '',
+          imageUrl: (imgSrc && imgSrc.length < 75000) ? imgSrc : '',
           parts: [{ text: (m.parts && m.parts[0] && m.parts[0].text) ? m.parts[0].text : '' }]
         };
       })
@@ -1977,30 +1997,19 @@ function setShareSvg(btn) {
       try { sessionStorage.setItem(STORAGE_KEY + '_guest', JSON.stringify(safeSessions)); } catch (e) {}
       if (typeof renderHistory === 'function') renderHistory();
     }
+    setTimeout(injectSavedImagesIntoDom, 60);
   };
 
-  // Ensure saved imageUrl always renders when reopening chat history
   const origRender = window.renderMessages;
   if (typeof origRender === 'function') {
     window.renderMessages = function() {
       origRender.apply(this, arguments);
-      const chat = (sessions || []).find(s => s.id === currentSessionId);
-      if (!chat || !chat.messages) return;
-      const rows = document.querySelectorAll('#chatBox .msg-row.user');
-      const userMsgs = chat.messages.filter(m => m.role === 'user');
-      rows.forEach((row, i) => {
-        const uMsg = userMsgs[i];
-        const savedImg = uMsg && (uMsg.imageUrl || uMsg.image);
-        if (savedImg && !row.querySelector('img')) {
-          const wrap = row.querySelector('.msg-wrap') || row;
-          const imgEl = document.createElement('img');
-          imgEl.src = savedImg;
-          imgEl.style.cssText = 'max-width:210px;border-radius:14px;margin-bottom:6px;display:block;';
-          wrap.insertBefore(imgEl, wrap.firstChild);
-        }
-      });
+      injectSavedImagesIntoDom();
     };
   }
+  // Also run immediately on initial page load & after cloud sync
+  setTimeout(injectSavedImagesIntoDom, 250);
+  setTimeout(injectSavedImagesIntoDom, 1200);
 
   // Personal Memory
   function getUserMemories() {
@@ -2032,7 +2041,7 @@ function setShareSvg(btn) {
     return origFetch.apply(this, arguments);
   };
 })();
-
+      
       
   </script>
 </body>
