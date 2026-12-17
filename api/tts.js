@@ -5,43 +5,60 @@ export default async function handler(req, res) {
     const { text } = req.body || {};
     if (!text || !text.trim()) return res.status(400).json({ error: 'Text is required' });
 
-    const cleanText = text.trim().slice(0, 750);
-    const elevenKey = (process.env.ELEVENLABS_API_KEY || '').trim();
+    const cleanText = text.trim().slice(0, 1000);
+    const elevenKey = process.env.ELEVENLABS_API_KEY;
+    const groqKey = process.env.GROQ_API_KEY;
 
-    if (!elevenKey) {
-      return res.status(500).json({ error: 'ELEVENLABS_API_KEY missing in Vercel' });
+    // 1. Primary: ElevenLabs Iconic "Adam" Human Male Voice (Hindi + English + Hinglish)
+    if (elevenKey) {
+      const adamVoiceId = 'pNInz6obpgDQGcFmaJgB';
+      const elUrl = 'https://' + 'api.elevenlabs.io/v1/text-to-speech/' + adamVoiceId;
+      const elRes = await fetch(elUrl, {
+        method: 'POST',
+        headers: {
+          'xi-api-key': elevenKey,
+          'Content-Type': 'application/json',
+          'Accept': 'audio/mpeg'
+        },
+        body: JSON.stringify({
+          text: cleanText,
+          model_id: 'eleven_multilingual_v2',
+          voice_settings: { stability: 0.48, similarity_boost: 0.78, style: 0.25 }
+        })
+      });
+
+      if (elRes.ok) {
+        const audioBuffer = Buffer.from(await elRes.arrayBuffer());
+        res.setHeader('Content-Type', 'audio/mpeg');
+        return res.status(200).send(audioBuffer);
+      }
     }
 
-    const adamId = 'pNInz6obpgDQGcFmaJgB';
-    const elUrl = new URL('/v1/text-to-speech/' + adamId, 'https://elevenlabs.io').toString();
+    // 2. Fallback: Groq Deep Male Voice ("troy")
+    if (groqKey) {
+      const groqUrl = 'https://' + 'https://groq.com';
+      const gRes = await fetch(groqUrl, {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + groqKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'canopylabs/orpheus-v1-english',
+          voice: 'troy',
+          input: cleanText.slice(0, 200),
+          response_format: 'wav'
+        })
+      });
 
-    const elRes = await fetch(elUrl, {
-      method: 'POST',
-      headers: {
-        'xi-api-key': elevenKey,
-        'Content-Type': 'application/json',
-        'Accept': 'audio/mpeg'
-      },
-      body: JSON.stringify({
-        text: cleanText,
-        model_id: 'eleven_multilingual_v2',
-        voice_settings: {
-          stability: 0.45,
-          similarity_boost: 0.80,
-          style: 0.30,
-          use_speaker_boost: true
-        }
-      })
-    });
-
-    if (!elRes.ok) {
-      const errTxt = await elRes.text();
-      return res.status(elRes.status).json({ error: 'ElevenLabs Error: ' + errTxt });
+      if (gRes.ok) {
+        const wavBuffer = Buffer.from(await gRes.arrayBuffer());
+        res.setHeader('Content-Type', 'audio/wav');
+        return res.status(200).send(wavBuffer);
+      }
     }
 
-    const audioBuffer = Buffer.from(await elRes.arrayBuffer());
-    res.setHeader('Content-Type', 'audio/mpeg');
-    return res.status(200).send(audioBuffer);
+    return res.status(500).json({ error: 'TTS failed or API key missing' });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
