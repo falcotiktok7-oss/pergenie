@@ -2393,41 +2393,58 @@ function openFullImageViewer(src) {
   setTimeout(fixGreetingText, 1200);
 })();
 
-  /* === REAL-TIME VOICE CONVERSATION (EARS & MOUTH FOR PERGENIE) === */
+/* === HUMAN MALE STUDIO VOICE ("ADAM" MULTILINGUAL TTS) === */
 (function() {
   let voiceReplyEnabled = false;
+  let currentAudio = null;
 
-    if (!document.getElementById('pgVoiceToggle')) {
+  if (!document.getElementById('pgVoiceToggle')) {
     const vBtn = document.createElement('button');
     vBtn.id = 'pgVoiceToggle';
     vBtn.type = 'button';
-    vBtn.title = 'Toggle AI Voice Reply';
+    vBtn.title = 'Toggle Adam Human Voice';
     vBtn.textContent = '🔇';
     vBtn.style.cssText = 'position:fixed;top:14px;right:68px;z-index:50;width:40px;height:40px;border-radius:50%;border:1px solid var(--border-subtle,rgba(0,0,0,0.08));background:var(--bg-surface,#fff);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,0.06);';
     vBtn.onclick = function() {
       voiceReplyEnabled = !voiceReplyEnabled;
       vBtn.textContent = voiceReplyEnabled ? '🔊' : '🔇';
-      if (!voiceReplyEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+      if (!voiceReplyEnabled && currentAudio) {
+        currentAudio.pause();
+        currentAudio = null;
+      }
     };
     document.body.appendChild(vBtn);
   }
 
-
-  function speakCleanText(rawText) {
-    if (!voiceReplyEnabled || !window.speechSynthesis || !rawText) return;
-    window.speechSynthesis.cancel();
+  async function speakAsAdam(rawText) {
+    if (!voiceReplyEnabled || !rawText) return;
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio = null;
+    }
     const clean = rawText
       .replace(/\[BUY_BTN\][\s\S]*?\[\/BUY_BTN\]/g, '')
       .replace(/\[PLACE_CARD\][\s\S]*?\[\/PLACE_CARD\]/g, '')
+      .replace(/---[\s\S]*?\*\*Sources:\*\*[\s\S]*/g, '')
       .replace(/[#*`_~>-]/g, ' ')
       .replace(/https?:\/\/\S+/g, '')
       .replace(/\s+/g, ' ')
       .trim();
     if (!clean) return;
-    const utter = new SpeechSynthesisUtterance(clean.slice(0, 900));
-    utter.lang = /[\u0900-\u097F]/.test(clean) ? 'hi-IN' : 'en-US';
-    utter.rate = 1.03;
-    window.speechSynthesis.speak(utter);
+
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: clean })
+      });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      currentAudio = new Audio(url);
+      currentAudio.onended = () => URL.revokeObjectURL(url);
+      await currentAudio.play();
+    } catch (e) {}
   }
 
   const origSave = window.saveSessions;
@@ -2443,11 +2460,12 @@ function openFullImageViewer(src) {
       const msgKey = chat.id + '_' + chat.messages.length;
       if (txt && msgKey !== lastSpokenId) {
         lastSpokenId = msgKey;
-        speakCleanText(txt);
+        speakAsAdam(txt);
       }
     }
   };
 })();
+
       
       
   </script>
