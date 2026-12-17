@@ -1907,40 +1907,63 @@ function setShareSvg(btn) {
 }
 
 
-      /* === STEP 1: PERSISTENT IMAGE MEMORY + PERGENIE PERSONAL MEMORY === */
+/* === STEP 1 FIXED: UNIVERSAL PERSISTENT IMAGE MEMORY + PERSONAL MEMORY === */
 (function() {
   const MEM_KEY = 'pergenie_user_memory_v1';
+  let lastCompressedThumb = '';
 
-  // 1. Auto-compress uploaded image to ~25KB sharp thumbnail so history never hangs
   function compressDataUrl(dataUrl, callback) {
     if (!dataUrl || !dataUrl.startsWith('data:image')) return callback(dataUrl);
     const img = new Image();
     img.onload = function() {
-      const maxW = 420;
+      const maxW = 380;
       const scale = Math.min(1, maxW / img.width);
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      callback(canvas.toDataURL('image/jpeg', 0.72));
+      callback(canvas.toDataURL('image/jpeg', 0.68));
     };
     img.onerror = function() { callback(dataUrl); };
     img.src = dataUrl;
   }
 
-  // 2. Override saveSessions to keep compressed image thumbnails safely in local & cloud history
+  // Capture any image uploaded via file input and store compressed thumbnail
+  document.addEventListener('change', function(e) {
+    const inp = e.target;
+    if (inp && inp.type === 'file' && inp.files && inp.files[0] && inp.files[0].type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        compressDataUrl(ev.target.result, function(small) {
+          lastCompressedThumb = small;
+        });
+      };
+      reader.readAsDataURL(inp.files[0]);
+    }
+  }, true);
+
+  // Override saveSessions to attach compressed thumbnail to user messages
   window.saveSessions = function() {
     const safeSessions = (sessions || []).slice(0, 30).map(s => ({
       id: s.id,
       title: s.title,
       updatedAt: s.updatedAt || Date.now(),
-      messages: (s.messages || []).map(m => ({
-        role: m.role,
-        imageUrl: (m.imageUrl && m.imageUrl.length < 65000) ? m.imageUrl : '',
-        parts: [{ text: (m.parts && m.parts[0] && m.parts[0].text) ? m.parts[0].text : '' }]
-      }))
+      messages: (s.messages || []).map((m, idx, arr) => {
+        let imgSrc = m.imageUrl || m.image || '';
+        if (!imgSrc && m.role === 'user' && idx >= arr.length - 2 && lastCompressedThumb) {
+          imgSrc = lastCompressedThumb;
+          m.imageUrl = imgSrc;
+          lastCompressedThumb = '';
+        }
+        return {
+          role: m.role,
+          imageUrl: (imgSrc && imgSrc.length < 70000) ? imgSrc : '',
+          parts: [{ text: (m.parts && m.parts[0] && m.parts[0].text) ? m.parts[0].text : '' }]
+        };
+      })
     }));
+
     if (typeof currentAuthUser !== 'undefined' && currentAuthUser) {
       try { localStorage.setItem(STORAGE_KEY + '_' + currentAuthUser.uid, JSON.stringify(safeSessions)); } catch (e) {}
       if (typeof renderHistory === 'function') renderHistory();
@@ -1956,21 +1979,30 @@ function setShareSvg(btn) {
     }
   };
 
-  // Compress current pending image before sending so it persists in history
-  const origSend = window.sendMessage;
-  if (typeof origSend === 'function') {
-    window.sendMessage = async function() {
-      if (window.selectedImageBase64 && window.selectedImageBase64.length > 65000) {
-        await new Promise(res => compressDataUrl(window.selectedImageBase64, (small) => {
-          window.selectedImageBase64 = small;
-          res();
-        }));
-      }
-      return origSend.apply(this, arguments);
+  // Ensure saved imageUrl always renders when reopening chat history
+  const origRender = window.renderMessages;
+  if (typeof origRender === 'function') {
+    window.renderMessages = function() {
+      origRender.apply(this, arguments);
+      const chat = (sessions || []).find(s => s.id === currentSessionId);
+      if (!chat || !chat.messages) return;
+      const rows = document.querySelectorAll('#chatBox .msg-row.user');
+      const userMsgs = chat.messages.filter(m => m.role === 'user');
+      rows.forEach((row, i) => {
+        const uMsg = userMsgs[i];
+        const savedImg = uMsg && (uMsg.imageUrl || uMsg.image);
+        if (savedImg && !row.querySelector('img')) {
+          const wrap = row.querySelector('.msg-wrap') || row;
+          const imgEl = document.createElement('img');
+          imgEl.src = savedImg;
+          imgEl.style.cssText = 'max-width:210px;border-radius:14px;margin-bottom:6px;display:block;';
+          wrap.insertBefore(imgEl, wrap.firstChild);
+        }
+      });
     };
   }
 
-  // 3. PerGenie Personal Memory (Auto-saves user preferences & injects into AI context)
+  // Personal Memory
   function getUserMemories() {
     try { return JSON.parse(localStorage.getItem(MEM_KEY) || '[]'); } catch (e) { return []; }
   }
@@ -1981,8 +2013,6 @@ function setShareSvg(btn) {
       localStorage.setItem(MEM_KEY, JSON.stringify(list.slice(0, 15)));
     }
   }
-
-  // Auto-detect "remember that..." or personal preferences from user text
   const origFetch = window.fetch;
   window.fetch = function(url, opts) {
     if (typeof url === 'string' && url.includes('/api/chat') && opts && opts.body) {
@@ -2002,6 +2032,7 @@ function setShareSvg(btn) {
     return origFetch.apply(this, arguments);
   };
 })();
+
       
   </script>
 </body>
