@@ -2393,10 +2393,26 @@ function openFullImageViewer(src) {
   setTimeout(fixGreetingText, 1200);
 })();
 
-/* === AI REPLY ACTION BAR: COPY + SHARE + SPEAK (LIVE + HISTORY + SPINNER) === */
+/* === AI REPLY ACTION BAR: COPY + SHARE + SPEAK (AT BOTTOM AFTER FULL REPLY) === */
 (function() {
   const st = document.createElement('style');
-  st.textContent = '@keyframes pgSpinSpeak { to { transform: rotate(360deg); } } .pg-spin-svg { animation: pgSpinSpeak 0.75s linear infinite; }';
+  st.textContent = `
+    @keyframes pgSpinSpeak { to { transform: rotate(360deg); } }
+    .pg-spin-svg { animation: pgSpinSpeak 0.75s linear infinite; }
+    #chatInner .msg-row.ai, #chatInner .msg-row.assistant {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+    }
+    #chatInner .msg-row.ai .pg-bottom-actions,
+    #chatInner .msg-row.assistant .pg-bottom-actions {
+      display: flex !important;
+      align-items: center !important;
+      gap: 10px !important;
+      margin-top: 10px !important;
+      width: 100% !important;
+    }
+  `;
   document.head.appendChild(st);
 
   function setSpeakSvg(btn) {
@@ -2424,6 +2440,7 @@ function openFullImageViewer(src) {
   let activeAudio = null;
   let activeBtn = null;
   let requestToken = 0;
+  window._pgIsStreaming = false;
 
   function stopCurrentSpeech() {
     requestToken++;
@@ -2506,21 +2523,25 @@ function openFullImageViewer(src) {
     const aiMsgs = (chat && chat.messages) ? chat.messages.filter(m => m.role === 'model') : [];
     const aiRows = document.querySelectorAll('#chatInner .msg-row.ai, #chatInner .msg-row.assistant');
 
-    // Match exact button/container classes from existing user actions
     const sampleUserActs = document.querySelector('#chatInner .msg-row.user .msg-actions, #chatInner .msg-row.user .actions');
     const actsClass = sampleUserActs ? sampleUserActs.className : 'msg-actions';
     const sampleBtn = sampleUserActs ? sampleUserActs.querySelector('button') : null;
     const btnClass = sampleBtn ? sampleBtn.className : 'action-icon-btn';
 
     aiRows.forEach((row, idx) => {
-      const wrap = row.querySelector('.msg-wrap') || row;
+      const isLastRow = (idx === aiRows.length - 1);
+      const bubble = row.querySelector('.ai-bubble, .bubble') || row.firstElementChild;
       let actions = row.querySelector('.msg-actions, .actions');
 
-      // If live streaming just finished and action bar wasn't created yet, build Copy + Share first
+      // Hide icons while AI is still typing/streaming the last message
+      if (window._pgIsStreaming && isLastRow) {
+        if (actions) actions.style.display = 'none';
+        return;
+      }
+
       if (!actions) {
         actions = document.createElement('div');
-        actions.className = actsClass;
-        actions.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:6px;';
+        actions.className = actsClass + ' pg-bottom-actions';
 
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
@@ -2528,7 +2549,7 @@ function openFullImageViewer(src) {
         copyBtn.title = 'Copy';
         if (typeof setCopySvg === 'function') setCopySvg(copyBtn);
         copyBtn.onclick = function() {
-          const t = (aiMsgs[idx] && aiMsgs[idx].parts && aiMsgs[idx].parts[0]) ? aiMsgs[idx].parts[0].text : row.innerText;
+          const t = (aiMsgs[idx] && aiMsgs[idx].parts && aiMsgs[idx].parts[0]) ? aiMsgs[idx].parts[0].text : (bubble ? bubble.innerText : row.innerText);
           navigator.clipboard.writeText(t || '');
         };
 
@@ -2538,33 +2559,78 @@ function openFullImageViewer(src) {
         shareBtn.title = 'Share';
         if (typeof setShareSvg === 'function') setShareSvg(shareBtn);
         shareBtn.onclick = function() {
-          const t = (aiMsgs[idx] && aiMsgs[idx].parts && aiMsgs[idx].parts[0]) ? aiMsgs[idx].parts[0].text : row.innerText;
+          const t = (aiMsgs[idx] && aiMsgs[idx].parts && aiMsgs[idx].parts[0]) ? aiMsgs[idx].parts[0].text : (bubble ? bubble.innerText : row.innerText);
           if (navigator.share) navigator.share({ text: t || '' }).catch(() => {});
           else navigator.clipboard.writeText(t || '');
         };
 
         actions.appendChild(copyBtn);
         actions.appendChild(shareBtn);
-        wrap.appendChild(actions);
+      } else {
+        actions.classList.add('pg-bottom-actions');
+        actions.style.display = 'flex';
       }
 
-      if (actions.querySelector('.pg-speak-btn')) return;
+      // Always place action bar strictly at the very end after the bubble
+      if (bubble && bubble.nextElementSibling !== actions) {
+        bubble.insertAdjacentElement('afterend', actions);
+      } else if (!bubble && row.lastElementChild !== actions) {
+        row.appendChild(actions);
+      }
 
-      const speakBtn = document.createElement('button');
-      speakBtn.type = 'button';
-      speakBtn.className = btnClass + ' pg-speak-btn';
-      speakBtn.title = 'Speak';
-      setSpeakSvg(speakBtn);
+      if (!actions.querySelector('.pg-speak-btn')) {
+        const speakBtn = document.createElement('button');
+        speakBtn.type = 'button';
+        speakBtn.className = btnClass + ' pg-speak-btn';
+        speakBtn.title = 'Speak';
+        setSpeakSvg(speakBtn);
 
-      speakBtn.onclick = function() {
-        const savedTxt = (aiMsgs[idx] && aiMsgs[idx].parts && aiMsgs[idx].parts[0]) ? aiMsgs[idx].parts[0].text : '';
-        const fallbackTxt = row.querySelector('.ai-bubble, .bubble') ? row.querySelector('.ai-bubble, .bubble').innerText : row.innerText;
-        handleSpeakClick(speakBtn, savedTxt || fallbackTxt);
-      };
+        speakBtn.onclick = function() {
+          const savedTxt = (aiMsgs[idx] && aiMsgs[idx].parts && aiMsgs[idx].parts[0]) ? aiMsgs[idx].parts[0].text : '';
+          const fallbackTxt = bubble ? bubble.innerText : row.innerText;
+          handleSpeakClick(speakBtn, savedTxt || fallbackTxt);
+        };
 
-      actions.appendChild(speakBtn);
+        actions.appendChild(speakBtn);
+      }
     });
   }
+
+  // Track streaming start & finish on /api/analyze so icons only appear after full reply completes
+  const origFetch = window.fetch;
+  window.fetch = async function(url, opts) {
+    const isAnalyze = (typeof url === 'string' && url.includes('/api/analyze'));
+    if (isAnalyze) {
+      window._pgIsStreaming = true;
+    }
+    try {
+      const res = await origFetch.apply(this, arguments);
+      if (isAnalyze && res && res.body && res.clone) {
+        const cloned = res.clone();
+        const reader = cloned.body.getReader();
+        (async () => {
+          try {
+            while (true) {
+              const { done } = await reader.read();
+              if (done) break;
+            }
+          } catch (e) {}
+          window._pgIsStreaming = false;
+          setTimeout(ensureAiThreeButtons, 60);
+        })();
+      } else if (isAnalyze) {
+        window._pgIsStreaming = false;
+        setTimeout(ensureAiThreeButtons, 60);
+      }
+      return res;
+    } catch (err) {
+      if (isAnalyze) {
+        window._pgIsStreaming = false;
+        setTimeout(ensureAiThreeButtons, 60);
+      }
+      throw err;
+    }
+  };
 
   const origRender = window.renderMessages;
   if (typeof origRender === 'function') {
@@ -2577,13 +2643,12 @@ function openFullImageViewer(src) {
   if (typeof origSave === 'function') {
     window.saveSessions = function() {
       origSave.apply(this, arguments);
-      setTimeout(ensureAiThreeButtons, 60);
+      if (!window._pgIsStreaming) setTimeout(ensureAiThreeButtons, 50);
     };
   }
-  setTimeout(ensureAiThreeButtons, 250);
-  setTimeout(ensureAiThreeButtons, 1000);
+  setTimeout(ensureAiThreeButtons, 300);
 })();
-
+    
 
       
       
