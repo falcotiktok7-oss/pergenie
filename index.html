@@ -2393,37 +2393,64 @@ function openFullImageViewer(src) {
   setTimeout(fixGreetingText, 1200);
 })();
 
-/* === HUMAN MALE STUDIO VOICE ("ADAM" MULTILINGUAL TTS - MOBILE UNLOCKED) === */
+/* === AI REPLY ACTION BAR: COPY + SHARE + SPEAK (ADAM TTS WITH LOADING SPINNER) === */
 (function() {
-  let voiceReplyEnabled = false;
-  const sharedAudio = new Audio();
-  sharedAudio.preload = 'auto';
+  const st = document.createElement('style');
+  st.textContent = '@keyframes pgSpinSpeak { to { transform: rotate(360deg); } } .pg-spin-svg { animation: pgSpinSpeak 0.75s linear infinite; }';
+  document.head.appendChild(st);
 
-  if (!document.getElementById('pgVoiceToggle')) {
-    const vBtn = document.createElement('button');
-    vBtn.id = 'pgVoiceToggle';
-    vBtn.type = 'button';
-    vBtn.title = 'Toggle Adam Human Voice';
-    vBtn.textContent = '🔇';
-    vBtn.style.cssText = 'position:fixed;top:14px;right:68px;z-index:50;width:40px;height:40px;border-radius:50%;border:1px solid var(--border-subtle,rgba(0,0,0,0.08));background:var(--bg-surface,#fff);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,0.06);';
-    vBtn.onclick = function() {
-      voiceReplyEnabled = !voiceReplyEnabled;
-      vBtn.textContent = voiceReplyEnabled ? '🔊' : '🔇';
-      if (voiceReplyEnabled) {
-        // Unlock mobile audio immediately on user tap
-        sharedAudio.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-        sharedAudio.play().catch(() => {});
-      } else {
-        sharedAudio.pause();
-      }
-    };
-    document.body.appendChild(vBtn);
+  function setSpeakSvg(btn) {
+    btn.innerHTML = '';
+    const s = makeSvgEl();
+    s.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
+    btn.appendChild(s);
   }
 
-  async function speakAsAdam(rawText) {
-    if (!voiceReplyEnabled || !rawText) return;
-    sharedAudio.pause();
-    const clean = rawText
+  function setSpeakLoadingSvg(btn) {
+    btn.innerHTML = '';
+    const s = makeSvgEl();
+    s.classList.add('pg-spin-svg');
+    s.innerHTML = '<circle cx="12" cy="12" r="9" stroke-opacity="0.25"/><path d="M12 3a9 9 0 0 1 9 9"/>';
+    btn.appendChild(s);
+  }
+
+  function setSpeakStopSvg(btn) {
+    btn.innerHTML = '';
+    const s = makeSvgEl();
+    s.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2.5"/>';
+    btn.appendChild(s);
+  }
+
+  let activeAudio = null;
+  let activeBtn = null;
+  let requestToken = 0;
+
+  function stopCurrentSpeech() {
+    requestToken++;
+    if (activeAudio) {
+      activeAudio.pause();
+      activeAudio = null;
+    }
+    if (activeBtn) {
+      setSpeakSvg(activeBtn);
+      activeBtn.title = 'Speak';
+      activeBtn = null;
+    }
+  }
+
+  async function handleSpeakClick(btn, rawText) {
+    if (activeBtn === btn) {
+      stopCurrentSpeech();
+      return;
+    }
+    stopCurrentSpeech();
+
+    const myToken = ++requestToken;
+    activeBtn = btn;
+    btn.title = 'Generating voice...';
+    setSpeakLoadingSvg(btn);
+
+    const clean = (rawText || '')
       .replace(/\[BUY_BTN\][\s\S]*?\[\/BUY_BTN\]/g, '')
       .replace(/\[PLACE_CARD\][\s\S]*?\[\/PLACE_CARD\]/g, '')
       .replace(/---[\s\S]*?\*\*Sources:\*\*[\s\S]*/g, '')
@@ -2431,7 +2458,11 @@ function openFullImageViewer(src) {
       .replace(/https?:\/\/\S+/g, '')
       .replace(/\s+/g, ' ')
       .trim();
-    if (!clean) return;
+
+    if (!clean) {
+      stopCurrentSpeech();
+      return;
+    }
 
     try {
       const res = await fetch('/api/tts', {
@@ -2439,32 +2470,77 @@ function openFullImageViewer(src) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: clean })
       });
-      if (!res.ok) return;
+      if (myToken !== requestToken) return;
+      if (!res.ok) throw new Error('TTS failed');
+
       const blob = await res.blob();
+      if (myToken !== requestToken) return;
+
       const url = URL.createObjectURL(blob);
-      sharedAudio.src = url;
-      sharedAudio.onended = () => URL.revokeObjectURL(url);
-      await sharedAudio.play();
-    } catch (e) {}
+      const audio = new Audio(url);
+      activeAudio = audio;
+
+      audio.onplay = function() {
+        if (myToken === requestToken) {
+          setSpeakStopSvg(btn);
+          btn.title = 'Stop';
+        }
+      };
+      audio.onended = function() {
+        URL.revokeObjectURL(url);
+        if (activeBtn === btn) stopCurrentSpeech();
+      };
+      audio.onerror = function() {
+        URL.revokeObjectURL(url);
+        if (activeBtn === btn) stopCurrentSpeech();
+      };
+
+      await audio.play();
+    } catch (e) {
+      if (activeBtn === btn) stopCurrentSpeech();
+    }
   }
 
-  const origSave = window.saveSessions;
-  let lastSpokenId = '';
-  window.saveSessions = function() {
-    if (typeof origSave === 'function') origSave.apply(this, arguments);
-    if (!voiceReplyEnabled) return;
+  function attachSpeakButtonsToAiReplies() {
     const chat = (typeof sessions !== 'undefined' && sessions) ? sessions.find(s => s.id === currentSessionId) : null;
-    if (!chat || !chat.messages || !chat.messages.length) return;
-    const lastMsg = chat.messages[chat.messages.length - 1];
-    if (lastMsg && lastMsg.role === 'model') {
-      const txt = (lastMsg.parts && lastMsg.parts[0] && lastMsg.parts[0].text) ? lastMsg.parts[0].text : '';
-      const msgKey = chat.id + '_' + chat.messages.length;
-      if (txt && msgKey !== lastSpokenId) {
-        lastSpokenId = msgKey;
-        speakAsAdam(txt);
-      }
-    }
-  };
+    const aiMsgs = (chat && chat.messages) ? chat.messages.filter(m => m.role === 'model') : [];
+    const aiRows = document.querySelectorAll('#chatInner .msg-row.ai, #chatInner .msg-row.assistant');
+
+    aiRows.forEach((row, idx) => {
+      const actions = row.querySelector('.msg-actions, .actions');
+      if (!actions || actions.querySelector('.pg-speak-btn')) return;
+
+      const speakBtn = document.createElement('button');
+      speakBtn.type = 'button';
+      speakBtn.className = (actions.querySelector('button') ? actions.querySelector('button').className + ' ' : '') + 'pg-speak-btn';
+      speakBtn.title = 'Speak';
+      setSpeakSvg(speakBtn);
+
+      speakBtn.onclick = function() {
+        const savedTxt = (aiMsgs[idx] && aiMsgs[idx].parts && aiMsgs[idx].parts[0]) ? aiMsgs[idx].parts[0].text : '';
+        const fallbackTxt = row.querySelector('.ai-bubble, .bubble') ? row.querySelector('.ai-bubble, .bubble').innerText : '';
+        handleSpeakClick(speakBtn, savedTxt || fallbackTxt);
+      };
+
+      actions.appendChild(speakBtn);
+    });
+  }
+
+  const origRender = window.renderMessages;
+  if (typeof origRender === 'function') {
+    window.renderMessages = function() {
+      origRender.apply(this, arguments);
+      attachSpeakButtonsToAiReplies();
+    };
+  }
+  const origSave = window.saveSessions;
+  if (typeof origSave === 'function') {
+    window.saveSessions = function() {
+      origSave.apply(this, arguments);
+      setTimeout(attachSpeakButtonsToAiReplies, 80);
+    };
+  }
+  setTimeout(attachSpeakButtonsToAiReplies, 300);
 })();
 
       
