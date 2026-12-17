@@ -1989,7 +1989,6 @@ function openFullImageViewer(src) {
   v.style.display = 'flex';
 }
 
-
 /* === UNIFIED CHATGPT-STYLE INPUT BOX CARD (IMAGE + FILE + AUDIO + EDIT) === */
 (function() {
   const st = document.createElement('style');
@@ -2032,6 +2031,7 @@ function openFullImageViewer(src) {
       object-fit: cover;
       border-radius: 14px;
       display: block;
+      cursor: zoom-in;
     }
     .pg-att-icon {
       width: 36px; height: 36px; border-radius: 10px;
@@ -2052,8 +2052,12 @@ function openFullImageViewer(src) {
       cursor: pointer; display: flex; align-items: center; justify-content: center;
       box-shadow: 0 2px 6px rgba(0,0,0,0.35); z-index: 5;
     }
-    /* Hide old duplicate attachment preview chip if present */
-    #attachmentPreview, .attachment-preview { display: none !important; }
+    #attachPreview, .attach-preview, #attachmentPreview, .attachment-preview, .file-preview-bar {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
   `;
   document.head.appendChild(st);
 
@@ -2072,6 +2076,12 @@ function openFullImageViewer(src) {
     }
     if (info.type === 'image' && info.preview) {
       bar.innerHTML = '<div class="pg-att-card is-img"><img src="' + info.preview + '" alt="Image" /><button type="button" id="pgUnifiedClose">✕</button></div>';
+      const thumbImg = bar.querySelector('img');
+      if (thumbImg) {
+        thumbImg.onclick = function() {
+          if (typeof openFullImageViewer === 'function') openFullImageViewer(info.preview);
+        };
+      }
     } else {
       const icon = info.type === 'audio' ? '🎵' : '📄';
       const safeName = (info.name || 'Attachment').replace(/[<>&"]/g, '');
@@ -2087,7 +2097,6 @@ function openFullImageViewer(src) {
     };
   };
 
-  // Trigger unified ChatGPT card whenever user selects Image, Audio, or Document
   document.addEventListener('change', function(e) {
     const inp = e.target;
     if (inp && inp.type === 'file' && inp.files && inp.files[0]) {
@@ -2104,13 +2113,20 @@ function openFullImageViewer(src) {
     }
   }, true);
 
-  // Auto-hide card after sending or clearing attachment
   const origClear = window.clearAttachment;
   window.clearAttachment = function() {
     window.showPgUnifiedCard(null);
     if (typeof origClear === 'function') origClear.apply(this, arguments);
   };
 })();
+
+      
+    #attachPreview, .attach-preview, #attachmentPreview, .attachment-preview, .file-preview-bar {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
       
       
   </script>
