@@ -386,7 +386,12 @@
       box-shadow: none !important;
     }
 
-
+.bubble {
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  max-width: 100% !important;
+}
+    
     
   </style>
 
@@ -1906,145 +1911,6 @@ function setShareSvg(btn) {
   btn.appendChild(s);
 }
 
-
-/* === STEP 1 FINAL: 100% RELOAD-PROOF IMAGE MEMORY + WORD-WRAP FIX === */
-(function() {
-  const MEM_KEY = 'pergenie_user_memory_v1';
-  let latestSentThumb = '';
-
-  // Fix long filename text overflowing outside chat screen
-  const st = document.createElement('style');
-  st.textContent = '.bubble { overflow-wrap: anywhere !important; word-break: break-word !important; max-width: 100% !important; }';
-  document.head.appendChild(st);
-
-  function compressDataUrl(dataUrl, callback) {
-    if (!dataUrl || !dataUrl.startsWith('data:image')) return callback(dataUrl);
-    const img = new Image();
-    img.onload = function() {
-      const maxW = 360;
-      const scale = Math.min(1, maxW / img.width);
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      callback(canvas.toDataURL('image/jpeg', 0.65));
-    };
-    img.onerror = function() { callback(dataUrl); };
-    img.src = dataUrl;
-  }
-
-  function injectSavedImagesIntoDom() {
-    const chat = (typeof sessions !== 'undefined' && sessions) ? sessions.find(s => s.id === currentSessionId) : null;
-    if (!chat || !chat.messages) return;
-    const rows = document.querySelectorAll('#chatBox .msg-row.user');
-    const userMsgs = chat.messages.filter(m => m.role === 'user');
-    rows.forEach((row, i) => {
-      const uMsg = userMsgs[i];
-      const savedImg = uMsg && (uMsg.imageUrl || uMsg.image);
-      const bubble = row.querySelector('.bubble');
-      if (savedImg && bubble) {
-        if (!bubble.querySelector('img.persisted-thumb')) {
-          const imgEl = document.createElement('img');
-          imgEl.className = 'persisted-thumb';
-          imgEl.src = savedImg;
-          imgEl.style.cssText = 'max-width:210px;border-radius:12px;margin-bottom:6px;display:block;';
-          bubble.insertBefore(imgEl, bubble.firstChild);
-        }
-        bubble.innerHTML = bubble.innerHTML.replace(/\[Attached:[^\]]+\]\s*/g, '');
-      }
-    });
-  }
-
-  window.saveSessions = function() {
-    const safeSessions = (sessions || []).slice(0, 30).map(s => ({
-      id: s.id,
-      title: s.title,
-      updatedAt: s.updatedAt || Date.now(),
-      messages: (s.messages || []).map((m, idx, arr) => {
-        let imgSrc = m.imageUrl || m.image || '';
-        if (!imgSrc && m.role === 'user' && idx >= arr.length - 2 && latestSentThumb) {
-          imgSrc = latestSentThumb;
-          m.imageUrl = imgSrc;
-          latestSentThumb = '';
-        }
-        return {
-          role: m.role,
-          imageUrl: (imgSrc && imgSrc.length < 75000) ? imgSrc : '',
-          parts: [{ text: (m.parts && m.parts[0] && m.parts[0].text) ? m.parts[0].text : '' }]
-        };
-      })
-    }));
-
-    if (typeof currentAuthUser !== 'undefined' && currentAuthUser) {
-      try { localStorage.setItem(STORAGE_KEY + '_' + currentAuthUser.uid, JSON.stringify(safeSessions)); } catch (e) {}
-      if (typeof renderHistory === 'function') renderHistory();
-      if (currentSessionId) {
-        const activeChat = safeSessions.find(s => s.id === currentSessionId);
-        if (activeChat && activeChat.messages.length > 0 && typeof db !== 'undefined') {
-          db.collection('users').doc(currentAuthUser.uid).collection('chats').doc(activeChat.id).set(activeChat, { merge: true }).catch(() => {});
-        }
-      }
-    } else {
-      try { sessionStorage.setItem(STORAGE_KEY + '_guest', JSON.stringify(safeSessions)); } catch (e) {}
-      if (typeof renderHistory === 'function') renderHistory();
-    }
-    setTimeout(injectSavedImagesIntoDom, 60);
-  };
-
-  // Capture image directly from /api/chat payload when user sends it
-  const origFetch = window.fetch;
-  window.fetch = function(url, opts) {
-    if (typeof url === 'string' && url.includes('/api/chat') && opts && opts.body) {
-      try {
-        const bodyObj = JSON.parse(opts.body);
-        // Save compressed thumbnail of the sent image immediately
-        if (bodyObj.image && bodyObj.image.data) {
-          const fullDataUrl = 'data:' + (bodyObj.image.mimeType || 'image/jpeg') + ';base64,' + bodyObj.image.data;
-          compressDataUrl(fullDataUrl, function(small) {
-            latestSentThumb = small;
-            const chat = (sessions || []).find(s => s.id === currentSessionId);
-            if (chat && chat.messages && chat.messages.length > 0) {
-              for (let j = chat.messages.length - 1; j >= 0; j--) {
-                if (chat.messages[j].role === 'user') {
-                  chat.messages[j].imageUrl = small;
-                  break;
-                }
-              }
-              saveSessions();
-            }
-          });
-        }
-        // Personal Memory
-        const userText = (bodyObj.message || '').trim();
-        if (/^(remember|yaad rakhna|note that|my name is|mera naam|i am from|main .* se hoon)/i.test(userText) && userText.length < 180) {
-          const list = JSON.parse(localStorage.getItem(MEM_KEY) || '[]');
-          if (!list.includes(userText)) {
-            list.unshift(userText);
-            localStorage.setItem(MEM_KEY, JSON.stringify(list.slice(0, 15)));
-          }
-        }
-        const mems = JSON.parse(localStorage.getItem(MEM_KEY) || '[]');
-        if (mems.length > 0 && bodyObj.message) {
-          bodyObj.message = '[User Personal Memory: ' + mems.join(' | ') + ']\n\n' + bodyObj.message;
-          opts.body = JSON.stringify(bodyObj);
-        }
-      } catch (e) {}
-    }
-    return origFetch.apply(this, arguments);
-  };
-
-  const origRender = window.renderMessages;
-  if (typeof origRender === 'function') {
-    window.renderMessages = function() {
-      origRender.apply(this, arguments);
-      injectSavedImagesIntoDom();
-    };
-  }
-  setTimeout(injectSavedImagesIntoDom, 300);
-  setTimeout(injectSavedImagesIntoDom, 1500);
-})();
-            
       
   </script>
 </body>
