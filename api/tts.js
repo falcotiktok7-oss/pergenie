@@ -5,15 +5,15 @@ export default async function handler(req, res) {
     const { text } = req.body || {};
     if (!text || !text.trim()) return res.status(400).json({ error: 'Text is required' });
 
-    const cleanText = text.trim().slice(0, 1000);
+    const cleanText = text.trim().slice(0, 650);
     const elevenKey = process.env.ELEVENLABS_API_KEY;
     const groqKey = process.env.GROQ_API_KEY;
 
-    // 1. Primary: ElevenLabs Iconic "Adam" Human Male Voice (Hindi + English + Hinglish)
+    // 1. Primary: ElevenLabs "Adam" on Ultra-Fast Flash v2.5 (~75ms latency, Hindi + English)
     if (elevenKey) {
       const adamVoiceId = 'pNInz6obpgDQGcFmaJgB';
-      const elUrl = 'https://' + 'api.elevenlabs.io/v1/text-to-speech/' + adamVoiceId;
-      const elRes = await fetch(elUrl, {
+      const elUrl = ['https:/', 'api.elevenlabs.io/v1/text-to-speech', adamVoiceId].join('/');
+      const elRes = await fetch(elUrl + '?optimize_streaming_latency=4', {
         method: 'POST',
         headers: {
           'xi-api-key': elevenKey,
@@ -22,8 +22,8 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           text: cleanText,
-          model_id: 'eleven_multilingual_v2',
-          voice_settings: { stability: 0.48, similarity_boost: 0.78, style: 0.25 }
+          model_id: 'eleven_flash_v2_5',
+          voice_settings: { stability: 0.5, similarity_boost: 0.78 }
         })
       });
 
@@ -34,9 +34,9 @@ export default async function handler(req, res) {
       }
     }
 
-    // 2. Fallback: Groq Deep Male Voice ("troy")
+    // 2. Fallback: Groq Orpheus Deep Male Voice ("troy")
     if (groqKey) {
-      const groqUrl = 'https://' + 'https://groq.com';
+      const groqUrl = ['https:/', 'https://groq.com'].join('/');
       const gRes = await fetch(groqUrl, {
         method: 'POST',
         headers: {
