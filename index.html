@@ -318,34 +318,33 @@
       overflow: hidden;
     }
 
-    /* ChatGPT-Style Progressive Edge Blur & Smooth Fade */
+    /* ChatGPT-Style Tight Edge Blur (Text Visible Till Screen Edge) */
     .fade-top {
-      height: 88px !important;
+      height: 44px !important;
       background: linear-gradient(
         to bottom,
-        rgba(var(--fade-rgb), 0.9) 0%,
-        rgba(var(--fade-rgb), 0.42) 55%,
+        rgba(var(--fade-rgb), 0.72) 0%,
+        rgba(var(--fade-rgb), 0.16) 65%,
         rgba(var(--fade-rgb), 0) 100%
       ) !important;
-      backdrop-filter: blur(10px) saturate(140%) !important;
-      -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
-      -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%) !important;
-      mask-image: linear-gradient(to bottom, #000 35%, transparent 100%) !important;
+      backdrop-filter: blur(6px) saturate(130%) !important;
+      -webkit-backdrop-filter: blur(6px) saturate(130%) !important;
+      -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%) !important;
+      mask-image: linear-gradient(to bottom, #000 45%, transparent 100%) !important;
     }
     .fade-bottom {
-      height: 115px !important;
+      height: 68px !important;
       background: linear-gradient(
         to top,
-        rgba(var(--fade-rgb), 0.94) 0%,
-        rgba(var(--fade-rgb), 0.48) 55%,
+        rgba(var(--fade-rgb), 0.78) 0%,
+        rgba(var(--fade-rgb), 0.2) 60%,
         rgba(var(--fade-rgb), 0) 100%
       ) !important;
-      backdrop-filter: blur(10px) saturate(140%) !important;
-      -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
-      -webkit-mask-image: linear-gradient(to top, #000 40%, transparent 100%) !important;
-      mask-image: linear-gradient(to top, #000 40%, transparent 100%) !important;
+      backdrop-filter: blur(6px) saturate(130%) !important;
+      -webkit-backdrop-filter: blur(6px) saturate(130%) !important;
+      -webkit-mask-image: linear-gradient(to top, #000 45%, transparent 100%) !important;
+      mask-image: linear-gradient(to top, #000 45%, transparent 100%) !important;
     }
-
 
 
  .input-pill {
