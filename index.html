@@ -1142,16 +1142,22 @@
       const targetMsg = session.messages[msgIndex];
       const oldText = (targetMsg.parts && targetMsg.parts[0] && targetMsg.parts[0].text) ? targetMsg.parts[0].text : '';
 
-      // Restore attached image preview if the message had an image
+      // Restore image into attachedFile & show inside ChatGPT-style input card
       if (targetMsg.image && targetMsg.image.startsWith('data:image')) {
-        const mimeMatch = targetMsg.image.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.*)$/);
-        if (mimeMatch) {
-          attachedFile = { name: 'Edited-Image.jpg', type: mimeMatch[1], base64: mimeMatch[2], preview: targetMsg.image };
-          if (typeof renderAttachmentPreview === 'function') renderAttachmentPreview();
+        const mimeMatch = targetMsg.image.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,/);
+        attachedFile = {
+          name: 'Edited-Image.jpg',
+          type: mimeMatch ? mimeMatch[1] : 'image/jpeg',
+          dataUrl: targetMsg.image
+        };
+        if (typeof showPgUnifiedCard === 'function') {
+          showPgUnifiedCard({ type: 'image', preview: targetMsg.image, name: 'Edited-Image.jpg' });
         }
+      } else {
+        if (typeof clearAttachment === 'function') clearAttachment();
       }
 
-      // Only slice when editing a follow-up message; keep chat intact if editing the first message until re-sent
+      // Branch from this exact message index: keep messages BEFORE msgIndex, remove msgIndex & after
       if (msgIndex > 0) {
         session.messages = session.messages.slice(0, msgIndex);
         saveSessions();
@@ -1166,6 +1172,7 @@
       if (typeof autoGrowBox === 'function') autoGrowBox(input);
       updateActionIcon();
     }
+
 
 
     function appendMessageUI(text, role, imageUrl, msgIndex) {
@@ -1981,6 +1988,130 @@ function openFullImageViewer(src) {
   v.querySelector('img').src = src;
   v.style.display = 'flex';
 }
+
+
+/* === UNIFIED CHATGPT-STYLE INPUT BOX CARD (IMAGE + FILE + AUDIO + EDIT) === */
+(function() {
+  const st = document.createElement('style');
+  st.textContent = `
+    #inputPill {
+      flex-wrap: wrap !important;
+      align-items: center !important;
+    }
+    #pgUnifiedAttachBar {
+      display: none;
+      width: 100%;
+      padding: 6px 4px 8px 4px;
+      box-sizing: border-box;
+    }
+    #pgUnifiedAttachBar.open {
+      display: flex !important;
+      align-items: center;
+    }
+    .pg-att-card {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      border-radius: 14px;
+      background: var(--bg-user-bubble, rgba(128,128,128,0.14));
+      border: 1px solid var(--border-subtle, rgba(128,128,128,0.22));
+      padding: 6px 12px 6px 6px;
+      max-width: 230px;
+    }
+    .pg-att-card.is-img {
+      padding: 0;
+      width: 72px;
+      height: 72px;
+      border-radius: 14px;
+      overflow: visible;
+    }
+    .pg-att-card.is-img img {
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 14px;
+      display: block;
+    }
+    .pg-att-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--accent-blue, #2563eb); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .pg-att-name {
+      font-size: 12.5px; font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      max-width: 150px;
+    }
+    #pgUnifiedClose {
+      position: absolute; top: -6px; right: -6px;
+      width: 21px; height: 21px; border-radius: 50%; border: none;
+      background: #1f1f23; color: #fff; font-size: 11px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35); z-index: 5;
+    }
+    /* Hide old duplicate attachment preview chip if present */
+    #attachmentPreview, .attachment-preview { display: none !important; }
+  `;
+  document.head.appendChild(st);
+
+  const pill = document.getElementById('inputPill');
+  const bar = document.createElement('div');
+  bar.id = 'pgUnifiedAttachBar';
+  if (pill) {
+    pill.insertBefore(bar, pill.firstChild);
+  }
+
+  window.showPgUnifiedCard = function(info) {
+    if (!info) {
+      bar.classList.remove('open');
+      bar.innerHTML = '';
+      return;
+    }
+    if (info.type === 'image' && info.preview) {
+      bar.innerHTML = '<div class="pg-att-card is-img"><img src="' + info.preview + '" alt="Image" /><button type="button" id="pgUnifiedClose">✕</button></div>';
+    } else {
+      const icon = info.type === 'audio' ? '🎵' : '📄';
+      const safeName = (info.name || 'Attachment').replace(/[<>&"]/g, '');
+      bar.innerHTML = '<div class="pg-att-card"><div class="pg-att-icon">' + icon + '</div><div class="pg-att-name">' + safeName + '</div><button type="button" id="pgUnifiedClose">✕</button></div>';
+    }
+    bar.classList.add('open');
+    document.getElementById('pgUnifiedClose').onclick = function(ev) {
+      ev.stopPropagation();
+      window.showPgUnifiedCard(null);
+      if (typeof clearAttachment === 'function') clearAttachment();
+      else attachedFile = null;
+      if (typeof updateActionIcon === 'function') updateActionIcon();
+    };
+  };
+
+  // Trigger unified ChatGPT card whenever user selects Image, Audio, or Document
+  document.addEventListener('change', function(e) {
+    const inp = e.target;
+    if (inp && inp.type === 'file' && inp.files && inp.files[0]) {
+      const f = inp.files[0];
+      if (f.type.startsWith('image/')) {
+        const r = new FileReader();
+        r.onload = ev => window.showPgUnifiedCard({ type: 'image', preview: ev.target.result, name: f.name });
+        r.readAsDataURL(f);
+      } else if (f.type.startsWith('audio/')) {
+        window.showPgUnifiedCard({ type: 'audio', name: f.name });
+      } else {
+        window.showPgUnifiedCard({ type: 'file', name: f.name });
+      }
+    }
+  }, true);
+
+  // Auto-hide card after sending or clearing attachment
+  const origClear = window.clearAttachment;
+  window.clearAttachment = function() {
+    window.showPgUnifiedCard(null);
+    if (typeof origClear === 'function') origClear.apply(this, arguments);
+  };
+})();
+      
       
   </script>
 </body>
