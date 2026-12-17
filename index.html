@@ -2220,6 +2220,47 @@ function openFullImageViewer(src) {
   setInterval(hideLegacyBar, 350);
 })();
       
+      /* === RESET CHATBOX ON NEW CHAT + HIDE DUPLICATE ATTACHMENT BAR === */
+(function() {
+  function hideOldAttachPill() {
+    document.querySelectorAll('.bottom-dock > div, .main > div').forEach(el => {
+      if (!el || el.id === 'inputPill' || el.id === 'pgUnifiedAttachBar' || el.contains(document.getElementById('inputPill'))) return;
+      if (el.querySelector('img') && (el.textContent.includes('✕') || el.textContent.includes('×')) && el.offsetHeight < 95) {
+        el.style.display = 'none';
+      }
+    });
+  }
+  document.addEventListener('change', () => setTimeout(hideOldAttachPill, 20), true);
+
+  function resetComposerCompletely() {
+    const box = document.getElementById('chatInput');
+    const pill = document.getElementById('inputPill');
+    if (box) {
+      box.value = '';
+      box.style.height = 'auto';
+    }
+    if (pill) {
+      pill.classList.remove('is-multiline');
+    }
+    window._editingFirstMsg = false;
+    if (typeof window.showPgUnifiedCard === 'function') window.showPgUnifiedCard(null);
+    if (typeof clearAttachment === 'function') {
+      try { clearAttachment(); } catch (e) {}
+    }
+    if (typeof attachedFile !== 'undefined') attachedFile = null;
+    hideOldAttachPill();
+    if (typeof updateActionIcon === 'function') updateActionIcon();
+  }
+
+  const origNewChat = window.createNewChat;
+  if (typeof origNewChat === 'function') {
+    window.createNewChat = function() {
+      const res = origNewChat.apply(this, arguments);
+      resetComposerCompletely();
+      return res;
+    };
+  }
+})();
       
       
   </script>
