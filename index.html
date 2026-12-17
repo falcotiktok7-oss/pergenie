@@ -403,7 +403,15 @@
   max-width: 100% !important;
 }
 
-        /* ChatGPT-Style Separate Image Card Above Text Bubble */
+    /* ChatGPT-Style Soft Blue Bubble & Separate Image Card */
+    .msg-row.user .user-bubble:not(:has(img)) {
+      background: #e8f1ff !important;
+      color: #111827 !important;
+    }
+    [data-theme="dark"] .msg-row.user .user-bubble:not(:has(img)) {
+      background: #1e334d !important;
+      color: #f3f4f6 !important;
+    }
     .msg-row.user .user-bubble:has(img) {
       background: transparent !important;
       padding: 0 !important;
@@ -422,11 +430,18 @@
     }
     .msg-row.user .user-bubble:has(img) span,
     .msg-row.user .user-bubble:has(img) div {
-      background: var(--bg-user-bubble, #eef4ff) !important;
+      background: #e8f1ff !important;
+      color: #111827 !important;
       padding: 11px 16px !important;
       border-radius: 20px !important;
       max-width: 100% !important;
     }
+    [data-theme="dark"] .msg-row.user .user-bubble:has(img) span,
+    [data-theme="dark"] .msg-row.user .user-bubble:has(img) div {
+      background: #1e334d !important;
+      color: #f3f4f6 !important;
+    }
+
     
     
   </style>
