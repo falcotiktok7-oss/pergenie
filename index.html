@@ -2311,6 +2311,69 @@ function openFullImageViewer(src) {
     };
   }
 })();
+
+
+      /* === PROFESSIONAL AI WRITING STYLE & TYPOGRAPHY === */
+(function() {
+  const st = document.createElement('style');
+  st.textContent = `
+    .msg-row.ai, .msg-row.assistant {
+      font-size: 15.5px !important;
+      line-height: 1.68 !important;
+      letter-spacing: -0.01em !important;
+    }
+    .msg-row.ai p, .msg-row.assistant p {
+      margin: 0 0 12px 0 !important;
+    }
+    .msg-row.ai p:last-child, .msg-row.assistant p:last-child {
+      margin-bottom: 0 !important;
+    }
+    .msg-row.ai h1, .msg-row.ai h2, .msg-row.ai h3,
+    .msg-row.assistant h1, .msg-row.assistant h2, .msg-row.assistant h3 {
+      font-weight: 600 !important;
+      line-height: 1.35 !important;
+      margin: 16px 0 8px 0 !important;
+      color: var(--text-primary) !important;
+    }
+    .msg-row.ai h2, .msg-row.assistant h2 { font-size: 17px !important; }
+    .msg-row.ai h3, .msg-row.assistant h3 { font-size: 15.5px !important; }
+    .msg-row.ai ul, .msg-row.ai ol,
+    .msg-row.assistant ul, .msg-row.assistant ol {
+      margin: 6px 0 14px 0 !important;
+      padding-left: 20px !important;
+    }
+    .msg-row.ai li, .msg-row.assistant li {
+      margin-bottom: 6px !important;
+    }
+    .msg-row.ai strong, .msg-row.assistant strong {
+      font-weight: 600 !important;
+    }
+    .msg-row.ai blockquote, .msg-row.assistant blockquote {
+      border-left: 3px solid var(--accent-blue, #2563eb) !important;
+      margin: 10px 0 !important;
+      padding: 6px 12px !important;
+      opacity: 0.9;
+    }
+  `;
+  document.head.appendChild(st);
+
+  // Guide AI to always write in a crisp, well-structured, professional style
+  const PRO_STYLE_GUIDE = '[Response Style: Write clearly, professionally, and concisely. Lead with the direct answer, use clean headings, bold key terms, and short bullet points for readability. Avoid filler or repetitive fluff.]\n\n';
+  const origFetch = window.fetch;
+  window.fetch = function(url, opts) {
+    if (typeof url === 'string' && url.includes('/api/chat') && opts && opts.body) {
+      try {
+        const bodyObj = JSON.parse(opts.body);
+        if (bodyObj.message && !bodyObj.message.includes('[Response Style:')) {
+          bodyObj.message = PRO_STYLE_GUIDE + bodyObj.message;
+          opts.body = JSON.stringify(bodyObj);
+        }
+      } catch (e) {}
+    }
+    return origFetch.apply(this, arguments);
+  };
+})();
+      
       
       
   </script>
