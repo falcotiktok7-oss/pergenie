@@ -2588,8 +2588,17 @@ function openFullImageViewer(src) {
       if (!window._pgIsStreaming) setTimeout(attachSpeakToOriginalBar, 60);
     };
   }
-  setTimeout(attachSpeakToOriginalBar, 250);
-  setTimeout(attachSpeakToOriginalBar, 900);
+    const origSendMsg = window.sendMessage;
+  if (typeof origSendMsg === 'function') {
+    window.sendMessage = async function() {
+      const res = await origSendMsg.apply(this, arguments);
+      window._pgIsStreaming = false;
+      attachSpeakToOriginalBar();
+      setTimeout(attachSpeakToOriginalBar, 150);
+      setTimeout(attachSpeakToOriginalBar, 500);
+      return res;
+    };
+  }
 })();
       
       
