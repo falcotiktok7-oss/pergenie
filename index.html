@@ -1906,10 +1906,16 @@ function setShareSvg(btn) {
   btn.appendChild(s);
 }
 
-/* === STEP 1 RELOAD-PROOF: PERSISTENT IMAGE MEMORY + PERSONAL MEMORY === */
+
+/* === STEP 1 FINAL: 100% RELOAD-PROOF IMAGE MEMORY + WORD-WRAP FIX === */
 (function() {
   const MEM_KEY = 'pergenie_user_memory_v1';
-  let lastCompressedThumb = '';
+  let latestSentThumb = '';
+
+  // Fix long filename text overflowing outside chat screen
+  const st = document.createElement('style');
+  st.textContent = '.bubble { overflow-wrap: anywhere !important; word-break: break-word !important; max-width: 100% !important; }';
+  document.head.appendChild(st);
 
   function compressDataUrl(dataUrl, callback) {
     if (!dataUrl || !dataUrl.startsWith('data:image')) return callback(dataUrl);
@@ -1928,19 +1934,6 @@ function setShareSvg(btn) {
     img.src = dataUrl;
   }
 
-  document.addEventListener('change', function(e) {
-    const inp = e.target;
-    if (inp && inp.type === 'file' && inp.files && inp.files[0] && inp.files[0].type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = function(ev) {
-        compressDataUrl(ev.target.result, function(small) {
-          lastCompressedThumb = small;
-        });
-      };
-      reader.readAsDataURL(inp.files[0]);
-    }
-  }, true);
-
   function injectSavedImagesIntoDom() {
     const chat = (typeof sessions !== 'undefined' && sessions) ? sessions.find(s => s.id === currentSessionId) : null;
     if (!chat || !chat.messages) return;
@@ -1958,7 +1951,6 @@ function setShareSvg(btn) {
           imgEl.style.cssText = 'max-width:210px;border-radius:12px;margin-bottom:6px;display:block;';
           bubble.insertBefore(imgEl, bubble.firstChild);
         }
-        // Hide ugly raw "[Attached: Screenshot_...jpg]" text when image is shown
         bubble.innerHTML = bubble.innerHTML.replace(/\[Attached:[^\]]+\]\s*/g, '');
       }
     });
@@ -1971,10 +1963,10 @@ function setShareSvg(btn) {
       updatedAt: s.updatedAt || Date.now(),
       messages: (s.messages || []).map((m, idx, arr) => {
         let imgSrc = m.imageUrl || m.image || '';
-        if (!imgSrc && m.role === 'user' && idx >= arr.length - 2 && lastCompressedThumb) {
-          imgSrc = lastCompressedThumb;
+        if (!imgSrc && m.role === 'user' && idx >= arr.length - 2 && latestSentThumb) {
+          imgSrc = latestSentThumb;
           m.imageUrl = imgSrc;
-          lastCompressedThumb = '';
+          latestSentThumb = '';
         }
         return {
           role: m.role,
@@ -2000,38 +1992,39 @@ function setShareSvg(btn) {
     setTimeout(injectSavedImagesIntoDom, 60);
   };
 
-  const origRender = window.renderMessages;
-  if (typeof origRender === 'function') {
-    window.renderMessages = function() {
-      origRender.apply(this, arguments);
-      injectSavedImagesIntoDom();
-    };
-  }
-  // Also run immediately on initial page load & after cloud sync
-  setTimeout(injectSavedImagesIntoDom, 250);
-  setTimeout(injectSavedImagesIntoDom, 1200);
-
-  // Personal Memory
-  function getUserMemories() {
-    try { return JSON.parse(localStorage.getItem(MEM_KEY) || '[]'); } catch (e) { return []; }
-  }
-  function saveUserMemory(fact) {
-    const list = getUserMemories();
-    if (!list.includes(fact)) {
-      list.unshift(fact);
-      localStorage.setItem(MEM_KEY, JSON.stringify(list.slice(0, 15)));
-    }
-  }
+  // Capture image directly from /api/chat payload when user sends it
   const origFetch = window.fetch;
   window.fetch = function(url, opts) {
     if (typeof url === 'string' && url.includes('/api/chat') && opts && opts.body) {
       try {
         const bodyObj = JSON.parse(opts.body);
+        // Save compressed thumbnail of the sent image immediately
+        if (bodyObj.image && bodyObj.image.data) {
+          const fullDataUrl = 'data:' + (bodyObj.image.mimeType || 'image/jpeg') + ';base64,' + bodyObj.image.data;
+          compressDataUrl(fullDataUrl, function(small) {
+            latestSentThumb = small;
+            const chat = (sessions || []).find(s => s.id === currentSessionId);
+            if (chat && chat.messages && chat.messages.length > 0) {
+              for (let j = chat.messages.length - 1; j >= 0; j--) {
+                if (chat.messages[j].role === 'user') {
+                  chat.messages[j].imageUrl = small;
+                  break;
+                }
+              }
+              saveSessions();
+            }
+          });
+        }
+        // Personal Memory
         const userText = (bodyObj.message || '').trim();
         if (/^(remember|yaad rakhna|note that|my name is|mera naam|i am from|main .* se hoon)/i.test(userText) && userText.length < 180) {
-          saveUserMemory(userText);
+          const list = JSON.parse(localStorage.getItem(MEM_KEY) || '[]');
+          if (!list.includes(userText)) {
+            list.unshift(userText);
+            localStorage.setItem(MEM_KEY, JSON.stringify(list.slice(0, 15)));
+          }
         }
-        const mems = getUserMemories();
+        const mems = JSON.parse(localStorage.getItem(MEM_KEY) || '[]');
         if (mems.length > 0 && bodyObj.message) {
           bodyObj.message = '[User Personal Memory: ' + mems.join(' | ') + ']\n\n' + bodyObj.message;
           opts.body = JSON.stringify(bodyObj);
@@ -2040,8 +2033,18 @@ function setShareSvg(btn) {
     }
     return origFetch.apply(this, arguments);
   };
+
+  const origRender = window.renderMessages;
+  if (typeof origRender === 'function') {
+    window.renderMessages = function() {
+      origRender.apply(this, arguments);
+      injectSavedImagesIntoDom();
+    };
+  }
+  setTimeout(injectSavedImagesIntoDom, 300);
+  setTimeout(injectSavedImagesIntoDom, 1500);
 })();
-      
+            
       
   </script>
 </body>
