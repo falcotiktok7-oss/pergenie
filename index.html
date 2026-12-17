@@ -2393,10 +2393,11 @@ function openFullImageViewer(src) {
   setTimeout(fixGreetingText, 1200);
 })();
 
-/* === HUMAN MALE STUDIO VOICE ("ADAM" MULTILINGUAL TTS) === */
+/* === HUMAN MALE STUDIO VOICE ("ADAM" MULTILINGUAL TTS - MOBILE UNLOCKED) === */
 (function() {
   let voiceReplyEnabled = false;
-  let currentAudio = null;
+  const sharedAudio = new Audio();
+  sharedAudio.preload = 'auto';
 
   if (!document.getElementById('pgVoiceToggle')) {
     const vBtn = document.createElement('button');
@@ -2408,9 +2409,12 @@ function openFullImageViewer(src) {
     vBtn.onclick = function() {
       voiceReplyEnabled = !voiceReplyEnabled;
       vBtn.textContent = voiceReplyEnabled ? '🔊' : '🔇';
-      if (!voiceReplyEnabled && currentAudio) {
-        currentAudio.pause();
-        currentAudio = null;
+      if (voiceReplyEnabled) {
+        // Unlock mobile audio immediately on user tap
+        sharedAudio.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+        sharedAudio.play().catch(() => {});
+      } else {
+        sharedAudio.pause();
       }
     };
     document.body.appendChild(vBtn);
@@ -2418,10 +2422,7 @@ function openFullImageViewer(src) {
 
   async function speakAsAdam(rawText) {
     if (!voiceReplyEnabled || !rawText) return;
-    if (currentAudio) {
-      currentAudio.pause();
-      currentAudio = null;
-    }
+    sharedAudio.pause();
     const clean = rawText
       .replace(/\[BUY_BTN\][\s\S]*?\[\/BUY_BTN\]/g, '')
       .replace(/\[PLACE_CARD\][\s\S]*?\[\/PLACE_CARD\]/g, '')
@@ -2441,9 +2442,9 @@ function openFullImageViewer(src) {
       if (!res.ok) return;
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
-      currentAudio = new Audio(url);
-      currentAudio.onended = () => URL.revokeObjectURL(url);
-      await currentAudio.play();
+      sharedAudio.src = url;
+      sharedAudio.onended = () => URL.revokeObjectURL(url);
+      await sharedAudio.play();
     } catch (e) {}
   }
 
@@ -2465,6 +2466,7 @@ function openFullImageViewer(src) {
     }
   };
 })();
+
 
       
       
