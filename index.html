@@ -1163,11 +1163,15 @@
 
         const bubble = document.createElement('div');
         bubble.className = 'user-bubble';
+     
         if (imageUrl) {
-          const img = document.createElement('img');
-          img.src = imageUrl;
-          bubble.appendChild(img);
+        const img = document.createElement('img');
+        img.src = imageUrl;
+        img.style.cssText = 'max-width:190px;max-height:210px;border-radius:12px;display:block;margin-bottom:6px;cursor:pointer;';
+        img.onclick = () => openFullImageViewer(imageUrl);
+        bubble.appendChild(img);
         }
+
         if (text) {
           const div = document.createElement('div');
           div.textContent = text;
@@ -1175,7 +1179,7 @@
         }
         wrap.appendChild(bubble);
 
-        if (text && typeof msgIndex === 'number') {
+    if ((text || imageUrl) && typeof msgIndex === 'number') {
           const actions = document.createElement('div');
           actions.className = 'msg-actions';
 
@@ -1193,7 +1197,7 @@
           setEditSvg(editBtn);
           editBtn.onclick = () => editUserMessage(msgIndex);
 
-          actions.appendChild(copyBtn);
+          if (text) actions.appendChild(copyBtn);
           actions.appendChild(editBtn);
           wrap.appendChild(actions);
         }
@@ -1944,67 +1948,19 @@ function setShareSvg(btn) {
 }
 
 
-/* === SIMPLE 1-TAP VIEW BUTTON ON CHAT IMAGES === */
-(function() {
-  const st = document.createElement('style');
-  st.textContent = `
-    #chatBox .msg-row.user img {
-      max-width: 190px !important;
-      max-height: 210px !important;
-      border-radius: 12px !important;
-      display: block !important;
-      margin-bottom: 6px !important;
-    }
-    .pg-view-pill {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 5px 12px; margin-bottom: 6px; border-radius: 20px;
-      font-size: 12px; font-weight: 500; cursor: pointer;
-      background: rgba(255,255,255,0.14); color: inherit;
-      border: 1px solid rgba(255,255,255,0.2);
-    }
-    #pgSimpleViewer {
-      display: none; position: fixed; inset: 0; z-index: 99999;
-      background: rgba(0,0,0,0.92); align-items: center; justify-content: center; padding: 16px;
-    }
-    #pgSimpleViewer.open { display: flex; }
-    #pgSimpleViewer img { max-width: 95vw; max-height: 88vh; border-radius: 12px; object-fit: contain; }
-    #pgSimpleClose {
-      position: absolute; top: 18px; right: 18px; width: 38px; height: 38px;
-      border-radius: 50%; border: none; background: rgba(255,255,255,0.22);
-      color: #fff; font-size: 18px; cursor: pointer;
-    }
-  `;
-  document.head.appendChild(st);
-
-  const viewer = document.createElement('div');
-  viewer.id = 'pgSimpleViewer';
-  viewer.innerHTML = '<button id="pgSimpleClose">✕</button><img id="pgSimpleImg" src="" />';
-  document.body.appendChild(viewer);
-  viewer.onclick = e => { if (e.target === viewer || e.target.id === 'pgSimpleClose') viewer.classList.remove('open'); };
-
-  function addViewButtons() {
-    document.querySelectorAll('#chatBox .msg-row.user img').forEach(img => {
-      if (img.dataset.hasViewBtn) return;
-      img.dataset.hasViewBtn = '1';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'pg-view-pill';
-      btn.textContent = 'View Full Image';
-      btn.onclick = () => {
-        document.getElementById('pgSimpleImg').src = img.src;
-        viewer.classList.add('open');
-      };
-      img.insertAdjacentElement('afterend', btn);
-    });
+function openFullImageViewer(src) {
+  let v = document.getElementById('pgFullImgModal');
+  if (!v) {
+    v = document.createElement('div');
+    v.id = 'pgFullImgModal';
+    v.style.cssText = 'display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.92);align-items:center;justify-content:center;padding:16px;';
+    v.innerHTML = '<button style="position:absolute;top:18px;right:18px;width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,0.22);color:#fff;font-size:18px;cursor:pointer;">✕</button><img style="max-width:95vw;max-height:88vh;border-radius:12px;object-fit:contain;" />';
+    v.onclick = () => { v.style.display = 'none'; };
+    document.body.appendChild(v);
   }
-
-  const origRender = window.renderMessages;
-  if (typeof origRender === 'function') {
-    window.renderMessages = function() { origRender.apply(this, arguments); addViewButtons(); };
-  }
-  setTimeout(addViewButtons, 400);
-})();
-
+  v.querySelector('img').src = src;
+  v.style.display = 'flex';
+}
       
   </script>
 </body>
