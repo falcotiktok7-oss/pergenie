@@ -5,15 +5,14 @@ export default async function handler(req, res) {
     const { text } = req.body || {};
     if (!text || !text.trim()) return res.status(400).json({ error: 'Text is required' });
 
-    const cleanText = text.trim().slice(0, 650);
-    const elevenKey = process.env.ELEVENLABS_API_KEY;
-    const groqKey = process.env.GROQ_API_KEY;
+    const cleanText = text.trim().slice(0, 750);
+    const elevenKey = (process.env.ELEVENLABS_API_KEY || '').trim();
+    const groqKey = (process.env.GROQ_API_KEY || '').trim();
 
-    // 1. Primary: ElevenLabs "Adam" on Ultra-Fast Flash v2.5 (~75ms latency, Hindi + English)
     if (elevenKey) {
-      const adamVoiceId = 'pNInz6obpgDQGcFmaJgB';
-      const elUrl = ['https:/', 'api.elevenlabs.io/v1/text-to-speech', adamVoiceId].join('/');
-      const elRes = await fetch(elUrl + '?optimize_streaming_latency=4', {
+      const adamId = 'pNInz6obpgDQGcFmaJgB';
+      const elEndpoint = `https://elevenlabs.io{adamId}`;
+      const elRes = await fetch(elEndpoint, {
         method: 'POST',
         headers: {
           'xi-api-key': elevenKey,
@@ -22,8 +21,13 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           text: cleanText,
-          model_id: 'eleven_flash_v2_5',
-          voice_settings: { stability: 0.5, similarity_boost: 0.78 }
+          model_id: 'eleven_multilingual_v2',
+          voice_settings: {
+            stability: 0.45,
+            similarity_boost: 0.80,
+            style: 0.30,
+            use_speaker_boost: true
+          }
         })
       });
 
@@ -31,13 +35,14 @@ export default async function handler(req, res) {
         const audioBuffer = Buffer.from(await elRes.arrayBuffer());
         res.setHeader('Content-Type', 'audio/mpeg');
         return res.status(200).send(audioBuffer);
+      } else {
+        const errTxt = await elRes.text();
+        return res.status(elRes.status).json({ error: 'ElevenLabs Error: ' + errTxt });
       }
     }
 
-    // 2. Fallback: Groq Orpheus Deep Male Voice ("troy")
     if (groqKey) {
-      const groqUrl = ['https:/', 'https://groq.com'].join('/');
-      const gRes = await fetch(groqUrl, {
+      const gRes = await fetch('https://groq.com', {
         method: 'POST',
         headers: {
           'Authorization': 'Bearer ' + groqKey,
@@ -50,7 +55,6 @@ export default async function handler(req, res) {
           response_format: 'wav'
         })
       });
-
       if (gRes.ok) {
         const wavBuffer = Buffer.from(await gRes.arrayBuffer());
         res.setHeader('Content-Type', 'audio/wav');
@@ -58,7 +62,7 @@ export default async function handler(req, res) {
       }
     }
 
-    return res.status(500).json({ error: 'TTS failed or API key missing' });
+    return res.status(500).json({ error: 'ELEVENLABS_API_KEY missing on server' });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
