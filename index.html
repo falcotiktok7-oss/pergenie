@@ -2374,6 +2374,24 @@ function openFullImageViewer(src) {
   };
 })();
       
+      /* === CLEAN USER GREETING (REMOVE DEFAULT "FOUNDER" FOR USERS) === */
+(function() {
+  function fixGreetingText() {
+    document.querySelectorAll('h1, h2, .hero-title, #greetingText').forEach(el => {
+      if (el.textContent && el.textContent.includes('Founder')) {
+        const userName = (typeof currentAuthUser !== 'undefined' && currentAuthUser && currentAuthUser.displayName)
+          ? currentAuthUser.displayName.split(' ')[0]
+          : '';
+        el.textContent = userName
+          ? el.textContent.replace(', Founder', ', ' + userName)
+          : el.textContent.replace(', Founder', '');
+      }
+    });
+  }
+  fixGreetingText();
+  setTimeout(fixGreetingText, 300);
+  setTimeout(fixGreetingText, 1200);
+})();
       
       
   </script>
