@@ -1944,121 +1944,65 @@ function setShareSvg(btn) {
 }
 
 
-/* === NATIVE-MENU-PROOF IMAGE CARD + 1-SEC BLUR MENU + FULL PREVIEW === */
+/* === SIMPLE 1-TAP VIEW BUTTON ON CHAT IMAGES === */
 (function() {
   const st = document.createElement('style');
   st.textContent = `
-    .pg-img-card {
-      width: 185px; height: 210px; border-radius: 14px;
-      background-size: cover; background-position: center;
-      margin-bottom: 6px; cursor: pointer; display: block;
-      -webkit-user-select: none; user-select: none;
+    #chatBox .msg-row.user img {
+      max-width: 190px !important;
+      max-height: 210px !important;
+      border-radius: 12px !important;
+      display: block !important;
+      margin-bottom: 6px !important;
     }
-    #pgBlurOverlay {
-      display: none; position: fixed; inset: 0; z-index: 99998;
-      background: rgba(0,0,0,0.55); backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px;
+    .pg-view-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 12px; margin-bottom: 6px; border-radius: 20px;
+      font-size: 12px; font-weight: 500; cursor: pointer;
+      background: rgba(255,255,255,0.14); color: inherit;
+      border: 1px solid rgba(255,255,255,0.2);
     }
-    #pgBlurOverlay.open { display: flex !important; }
-    #pgMenuPreview {
-      max-width: 240px; max-height: 260px; border-radius: 16px;
-      box-shadow: 0 12px 35px rgba(0,0,0,0.45); object-fit: cover;
-    }
-    .pg-menu-pill {
-      display: flex; gap: 10px; background: var(--bg-surface, #1e1e22);
-      padding: 8px; border-radius: 16px; border: 1px solid var(--border-subtle, rgba(255,255,255,0.12));
-    }
-    .pg-menu-btn {
-      padding: 10px 18px; border-radius: 12px; border: none; font-size: 14px;
-      font-weight: 500; cursor: pointer; background: var(--bg-user-bubble, #2c2c32);
-      color: var(--text-primary, #fff);
-    }
-    #pgFullViewer {
+    #pgSimpleViewer {
       display: none; position: fixed; inset: 0; z-index: 99999;
-      background: rgba(0,0,0,0.94); align-items: center; justify-content: center; padding: 16px;
+      background: rgba(0,0,0,0.92); align-items: center; justify-content: center; padding: 16px;
     }
-    #pgFullViewer.open { display: flex !important; }
-    #pgFullViewer img { max-width: 96vw; max-height: 90vh; border-radius: 12px; object-fit: contain; }
-    #pgFullClose {
-      position: absolute; top: 18px; right: 18px; width: 40px; height: 40px;
-      border-radius: 50%; border: none; background: rgba(255,255,255,0.2);
-      color: #fff; font-size: 20px; cursor: pointer;
+    #pgSimpleViewer.open { display: flex; }
+    #pgSimpleViewer img { max-width: 95vw; max-height: 88vh; border-radius: 12px; object-fit: contain; }
+    #pgSimpleClose {
+      position: absolute; top: 18px; right: 18px; width: 38px; height: 38px;
+      border-radius: 50%; border: none; background: rgba(255,255,255,0.22);
+      color: #fff; font-size: 18px; cursor: pointer;
     }
   `;
   document.head.appendChild(st);
 
-  const menuOverlay = document.createElement('div');
-  menuOverlay.id = 'pgBlurOverlay';
-  menuOverlay.innerHTML = '<img id="pgMenuPreview" src="" /><div class="pg-menu-pill"><button class="pg-menu-btn" id="pgBtnView">Preview</button><button class="pg-menu-btn" id="pgBtnEdit">Edit</button></div>';
-  document.body.appendChild(menuOverlay);
+  const viewer = document.createElement('div');
+  viewer.id = 'pgSimpleViewer';
+  viewer.innerHTML = '<button id="pgSimpleClose">✕</button><img id="pgSimpleImg" src="" />';
+  document.body.appendChild(viewer);
+  viewer.onclick = e => { if (e.target === viewer || e.target.id === 'pgSimpleClose') viewer.classList.remove('open'); };
 
-  const fullViewer = document.createElement('div');
-  fullViewer.id = 'pgFullViewer';
-  fullViewer.innerHTML = '<button id="pgFullClose">✕</button><img id="pgFullImg" src="" />';
-  document.body.appendChild(fullViewer);
-
-  let activeSrc = '', activeIdx = -1, timer = null, didLongPress = false;
-
-  menuOverlay.onclick = e => { if (e.target === menuOverlay) menuOverlay.classList.remove('open'); };
-  fullViewer.onclick = e => { if (e.target === fullViewer || e.target.id === 'pgFullClose') fullViewer.classList.remove('open'); };
-  document.getElementById('pgBtnView').onclick = () => {
-    menuOverlay.classList.remove('open');
-    document.getElementById('pgFullImg').src = activeSrc;
-    fullViewer.classList.add('open');
-  };
-  document.getElementById('pgBtnEdit').onclick = () => {
-    menuOverlay.classList.remove('open');
-    if (activeIdx >= 0 && typeof editUserMessage === 'function') editUserMessage(activeIdx);
-  };
-
-  // Convert chat <img> into native-menu-proof <div> card so Chrome never opens Z.bin popup
-  function upgradeChatImages() {
-    const userRows = Array.from(document.querySelectorAll('#chatBox .msg-row.user'));
-    const chat = (typeof sessions !== 'undefined' && sessions) ? sessions.find(s => s.id === currentSessionId) : null;
-    const uIndices = [];
-    if (chat && chat.messages) chat.messages.forEach((m, i) => { if (m.role === 'user') uIndices.push(i); });
-
-    userRows.forEach((row, rPos) => {
-      const img = row.querySelector('img');
-      if (!img) return;
-      const src = img.src;
-      const msgIdx = uIndices[rPos] !== undefined ? uIndices[rPos] : -1;
-      const card = document.createElement('div');
-      card.className = 'pg-img-card';
-      card.style.backgroundImage = 'url("' + src + '")';
-
-      card.addEventListener('touchstart', () => {
-        didLongPress = false;
-        timer = setTimeout(() => {
-          didLongPress = true;
-          activeSrc = src; activeIdx = msgIdx;
-          document.getElementById('pgMenuPreview').src = src;
-          menuOverlay.classList.add('open');
-        }, 650);
-      }, { passive: true });
-
-      card.addEventListener('touchend', () => {
-        if (timer) clearTimeout(timer);
-        if (!didLongPress) {
-          document.getElementById('pgFullImg').src = src;
-          fullViewer.classList.add('open');
-        }
-      });
-      card.addEventListener('touchmove', () => { if (timer) clearTimeout(timer); }, { passive: true });
-      card.onclick = () => {
-        document.getElementById('pgFullImg').src = src;
-        fullViewer.classList.add('open');
+  function addViewButtons() {
+    document.querySelectorAll('#chatBox .msg-row.user img').forEach(img => {
+      if (img.dataset.hasViewBtn) return;
+      img.dataset.hasViewBtn = '1';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pg-view-pill';
+      btn.textContent = 'View Full Image';
+      btn.onclick = () => {
+        document.getElementById('pgSimpleImg').src = img.src;
+        viewer.classList.add('open');
       };
-      img.replaceWith(card);
+      img.insertAdjacentElement('afterend', btn);
     });
   }
 
   const origRender = window.renderMessages;
   if (typeof origRender === 'function') {
-    window.renderMessages = function() { origRender.apply(this, arguments); upgradeChatImages(); };
+    window.renderMessages = function() { origRender.apply(this, arguments); addViewButtons(); };
   }
-  setInterval(upgradeChatImages, 600);
+  setTimeout(addViewButtons, 400);
 })();
 
       
