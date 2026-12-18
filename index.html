@@ -2828,8 +2828,12 @@ function openFullImageViewer(src) {
       activeHtmlCode = buildRunnableHtml(code);
       frame.classList.remove('mobile-mode');
       mobileBtn.textContent = '📱 Mobile';
-      frame.srcdoc = activeHtmlCode;
+      modal.style.zIndex = '99999';
       modal.classList.add('open');
+      frame.srcdoc = '';
+      requestAnimationFrame(() => {
+        frame.srcdoc = activeHtmlCode;
+      });
     } else if (type === 'download') {
       const fullHtml = buildRunnableHtml(code);
       const blob = new Blob([fullHtml], { type: 'text/html' });
@@ -2843,6 +2847,7 @@ function openFullImageViewer(src) {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
   };
+
 
   // Enhance formatRichText so ```code``` blocks become GitHub-style cards with 4 SVG buttons
   const origFormat = window.formatRichText;
