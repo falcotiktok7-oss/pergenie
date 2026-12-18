@@ -3287,6 +3287,318 @@ function openFullImageViewer(src) {
     };
   }
 })();
+
+      /* === CHATGPT-STYLE OVERLAPPING SOURCES PILL + <HR> + CONTEXTUAL SPONSORED AD CARD === */
+(function() {
+  const st = document.createElement('style');
+  st.textContent = `
+    .pg-meta-zone {
+      margin-top: 8px;
+      width: 100%;
+    }
+    .pg-sources-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 11px 5px 6px;
+      border-radius: 999px;
+      background: var(--bg-surface, #f8fafc);
+      border: 1px solid var(--border-subtle, rgba(0,0,0,0.09));
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary, #475569);
+      transition: background 0.15s;
+    }
+    .pg-sources-pill:active {
+      opacity: 0.8;
+    }
+    .pg-fav-stack {
+      display: inline-flex;
+      align-items: center;
+    }
+    .pg-fav-stack img {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #ffffff;
+      border: 1.5px solid var(--bg-main, #ffffff);
+      margin-left: -5px;
+    }
+    .pg-fav-stack img:first-child {
+      margin-left: 0;
+    }
+    .pg-sources-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--bg-surface, #f8fafc);
+      border: 1px solid var(--border-subtle, rgba(0,0,0,0.08));
+    }
+    .pg-sources-drawer.open {
+      display: flex;
+    }
+    .pg-src-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--text-primary, #0f172a);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 4px 2px;
+    }
+    .pg-src-link img {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+    }
+    .pg-src-domain {
+      color: var(--text-secondary, #64748b);
+      font-size: 11px;
+      margin-left: auto;
+    }
+    .pg-ad-hr {
+      border: none;
+      border-top: 1px solid var(--border-subtle, rgba(0,0,0,0.09));
+      margin: 12px 0;
+    }
+    .pg-ad-card {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--border-subtle, rgba(0,0,0,0.1));
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--bg-main, #ffffff);
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    }
+    .pg-ad-thumb {
+      width: 104px;
+      min-height: 98px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      text-align: center;
+      gap: 6px;
+    }
+    .pg-ad-body {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+    }
+    .pg-ad-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .pg-ad-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary, #0f172a);
+    }
+    .pg-ad-badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(100, 116, 139, 0.12);
+      color: var(--text-secondary, #475569);
+    }
+    .pg-ad-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pg-ad-desc {
+      font-size: 12px;
+      color: var(--text-secondary, #64748b);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      line-height: 1.35;
+    }
+  `;
+  document.head.appendChild(st);
+
+  // Contextual Ad Catalog (Replace affiliate URLs anytime with your own partner links!)
+  const AD_CATALOG = {
+    hosting: {
+      brand: 'Hostinger / Domains',
+      title: 'Launch Your Website & Domain ₹99/mo',
+      desc: 'Free SSL, 1-click deploy & fast cloud hosting for your next web project.',
+      url: 'https://hostinger.in',
+      bg: 'linear-gradient(135deg, #673de6 0%, #3b82f6 100%)',
+      iconSvg: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>'
+    },
+    shopping: {
+      brand: 'Amazon India Deals',
+      title: 'Today’s Top Tech & Gadget Offers',
+      desc: 'Compare verified prices, bank discounts & fast delivery on trending picks.',
+      url: 'https://amazon.in',
+      bg: 'linear-gradient(135deg, #f59e0b 0%, #ea580c 100%)',
+      iconSvg: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>'
+    },
+    finance: {
+      brand: 'Smart Wealth & Demat',
+      title: 'Zero-Brokerage Investing & Mutual Funds',
+      desc: 'Start SIPs or track stocks in minutes with instant paperless KYC.',
+      url: 'https://groww.in',
+      bg: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
+      iconSvg: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>'
+    },
+    ai: {
+      brand: 'PerGenie Pro',
+      title: 'Upgrade to PerGenie Pro — Ad-Free AI',
+      desc: 'Unlock unlimited studio voice, priority deep thinking & zero ads.',
+      url: '#upgrade-pro',
+      bg: 'linear-gradient(135deg, #1e293b 0%, #2563eb 100%)',
+      iconSvg: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
+    }
+  };
+
+  function detectFallbackMeta(text) {
+    const t = (text || '').toLowerCase();
+    if (/\b(html|css|js|javascript|code|website|domain|app|game|vercel|github|server|api)\b/.test(t)) {
+      return {
+        adCategory: 'hosting',
+        sources: [
+          { title: 'MDN Web Docs', domain: 'developer.mozilla.org', url: 'https://mozilla.org' },
+          { title: 'Web.dev by Google', domain: 'web.dev', url: 'https://web.dev' },
+          { title: 'GitHub Docs', domain: 'github.com', url: 'https://github.com' }
+        ]
+      };
+    }
+    if (/\b(price|buy|phone|mobile|laptop|best|review|deal|amazon|flipkart|watch|earbuds)\b/.test(t)) {
+      return {
+        adCategory: 'shopping',
+        sources: [
+          { title: 'Amazon India', domain: 'amazon.in', url: 'https://amazon.in' },
+          { title: 'GSMArena Specs', domain: 'gsmarena.com', url: 'https://gsmarena.com' },
+          { title: '91mobiles', domain: '91mobiles.com', url: 'https://91mobiles.com' }
+        ]
+      };
+    }
+    if (/\b(stock|share|sip|mutual fund|money|earn|income|bank|loan|tax|crypto|invest)\b/.test(t)) {
+      return {
+        adCategory: 'finance',
+        sources: [
+          { title: 'Reserve Bank of India', domain: 'rbi.org.in', url: 'https://rbi.org.in' },
+          { title: 'NSE India', domain: 'nseindia.com', url: 'https://nseindia.com' },
+          { title: 'Investopedia', domain: 'investopedia.com', url: 'https://investopedia.com' }
+        ]
+      };
+    }
+    return {
+      adCategory: 'ai',
+      sources: [
+        { title: 'Wikipedia', domain: 'wikipedia.org', url: 'https://wikipedia.org' },
+        { title: 'Google Knowledge', domain: 'google.com', url: 'https://google.com' }
+      ]
+    };
+  }
+
+  function buildMetaZoneHtml(meta) {
+    const sources = Array.isArray(meta.sources) && meta.sources.length ? meta.sources.slice(0, 4) : [];
+    const ad = AD_CATALOG[meta.adCategory] || AD_CATALOG.ai;
+
+    const favIconsHtml = sources.map(s => {
+      const dom = (s.domain || 'google.com').replace(/^https?:\/\//, '').split('/')[0];
+      return '<img src="https://google.com' + encodeURIComponent(dom) + '&sz=64" alt="">';
+    }).join('');
+
+    const linksListHtml = sources.map(s => {
+      const dom = (s.domain || 'google.com').replace(/^https?:\/\//, '').split('/')[0];
+      const safeUrl = s.url && s.url.startsWith('http') ? s.url : ('https://' + dom);
+      return '<a class="pg-src-link" href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">' +
+               '<img src="https://google.com' + encodeURIComponent(dom) + '&sz=64" alt="">' +
+               '<span>' + (s.title || dom) + '</span>' +
+               '<span class="pg-src-domain">' + dom + ' ↗</span>' +
+             '</a>';
+    }).join('');
+
+    const sourcesSection = sources.length ? (
+      '<div class="pg-sources-pill" onclick="this.nextElementSibling.classList.toggle(\'open\')">' +
+        '<div class="pg-fav-stack">' + favIconsHtml + '</div>' +
+        '<span>Sources</span>' +
+      '</div>' +
+      '<div class="pg-sources-drawer">' + linksListHtml + '</div>'
+    ) : '';
+
+    const isProUser = localStorage.getItem('pergenie_pro') === '1';
+    const adSection = isProUser ? '' : (
+      '<hr class="pg-ad-hr">' +
+      '<a class="pg-ad-card" href="' + ad.url + '" target="' + (ad.url.startsWith('#') ? '_self' : '_blank') + '" rel="noopener noreferrer">' +
+        '<div class="pg-ad-thumb" style="background:' + ad.bg + ';">' + ad.iconSvg + '</div>' +
+        '<div class="pg-ad-body">' +
+          '<div class="pg-ad-top">' +
+            '<span class="pg-ad-brand">' + ad.brand + '</span>' +
+            '<span class="pg-ad-badge">Ad</span>' +
+          '</div>' +
+          '<div class="pg-ad-title">' + ad.title + '</div>' +
+          '<div class="pg-ad-desc">' + ad.desc + '</div>' +
+        '</div>' +
+      '</a>'
+    );
+
+    return '<div class="pg-meta-zone">' + sourcesSection + adSection + '</div>';
+  }
+
+  // Strip [META_SOURCES] from bubble text and render Sources + <hr> + Ad Card right below .ai-actions
+  function enhanceAiRepliesWithSourcesAndAds() {
+    document.querySelectorAll('#chatInner .msg-row.ai, #chatInner .msg-row.assistant').forEach(row => {
+      const bubble = row.querySelector('.ai-bubble, .bubble');
+      const actions = row.querySelector('.ai-actions');
+      if (!bubble || !actions || actions.style.display === 'none') return;
+
+      const rawHtml = bubble.innerHTML || '';
+      const metaMatch = rawHtml.match(/\[META_SOURCES\]([\s\S]*?)\[\/META_SOURCES\]/);
+      if (metaMatch) {
+        bubble.innerHTML = rawHtml.replace(/\[META_SOURCES\][\s\S]*?\[\/META_SOURCES\]/g, '').trim();
+        try {
+          row._pgParsedMeta = JSON.parse(metaMatch[1].replace(/&quot;/g, '"'));
+        } catch (e) {}
+      }
+
+      if (row.querySelector('.pg-meta-zone')) return;
+      const meta = row._pgParsedMeta || detectFallbackMeta(bubble.innerText);
+      actions.insertAdjacentHTML('afterend', buildMetaZoneHtml(meta));
+    });
+  }
+
+  enhanceAiRepliesWithSourcesAndAds();
+  const chatInner = document.getElementById('chatInner');
+  if (chatInner) {
+    new MutationObserver(() => setTimeout(enhanceAiRepliesWithSourcesAndAds, 100)).observe(chatInner, {
+      childList: true,
+      subtree: true,
+      attributes: true
+    });
+  }
+})();
       
       
   </script>
