@@ -147,7 +147,7 @@ Special Tags:
 
 
   const domain = String.fromCharCode(103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109);
-  const streamUrl = `https://${domain}/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse&key=${apiKey}`;
+  const streamUrl = `https://${domain}/v1beta/models/gemini-3.5-flash:streamGenerateContent?alt=sse&key=${apiKey}`;
 
   try {
     const needsLiveWeb = /\b(today|latest|news|trending|live|score|price|weather|current|2026|aaj|khabar|taaza)\b/i.test(lastUserMsg);
