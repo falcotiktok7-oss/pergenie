@@ -1288,36 +1288,45 @@
         bubble.innerHTML = formatRichText(text);
         wrap.appendChild(bubble);
 
-        if (text) {
-          const actions = document.createElement('div');
-          actions.className = 'ai-actions';
+        const actions = document.createElement('div');
+        actions.className = 'ai-actions';
+        if (!text) actions.style.display = 'none';
 
-          const copyBtn = document.createElement('button');
-          copyBtn.className = 'msg-act-btn';
-          setCopySvg(copyBtn);
-          copyBtn.onclick = () => {
-            navigator.clipboard.writeText(bubble.innerText);
-            copyBtn.textContent = 'Copied';
-            setTimeout(() => { setCopySvg(copyBtn); }, 1500);
-          };
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'msg-act-btn';
+        setCopySvg(copyBtn);
+        copyBtn.onclick = () => {
+          navigator.clipboard.writeText(bubble.innerText);
+          copyBtn.textContent = 'Copied';
+          setTimeout(() => { setCopySvg(copyBtn); }, 1500);
+        };
 
-          const shareBtn = document.createElement('button');
-          shareBtn.className = 'msg-act-btn';
-          setShareSvg(shareBtn);
-          shareBtn.title = 'Share';
-          shareBtn.onclick = () => {
-            const shareText = bubble.innerText + '\n\n— Answered by PerGenie AI (pergenie.com)';
-            if (navigator.share) {
-              navigator.share({ title: 'PerGenie AI', text: shareText }).catch(() => {});
-            } else {
-              window.open('https://wa.me' + encodeURIComponent(shareText), '_blank');
-            }
-          };
+        const shareBtn = document.createElement('button');
+        shareBtn.className = 'msg-act-btn';
+        setShareSvg(shareBtn);
+        shareBtn.title = 'Share';
+        shareBtn.onclick = () => {
+          const shareText = bubble.innerText + '\n\n— Answered by PerGenie AI (pergenie.com)';
+          if (navigator.share) {
+            navigator.share({ title: 'PerGenie AI', text: shareText }).catch(() => {});
+          } else {
+            window.open('https://wa.me' + encodeURIComponent(shareText), '_blank');
+          }
+        };
 
-          actions.appendChild(copyBtn);
-          actions.appendChild(shareBtn);
-          wrap.appendChild(actions);
-        }
+        const speakBtn = document.createElement('button');
+        speakBtn.className = 'msg-act-btn pg-speak-btn';
+        speakBtn.title = 'Speak';
+        speakBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+        speakBtn.onclick = () => {
+          if (typeof window.pgSpeakText === 'function') window.pgSpeakText(speakBtn, bubble.innerText);
+        };
+
+        actions.appendChild(copyBtn);
+        actions.appendChild(shareBtn);
+        actions.appendChild(speakBtn);
+        wrap.appendChild(actions);
+
 
         row.appendChild(wrap);
       }
