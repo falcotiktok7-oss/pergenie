@@ -3010,6 +3010,118 @@ function openFullImageViewer(src) {
 })();
 
       
+      /* === ADAM VOICE PLAYER + MOBILE UNLOCK + AUTO MALE FALLBACK === */
+(function() {
+  const st = document.createElement('style');
+  st.textContent = '@keyframes pgSpinSpeak { to { transform: rotate(360deg); } } .pg-spin-svg { animation: pgSpinSpeak 0.75s linear infinite; }';
+  document.head.appendChild(st);
+
+  const speakSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+  const loadSvg = '<svg class="pg-spin-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-opacity="0.25"/><path d="M12 3a9 9 0 0 1 9 9"/></svg>';
+  const stopSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
+
+  const sharedAudio = new Audio();
+  sharedAudio.preload = 'auto';
+  let activeBtn = null;
+  let token = 0;
+
+  function resetSpeakBtn() {
+    token++;
+    sharedAudio.pause();
+    sharedAudio.removeAttribute('src');
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (activeBtn) {
+      activeBtn.innerHTML = speakSvg;
+      activeBtn.title = 'Speak';
+      activeBtn = null;
+    }
+  }
+
+  function playFallbackMaleVoice(btn, cleanText, myToken) {
+    if (!window.speechSynthesis || myToken !== token) {
+      resetSpeakBtn();
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(cleanText.slice(0, 900));
+    const isHindi = /[\u0900-\u097F]/.test(cleanText);
+    utter.lang = isHindi ? 'hi-IN' : 'en-US';
+    utter.pitch = 0.86;
+    utter.rate = 1.0;
+
+    const voices = window.speechSynthesis.getVoices() || [];
+    const maleVoice = voices.find(v =>
+      (isHindi ? v.lang.includes('hi') : v.lang.includes('en')) &&
+      /male|guy|david|mark|daniel|james|rishi|hemant|madhur/i.test(v.name)
+    );
+    if (maleVoice) utter.voice = maleVoice;
+
+    utter.onstart = () => {
+      if (myToken === token) { btn.innerHTML = stopSvg; btn.title = 'Stop'; }
+    };
+    utter.onend = () => { if (activeBtn === btn) resetSpeakBtn(); };
+    utter.onerror = () => { if (activeBtn === btn) resetSpeakBtn(); };
+
+    btn.innerHTML = stopSvg;
+    btn.title = 'Stop';
+    window.speechSynthesis.speak(utter);
+  }
+
+  window.pgSpeakText = async function(btn, rawText) {
+    if (activeBtn === btn) { resetSpeakBtn(); return; }
+    resetSpeakBtn();
+
+    const myToken = ++token;
+    activeBtn = btn;
+    btn.title = 'Generating voice...';
+    btn.innerHTML = loadSvg;
+
+    sharedAudio.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+    sharedAudio.play().catch(() => {});
+
+    const clean = (rawText || '')
+      .replace(/---[\s\S]*?Sources:[\s\S]*/g, '')
+      .replace(/https?:\/\/\S+/g, '')
+      .replace(/[#*`_~>-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (!clean) { resetSpeakBtn(); return; }
+
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: clean })
+      });
+      if (myToken !== token) return;
+      if (!res.ok) throw new Error('TTS API ' + res.status);
+
+      const blob = await res.blob();
+      if (myToken !== token || !blob || blob.size < 200) throw new Error('Empty audio');
+
+      const url = URL.createObjectURL(blob);
+      sharedAudio.src = url;
+      sharedAudio.onplay = () => {
+        if (myToken === token) { btn.innerHTML = stopSvg; btn.title = 'Stop'; }
+      };
+      sharedAudio.onended = () => {
+        URL.revokeObjectURL(url);
+        if (activeBtn === btn) resetSpeakBtn();
+      };
+      sharedAudio.onerror = () => {
+        URL.revokeObjectURL(url);
+        playFallbackMaleVoice(btn, clean, myToken);
+      };
+
+      await sharedAudio.play();
+    } catch (e) {
+      if (myToken === token) {
+        playFallbackMaleVoice(btn, clean, myToken);
+      }
+    }
+  };
+})();
       
       
   </script>
