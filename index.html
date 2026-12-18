@@ -3791,18 +3791,25 @@ function openFullImageViewer(src) {
     }
   }
 
-  // Pull auto-learned chat facts from cloud on login
+  // Pull auto-learned chat facts from cloud on login & purge stale old name
   if (typeof firebase !== 'undefined' && firebase.auth && firebase.firestore) {
     firebase.auth().onAuthStateChanged(u => {
       if (u && u.uid) {
+        if (u.displayName) {
+          localStorage.setItem('pergenie_profile', JSON.stringify({ name: u.displayName.trim().split(' ')[0] }));
+        }
         firebase.firestore().collection('users').doc(u.uid).get().then(doc => {
           if (doc.exists && Array.isArray(doc.data().autoFacts)) {
-            localStorage.setItem('pergenie_auto_facts', JSON.stringify(doc.data().autoFacts));
+            const cleanFacts = doc.data().autoFacts.filter(f => !/\bfalco\b/i.test(f));
+            localStorage.setItem('pergenie_auto_facts', JSON.stringify(cleanFacts));
+          } else {
+            localStorage.removeItem('pergenie_auto_facts');
           }
         }).catch(() => {});
       }
     });
   }
+
 
   function getUserAccountName() {
     try {
