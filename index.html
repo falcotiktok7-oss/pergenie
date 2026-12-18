@@ -3911,23 +3911,31 @@ function openFullImageViewer(src) {
   };
 })();
 
-      /* === PREVENT PROFILE PHOTO UPLOAD FROM ATTACHING TO CHAT BOX === */
+/* === ISOLATE PROFILE PHOTO UPLOAD FROM CHAT ATTACHMENT === */
 (function() {
   document.addEventListener('change', function(e) {
     const inp = e.target;
     if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'file') return;
-    // Only allow chat attachment if the input is specifically the chat file input
-    const isChatInput = inp.id === 'fileInput' || inp.id === 'chatFileInput' || inp.closest('#inputPill');
-    if (!isChatInput) {
-      e.stopImmediatePropagation();
+
+    // Check if Profile/Settings modal is currently visible on screen
+    const profModal = document.getElementById('profileModal') || document.getElementById('accountModal') || document.querySelector('.profile-modal.open, .modal-backdrop.open, [id*="profile"][style*="flex"], [id*="Profile"][style*="flex"]');
+    const isProfileUpload = inp.id.toLowerCase().includes('prof') || inp.id.toLowerCase().includes('avatar') || (profModal && profModal.offsetParent !== null);
+
+    if (isProfileUpload) {
+      // Let profile upload run normally, ONLY clean up any accidental chat box preview
       setTimeout(() => {
-        if (typeof clearImagePreview === 'function') clearImagePreview();
-        const prevBox = document.getElementById('imagePreviewBox') || document.getElementById('imgPreviewContainer');
-        if (prevBox) prevBox.style.display = 'none';
-      }, 20);
+        if (typeof removeImage === 'function') removeImage();
+        else if (typeof clearImage === 'function') clearImage();
+        else if (typeof clearImagePreview === 'function') clearImagePreview();
+        window.selectedImageBase64 = null;
+        window.currentImageBase64 = null;
+        const closePreviewBtn = document.querySelector('#inputPill button[onclick*="Image"], #inputPill .remove-img, .img-preview-close');
+        if (closePreviewBtn) closePreviewBtn.click();
+      }, 40);
     }
-  }, true);
+  }, false);
 })();
+
       
       
   </script>
