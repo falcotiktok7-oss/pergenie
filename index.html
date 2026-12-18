@@ -1479,6 +1479,10 @@
 
 
       input.value = '';
+      input.style.height = '24px';
+      const pill = document.getElementById('inputPill');
+      if (pill) pill.classList.remove('expanded', 'multi-line', 'active');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
       clearAttachment();
       input.blur();
       updateActionIcon();
