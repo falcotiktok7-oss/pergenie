@@ -748,6 +748,9 @@
     }
 
     function handleAvatarSelect(e) {
+      e.stopPropagation();
+      attachedFile = null;
+      if (typeof removeAttachedFile === 'function') removeAttachedFile();
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -766,11 +769,14 @@
           pendingAvatarDataUrl = canvas.toDataURL('image/jpeg', 0.82);
           const curName = document.getElementById('inputUserName').value.trim() || 'U';
           renderAvatarCircle(document.getElementById('modalAvatarPreview'), curName, pendingAvatarDataUrl);
+          attachedFile = null;
+          if (typeof updateActionIcon === 'function') updateActionIcon();
         };
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     }
+
       
     async function saveProfile() {
       const name = document.getElementById('inputUserName').value.trim() || 'User';
