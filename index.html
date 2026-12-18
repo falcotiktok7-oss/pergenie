@@ -2393,7 +2393,7 @@ function openFullImageViewer(src) {
   setTimeout(fixGreetingText, 1200);
 })();
 
-/* === AI REPLY ACTION BAR: APPEND SPEAK TO EXISTING COPY+SHARE BAR === */
+/* === AI REPLY ACTION BAR: LIVE + HISTORY COPY, SHARE & SPEAK === */
 (function() {
   const st = document.createElement('style');
   st.textContent = '@keyframes pgSpinSpeak { to { transform: rotate(360deg); } } .pg-spin-svg { animation: pgSpinSpeak 0.75s linear infinite; }';
@@ -2424,7 +2424,6 @@ function openFullImageViewer(src) {
   let activeAudio = null;
   let activeBtn = null;
   let requestToken = 0;
-  window._pgIsStreaming = false;
 
   function stopCurrentSpeech() {
     requestToken++;
@@ -2508,20 +2507,11 @@ function openFullImageViewer(src) {
     const aiRows = document.querySelectorAll('#chatInner .msg-row.ai, #chatInner .msg-row.assistant');
 
     aiRows.forEach((row, idx) => {
-      const isLastRow = (idx === aiRows.length - 1);
-      // Find the original action bar directly via existing Share/Copy button
       const existingActionBtn = row.querySelector('button[title="Share"], button[title="Copy"]');
       const actions = existingActionBtn ? existingActionBtn.parentElement : null;
       if (!actions) return;
 
-      // Hide entire action bar while AI is still typing/streaming the last message
-      if (window._pgIsStreaming && isLastRow) {
-        actions.style.display = 'none';
-        return;
-      } else {
-        actions.style.display = '';
-      }
-
+      actions.style.display = '';
       if (actions.querySelector('.pg-speak-btn')) return;
 
       const speakBtn = document.createElement('button');
@@ -2541,67 +2531,19 @@ function openFullImageViewer(src) {
     });
   }
 
-  const origFetch = window.fetch;
-  window.fetch = async function(url, opts) {
-    const isAnalyze = (typeof url === 'string' && url.includes('/api/analyze'));
-    if (isAnalyze) window._pgIsStreaming = true;
-    try {
-      const res = await origFetch.apply(this, arguments);
-      if (isAnalyze && res && res.body && res.clone) {
-        const cloned = res.clone();
-        const reader = cloned.body.getReader();
-        (async () => {
-          try {
-            while (true) {
-              const { done } = await reader.read();
-              if (done) break;
-            }
-          } catch (e) {}
-          window._pgIsStreaming = false;
-          setTimeout(attachSpeakToOriginalBar, 60);
-        })();
-      } else if (isAnalyze) {
-        window._pgIsStreaming = false;
-        setTimeout(attachSpeakToOriginalBar, 60);
-      }
-      return res;
-    } catch (err) {
-      if (isAnalyze) {
-        window._pgIsStreaming = false;
-        setTimeout(attachSpeakToOriginalBar, 60);
-      }
-      throw err;
-    }
-  };
+  // Watch #chatInner so the exact instant live reply finishes & adds Copy/Share, Speak attaches immediately
+  const chatContainer = document.getElementById('chatInner');
+  if (chatContainer) {
+    const obs = new MutationObserver(function() {
+      attachSpeakToOriginalBar();
+    });
+    obs.observe(chatContainer, { childList: true, subtree: true });
+  }
 
-  const origRender = window.renderMessages;
-  if (typeof origRender === 'function') {
-    window.renderMessages = function() {
-      origRender.apply(this, arguments);
-      attachSpeakToOriginalBar();
-    };
-  }
-  const origSave = window.saveSessions;
-  if (typeof origSave === 'function') {
-    window.saveSessions = function() {
-      origSave.apply(this, arguments);
-      if (!window._pgIsStreaming) setTimeout(attachSpeakToOriginalBar, 60);
-    };
-  }
-    const origSendMsg = window.sendMessage;
-  if (typeof origSendMsg === 'function') {
-    window.sendMessage = async function() {
-      const res = await origSendMsg.apply(this, arguments);
-      window._pgIsStreaming = false;
-      attachSpeakToOriginalBar();
-      setTimeout(attachSpeakToOriginalBar, 150);
-      setTimeout(attachSpeakToOriginalBar, 500);
-      return res;
-    };
-  }
+  attachSpeakToOriginalBar();
 })();
       
-      
+
       
   </script>
 </body>
