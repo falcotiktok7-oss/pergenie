@@ -1,3 +1,5 @@
+import { EdgeTTS } from 'edge-tts-universal';
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
@@ -5,72 +7,28 @@ export default async function handler(req, res) {
     const { text } = req.body || {};
     if (!text || !text.trim()) return res.status(400).json({ error: 'Text is required' });
 
-    const cleanText = text.trim().slice(0, 800);
-    const elevenKey = (process.env.ELEVENLABS_API_KEY || '').trim();
-    const groqKey = (process.env.GROQ_API_KEY || '').trim();
+    const cleanText = text.trim().slice(0, 1200);
 
-    // 1. Primary: Official ElevenLabs "Adam" Human Male Voice (Hindi + Hinglish + English)
-    if (elevenKey) {
-      const adamId = 'pNInz6obpgDQGcFmaJgB';
-      const elHost = 'api.elevenlabs.io';
-      const elPath = '/v1/text-to-speech/' + adamId;
-      const elRes = await fetch('https://' + elHost + elPath, {
-        method: 'POST',
-        headers: {
-          'xi-api-key': elevenKey,
-          'Content-Type': 'application/json',
-          'Accept': 'audio/mpeg'
-        },
-        body: JSON.stringify({
-          text: cleanText,
-          model_id: 'eleven_multilingual_v2',
-          voice_settings: {
-            stability: 0.45,
-            similarity_boost: 0.80,
-            style: 0.25,
-            use_speaker_boost: true
-          }
-        })
-      });
+    // Detect Hindi / Hinglish vs Pure English
+    const hasDevanagari = /[\u0900-\u097F]/.test(cleanText);
+    const hasHinglish = /\b(hai|hain|nahi|nhi|kya|kaise|kyu|kyun|bhai|aap|tum|main|mein|mera|meri|karo|karna|raha|rahi|rahe|batao|thik|accha|bahut|liye|sath|saath|par|per|bhi|toh|ko|ka|ki|ke|se|abhi|fir|phir|chahiye|dekho|sunao)\b/i.test(cleanText);
+    const useHindiMale = hasDevanagari || hasHinglish;
 
-      if (elRes.ok) {
-        const audioBuffer = Buffer.from(await elRes.arrayBuffer());
-        if (audioBuffer.length > 300) {
-          res.setHeader('Content-Type', 'audio/mpeg');
-          return res.status(200).send(audioBuffer);
-        }
-      }
-    }
+    // 100% Human Male Neural Voices (Madhur for Hindi/Hinglish, Andrew for English)
+    const maleVoice = useHindiMale ? 'hi-IN-MadhurNeural' : 'en-US-AndrewMultilingualNeural';
 
-    // 2. Official Backup: Groq Orpheus Deep Human Male Voice ("troy")
-    if (groqKey) {
-      const gHost = 'groq.com';
-      const gPath = '/openai/v1/audio/speech';
-      const gRes = await fetch('https://' + gHost + gPath, {
-        method: 'POST',
-        headers: {
-          'Authorization': 'Bearer ' + groqKey,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: 'canopylabs/orpheus-v1-english',
-          voice: 'troy',
-          input: cleanText.slice(0, 200),
-          response_format: 'wav'
-        })
-      });
+    const tts = new EdgeTTS(cleanText, maleVoice, {
+      rate: '+2%',
+      pitch: '-2Hz'
+    });
 
-      if (gRes.ok) {
-        const wavBuffer = Buffer.from(await gRes.arrayBuffer());
-        if (wavBuffer.length > 300) {
-          res.setHeader('Content-Type', 'audio/wav');
-          return res.status(200).send(wavBuffer);
-        }
-      }
-    }
+    const result = await tts.synthesize();
+    const audioBuffer = Buffer.from(await result.audio.arrayBuffer());
 
-    return res.status(502).json({ error: 'All TTS providers returned empty' });
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).send(audioBuffer);
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: 'Male TTS Error: ' + err.message });
   }
 }
