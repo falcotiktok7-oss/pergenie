@@ -2880,7 +2880,7 @@ function openFullImageViewer(src) {
     window.formatRichText = function(rawText) {
       if (!rawText || typeof rawText !== 'string') return origFormat.apply(this, arguments);
       const blocks = new Array();
-      const replaced = rawText.replace(/```([a-zA-Z0-9_-]*)[ \t]*\(\r\)?\n([\s\(\S\)]*?)(?:```|$)/g, function(_, lang, codeBody) {
+        const replaced = rawText.replace(/```([a-zA-Z0-9_-]*)[ \t]*\(\r\)?\n([\s\(\S\)]*?)(?:```|$)/g, function(_, lang, codeBody) {
         const cid = 'pgc_' + (++codeCounter);
         const cleanCode = codeBody.replace(/\r?\n$/, '');
         window._pgCodeStore[cid] = cleanCode;
