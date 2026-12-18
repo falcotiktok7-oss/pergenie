@@ -3717,6 +3717,26 @@ function openFullImageViewer(src) {
 })();
               
 
+/* === PREVENT PROFILE PHOTO UPLOAD FROM ATTACHING TO CHAT BOX === */
+(function() {
+  document.addEventListener('change', function(e) {
+    const inp = e.target;
+    if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'file') return;
+    // Only allow chat attachment if the input is specifically the chat file input
+    const isChatInput = inp.id === 'fileInput' || inp.id === 'chatFileInput' || inp.closest('#inputPill');
+    if (!isChatInput) {
+      e.stopImmediatePropagation();
+      setTimeout(() => {
+        if (typeof clearImagePreview === 'function') clearImagePreview();
+        const prevBox = document.getElementById('imagePreviewBox') || document.getElementById('imgPreviewContainer');
+        if (prevBox) prevBox.style.display = 'none';
+      }, 20);
+    }
+  }, true);
+})();
+      
+      
+      
       /* === CLEAN 4 AI MODES + AUTO ACCOUNT NAME + AUTOMATIC FRIENDLY CHAT MEMORY === */
 (function() {
   const st = document.createElement('style');
