@@ -3123,6 +3123,51 @@ function openFullImageViewer(src) {
   };
 })();
     
+      /* === AUTO-CONTINUE INCOMPLETE CODE HELPER === */
+(function() {
+  function checkIncompleteCode() {
+    const chat = (typeof sessions !== 'undefined' && sessions) ? sessions.find(s => s.id === currentSessionId) : null;
+    if (!chat || !chat.messages || !chat.messages.length) return;
+    const lastMsg = chat.messages[chat.messages.length - 1];
+    if (!lastMsg || lastMsg.role !== 'model') return;
+    const txt = (lastMsg.parts && lastMsg.parts[0]) ? (lastMsg.parts[0].text || '') : '';
+    const fenceCount = (txt.match(/```/g) || []).length;
+    const hasUnclosedCode = (fenceCount % 2 === 1) || (/<html/i.test(txt) && !/<\/html>/i.test(txt));
+
+    const rows = document.querySelectorAll('#chatInner .msg-row.ai, #chatInner .msg-row.assistant');
+    const lastRow = rows[rows.length - 1];
+    if (!lastRow) return;
+    const actions = lastRow.querySelector('.ai-actions');
+    if (!actions) return;
+
+    const existingCont = actions.querySelector('.pg-cont-btn');
+    if (!hasUnclosedCode) {
+      if (existingCont) existingCont.remove();
+      return;
+    }
+    if (existingCont) return;
+
+    const contBtn = document.createElement('button');
+    contBtn.type = 'button';
+    contBtn.className = 'msg-act-btn pg-cont-btn';
+    contBtn.style.cssText = 'width:auto;padding:0 10px;gap:5px;font-size:12px;font-weight:600;color:#2563eb;border:1px solid rgba(37,99,235,0.28);border-radius:8px;';
+    contBtn.innerHTML = '⚡ Continue Code';
+    contBtn.onclick = function() {
+      const inp = document.getElementById('chatInput');
+      if (inp && typeof sendMessage === 'function') {
+        inp.value = 'Continue the exact code from where you stopped and finish till </html>.';
+        sendMessage();
+      }
+    };
+    actions.appendChild(contBtn);
+  }
+
+  const chatInner = document.getElementById('chatInner');
+  if (chatInner) {
+    new MutationObserver(() => setTimeout(checkIncompleteCode, 120)).observe(chatInner, { childList: true, subtree: true });
+  }
+  setTimeout(checkIncompleteCode, 500);
+})();
       
       
   </script>
