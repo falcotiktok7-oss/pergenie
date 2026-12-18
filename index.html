@@ -770,6 +770,8 @@
           const curName = document.getElementById('inputUserName').value.trim() || 'U';
           renderAvatarCircle(document.getElementById('modalAvatarPreview'), curName, pendingAvatarDataUrl);
           attachedFile = null;
+          const prev = document.getElementById('imagePreview') || document.getElementById('previewArea') || document.getElementById('attachPreview');
+          if (prev) prev.style.display = 'none';
           if (typeof updateActionIcon === 'function') updateActionIcon();
         };
         img.src = ev.target.result;
