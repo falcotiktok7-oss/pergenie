@@ -2604,14 +2604,24 @@ function openFullImageViewer(src) {
   }
 })();
       
-/* === GITHUB-STYLE CODE CARD + 4 SVG ICONS (COPY, SHARE, RUN, DOWNLOAD) + LIVE CANVAS === */
+/* === GITHUB-STYLE CODE CARD + 4 SVG ICONS + LIVE CANVAS + CLEAN TABLES === */
 (function() {
   const st = document.createElement('style');
   st.textContent = `
+    #chatInner .msg-row.ai, #chatInner .msg-row.assistant,
+    #chatInner .msg-wrap, #chatInner .ai-bubble, #chatInner .bubble {
+      max-width: 100% !important;
+      min-width: 0 !important;
+      overflow-wrap: anywhere !important;
+      word-break: break-word !important;
+      box-sizing: border-box !important;
+    }
     .pg-gh-wrap {
       margin: 12px 0;
       width: 100%;
       max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
     }
     .pg-gh-bar {
       display: flex;
@@ -2625,7 +2635,6 @@ function openFullImageViewer(src) {
       border-radius: 12px 12px 0 0;
       font-size: 11.5px;
       font-weight: 600;
-      letter-spacing: 0.4px;
     }
     .pg-gh-lang {
       display: inline-flex;
@@ -2650,9 +2659,8 @@ function openFullImageViewer(src) {
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background 0.15s, color 0.15s;
     }
-    .pg-gh-btn:hover, .pg-gh-btn:active {
+    .pg-gh-btn:active {
       background: #21262d;
       border-color: #30363d;
       color: #ffffff;
@@ -2669,11 +2677,14 @@ function openFullImageViewer(src) {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 12.5px;
       line-height: 1.55;
-      max-height: 190px;
-      overflow: hidden;
+      max-height: 185px;
+      overflow-x: auto;
+      overflow-y: hidden;
       position: relative;
       cursor: pointer;
       white-space: pre;
+      word-break: normal !important;
+      overflow-wrap: normal !important;
     }
     .pg-gh-box.expanded {
       max-height: 68vh;
@@ -2681,11 +2692,12 @@ function openFullImageViewer(src) {
       cursor: text;
     }
     .pg-gh-fade {
-      position: absolute;
+      position: sticky;
       left: 0;
       right: 0;
       bottom: 0;
-      height: 44px;
+      height: 40px;
+      margin: 0 -14px -12px -14px;
       background: linear-gradient(to bottom, rgba(13,17,23,0), rgba(13,17,23,0.96));
       display: flex;
       align-items: flex-end;
@@ -2703,7 +2715,7 @@ function openFullImageViewer(src) {
     #pgCanvasModal {
       position: fixed;
       inset: 0;
-      z-index: 9999;
+      z-index: 99999;
       background: #ffffff;
       display: none;
       flex-direction: column;
@@ -2763,23 +2775,25 @@ function openFullImageViewer(src) {
   `;
   document.head.appendChild(st);
 
-  // Live Canvas Modal
-  const modal = document.createElement('div');
-  modal.id = 'pgCanvasModal';
-  modal.innerHTML = `
-    <div class="pg-canvas-top">
-      <div class="pg-canvas-title">⚡ PerGenie Live Preview</div>
-      <div class="pg-canvas-controls">
-        <button type="button" class="pg-c-ctrl" id="pgCanvasMobileBtn">📱 Mobile</button>
-        <button type="button" class="pg-c-ctrl" id="pgCanvasReloadBtn">↻ Reload</button>
-        <button type="button" class="pg-c-ctrl" id="pgCanvasCloseBtn">✕ Close</button>
+  let modal = document.getElementById('pgCanvasModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'pgCanvasModal';
+    modal.innerHTML = `
+      <div class="pg-canvas-top">
+        <div class="pg-canvas-title">⚡ PerGenie Live Preview</div>
+        <div class="pg-canvas-controls">
+          <button type="button" class="pg-c-ctrl" id="pgCanvasMobileBtn">📱 Mobile</button>
+          <button type="button" class="pg-c-ctrl" id="pgCanvasReloadBtn">↻ Reload</button>
+          <button type="button" class="pg-c-ctrl" id="pgCanvasCloseBtn">✕ Close</button>
+        </div>
       </div>
-    </div>
-    <div class="pg-canvas-body">
-      <iframe id="pgCanvasFrame" sandbox="allow-scripts allow-forms allow-modals"></iframe>
-    </div>
-  `;
-  document.body.appendChild(modal);
+      <div class="pg-canvas-body">
+        <iframe id="pgCanvasFrame" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
 
   const frame = document.getElementById('pgCanvasFrame');
   const mobileBtn = document.getElementById('pgCanvasMobileBtn');
@@ -2825,7 +2839,6 @@ function openFullImageViewer(src) {
       activeHtmlCode = buildRunnableHtml(code);
       frame.classList.remove('mobile-mode');
       mobileBtn.textContent = '📱 Mobile';
-      modal.style.zIndex = '99999';
       modal.classList.add('open');
       frame.srcdoc = '';
       requestAnimationFrame(() => {
@@ -2845,17 +2858,31 @@ function openFullImageViewer(src) {
     }
   };
 
+  function convertMarkdownTables(mdText) {
+    return mdText.replace(/((?:^\|.+\|\r?\n)+)/gm, function(tableBlock) {
+      const rows = tableBlock.trim().split(/\r?\n/).filter(r => r.trim().startsWith('|'));
+      if (rows.length < 2) return tableBlock;
+      const parseCells = row => row.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+      const headers = parseCells(rows.at(0));
+      const startIdx = /^[\s|:-]+$/.test(rows.at(1)) ? 2 : 1;
+      let html = '<table><thead><tr>' + headers.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>';
+      for (let i = startIdx; i < rows.length; i++) {
+        const cells = parseCells(rows.at(i));
+        html += '<tr>' + cells.map(c => '<td>' + c + '</td>').join('') + '</tr>';
+      }
+      html += '</tbody></table>';
+      return html;
+    });
+  }
 
-  // Enhance formatRichText so ```code``` blocks become GitHub-style cards with 4 SVG buttons
   const origFormat = window.formatRichText;
   if (typeof origFormat === 'function') {
     window.formatRichText = function(rawText) {
       if (!rawText || typeof rawText !== 'string') return origFormat.apply(this, arguments);
-      const blocks = [];
-      // Match both closed ```...``` and still-streaming open ```... blocks
-      const replaced = rawText.replace(/```([a-zA-Z0-9_-]*)\n([\s\(\S\)]*?)(?:```|$)/g, function(_, lang, codeBody) {
+      const blocks = new Array();
+      const replaced = rawText.replace(/```([a-zA-Z0-9_-]*)[ \t]*\(\r\)?\n([\s\(\S\)]*?)(?:```|$)/g, function(_, lang, codeBody) {
         const cid = 'pgc_' + (++codeCounter);
-        const cleanCode = codeBody.replace(/\n$/, '');
+        const cleanCode = codeBody.replace(/\r?\n$/, '');
         window._pgCodeStore[cid] = cleanCode;
         const label = (lang || 'code').toUpperCase();
 
@@ -2889,7 +2916,7 @@ function openFullImageViewer(src) {
         return '\n' + token + '\n';
       });
 
-      let out = origFormat.call(this, replaced);
+      let out = origFormat.call(this, convertMarkdownTables(replaced));
       blocks.forEach(b => {
         out = out.replace(b.token, b.html);
       });
@@ -2898,8 +2925,6 @@ function openFullImageViewer(src) {
   }
 })();
       
-
-
       
       
   </script>
