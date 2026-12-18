@@ -1106,7 +1106,7 @@
       );
       const hr = isNaN(localHour) ? new Date().getHours() : localHour;
       const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{"name":"Founder"}');
-      const name = p.name || 'Founder';
+      const name = p.name || '';
 
       if (hr >= 5 && hr < 12) return 'Good morning, ' + name;
       if (hr >= 12 && hr < 17) return 'Good afternoon, ' + name;
@@ -1462,9 +1462,7 @@
       if (window._editingFirstMsg) { session.messages = []; window._editingFirstMsg = false; renderMessages(); }
       const newIdx = session.messages.length;
       appendMessageUI(text, 'user', imgPreview, newIdx);
-      if (window._editingFirstMsg) { session.messages = []; window._editingFirstMsg = false; }
-      session.messages.push({ role: 'user', parts: userParts, image: imgPreview });
-      saveSessions();
+
 
 
       input.value = '';
@@ -1537,6 +1535,7 @@
         }
 
         bubble.innerHTML = formatRichText(fullReply);
+        const liveActs = aiRow.querySelector('.ai-actions'); if (liveActs) liveActs.style.display = 'flex';
         if (!fullReply) fullReply = 'No response received.';
         session.messages.push({ role: 'model', parts: [{ text: fullReply }] });
         saveSessions();
@@ -2402,76 +2401,43 @@ function openFullImageViewer(src) {
   setTimeout(fixGreetingText, 1200);
 })();
 
-/* === AI REPLY ACTION BAR: LIVE + HISTORY COPY, SHARE & SPEAK === */
+      
+/* === ADAM VOICE PLAYER + LOADING SPINNER FOR SPEAK BUTTON === */
 (function() {
   const st = document.createElement('style');
   st.textContent = '@keyframes pgSpinSpeak { to { transform: rotate(360deg); } } .pg-spin-svg { animation: pgSpinSpeak 0.75s linear infinite; }';
   document.head.appendChild(st);
 
-  function setSpeakSvg(btn) {
-    btn.innerHTML = '';
-    const s = makeSvgEl();
-    s.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
-    btn.appendChild(s);
-  }
-
-  function setSpeakLoadingSvg(btn) {
-    btn.innerHTML = '';
-    const s = makeSvgEl();
-    s.classList.add('pg-spin-svg');
-    s.innerHTML = '<circle cx="12" cy="12" r="9" stroke-opacity="0.25"/><path d="M12 3a9 9 0 0 1 9 9"/>';
-    btn.appendChild(s);
-  }
-
-  function setSpeakStopSvg(btn) {
-    btn.innerHTML = '';
-    const s = makeSvgEl();
-    s.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2.5"/>';
-    btn.appendChild(s);
-  }
+  const speakSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+  const loadSvg = '<svg class="pg-spin-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-opacity="0.25"/><path d="M12 3a9 9 0 0 1 9 9"/></svg>';
+  const stopSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
 
   let activeAudio = null;
   let activeBtn = null;
-  let requestToken = 0;
+  let token = 0;
 
-  function stopCurrentSpeech() {
-    requestToken++;
-    if (activeAudio) {
-      activeAudio.pause();
-      activeAudio = null;
-    }
-    if (activeBtn) {
-      setSpeakSvg(activeBtn);
-      activeBtn.title = 'Speak';
-      activeBtn = null;
-    }
+  function resetSpeakBtn() {
+    token++;
+    if (activeAudio) { activeAudio.pause(); activeAudio = null; }
+    if (activeBtn) { activeBtn.innerHTML = speakSvg; activeBtn.title = 'Speak'; activeBtn = null; }
   }
 
-  async function handleSpeakClick(btn, rawText) {
-    if (activeBtn === btn) {
-      stopCurrentSpeech();
-      return;
-    }
-    stopCurrentSpeech();
+  window.pgSpeakText = async function(btn, rawText) {
+    if (activeBtn === btn) { resetSpeakBtn(); return; }
+    resetSpeakBtn();
 
-    const myToken = ++requestToken;
+    const myToken = ++token;
     activeBtn = btn;
     btn.title = 'Generating voice...';
-    setSpeakLoadingSvg(btn);
+    btn.innerHTML = loadSvg;
 
     const clean = (rawText || '')
-      .replace(/\[BUY_BTN\][\s\S]*?\[\/BUY_BTN\]/g, '')
-      .replace(/\[PLACE_CARD\][\s\S]*?\[\/PLACE_CARD\]/g, '')
-      .replace(/---[\s\S]*?\*\*Sources:\*\*[\s\S]*/g, '')
-      .replace(/[#*`_~>-]/g, ' ')
+      .replace(/---[\s\S]*?Sources:[\s\S]*/g, '')
       .replace(/https?:\/\/\S+/g, '')
       .replace(/\s+/g, ' ')
       .trim();
 
-    if (!clean) {
-      stopCurrentSpeech();
-      return;
-    }
+    if (!clean) { resetSpeakBtn(); return; }
 
     try {
       const res = await fetch('/api/tts', {
@@ -2479,80 +2445,26 @@ function openFullImageViewer(src) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: clean })
       });
-      if (myToken !== requestToken) return;
-      if (!res.ok) throw new Error('TTS failed');
+      if (myToken !== token || !res.ok) { resetSpeakBtn(); return; }
 
       const blob = await res.blob();
-      if (myToken !== requestToken) return;
+      if (myToken !== token) return;
 
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       activeAudio = audio;
 
-      audio.onplay = function() {
-        if (myToken === requestToken) {
-          setSpeakStopSvg(btn);
-          btn.title = 'Stop';
-        }
-      };
-      audio.onended = function() {
-        URL.revokeObjectURL(url);
-        if (activeBtn === btn) stopCurrentSpeech();
-      };
-      audio.onerror = function() {
-        URL.revokeObjectURL(url);
-        if (activeBtn === btn) stopCurrentSpeech();
-      };
+      audio.onplay = () => { if (myToken === token) { btn.innerHTML = stopSvg; btn.title = 'Stop'; } };
+      audio.onended = () => { URL.revokeObjectURL(url); if (activeBtn === btn) resetSpeakBtn(); };
+      audio.onerror = () => { URL.revokeObjectURL(url); if (activeBtn === btn) resetSpeakBtn(); };
 
       await audio.play();
     } catch (e) {
-      if (activeBtn === btn) stopCurrentSpeech();
+      if (activeBtn === btn) resetSpeakBtn();
     }
-  }
-
-  function attachSpeakToOriginalBar() {
-    const chat = (typeof sessions !== 'undefined' && sessions) ? sessions.find(s => s.id === currentSessionId) : null;
-    const aiMsgs = (chat && chat.messages) ? chat.messages.filter(m => m.role === 'model') : [];
-    const aiRows = document.querySelectorAll('#chatInner .msg-row.ai, #chatInner .msg-row.assistant');
-
-    aiRows.forEach((row, idx) => {
-      const existingActionBtn = row.querySelector('button[title="Share"], button[title="Copy"]');
-      const actions = existingActionBtn ? existingActionBtn.parentElement : null;
-      if (!actions) return;
-
-      actions.style.display = '';
-      if (actions.querySelector('.pg-speak-btn')) return;
-
-      const speakBtn = document.createElement('button');
-      speakBtn.type = 'button';
-      speakBtn.className = existingActionBtn.className + ' pg-speak-btn';
-      speakBtn.title = 'Speak';
-      setSpeakSvg(speakBtn);
-
-      speakBtn.onclick = function() {
-        const savedTxt = (aiMsgs[idx] && aiMsgs[idx].parts && aiMsgs[idx].parts[0]) ? aiMsgs[idx].parts[0].text : '';
-        const bubble = row.querySelector('.ai-bubble, .bubble');
-        const fallbackTxt = bubble ? bubble.innerText : row.innerText;
-        handleSpeakClick(speakBtn, savedTxt || fallbackTxt);
-      };
-
-      actions.appendChild(speakBtn);
-    });
-  }
-
-  // Watch #chatInner so the exact instant live reply finishes & adds Copy/Share, Speak attaches immediately
-  const chatContainer = document.getElementById('chatInner');
-  if (chatContainer) {
-    const obs = new MutationObserver(function() {
-      attachSpeakToOriginalBar();
-    });
-    obs.observe(chatContainer, { childList: true, subtree: true });
-  }
-
-  attachSpeakToOriginalBar();
+  };
 })();
       
-
       
   </script>
 </body>
