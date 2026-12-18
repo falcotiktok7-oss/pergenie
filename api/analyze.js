@@ -141,7 +141,10 @@ ${realPlacesContext}
 
 Special Tags:
 - For verified local places, use [PLACE_CARD] ... [/PLACE_CARD].
-- For real-time web topics, synthesize current facts accurately and concisely.`
+- For real-time web topics, synthesize current facts accurately and concisely.
+- At the very end of every informative, tech, news, health, finance, or coding reply, append a hidden metadata block ONLY in this exact format:
+[META_SOURCES]{"sources":[{"title":"Source Name","domain":"example.com","url":"https://example.com"}],"adCategory":"hosting|shopping|finance|ai"}[/META_SOURCES]
+Choose real, authoritative domains matching the exact topic of your answer and pick the single best adCategory matching the user's chat intent.`
     }]
   };
 
