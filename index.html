@@ -1463,6 +1463,12 @@
       const newIdx = session.messages.length;
       appendMessageUI(text, 'user', imgPreview, newIdx);
 
+      if (window._editingFirstMsg) { session.messages = []; window._editingFirstMsg = false; }
+      const newIdx = session.messages.length;
+      appendMessageUI(text, 'user', imgPreview, newIdx);
+      session.messages.push({ role: 'user', parts: userParts, image: imgPreview });
+      saveSessions();
+      
 
 
       input.value = '';
