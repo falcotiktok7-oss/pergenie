@@ -886,71 +886,64 @@
         return;
       }
 
-      const input = document.getElementById('chatInput');
-      const micBtn = document.getElementById('micBtn') || document.querySelector('#inputPill button:last-of-type');
-
-      // Toggle stop if already recording
-      if (activeRecognition) {
-        try { activeRecognition.stop(); } catch (e) {}
-        return;
-      }
-
-      const baseText = (input && input.value) ? input.value.trim() + ' ' : '';
+      document.getElementById('inputPill').style.display = 'none';
+      document.getElementById('voiceDock').classList.add('active');
+      document.getElementById('voiceStatusText').textContent = 'Listening...';
       liveSpokenText = '';
+      isSpeakingNow = false;
+
+      startLiquidAnimation();
 
       activeRecognition = new SpeechRec();
       activeRecognition.lang = navigator.language || 'en-IN';
       activeRecognition.interimResults = true;
       activeRecognition.continuous = false;
 
-      if (micBtn) {
-        micBtn.style.background = '#ef4444';
-        micBtn.style.color = '#ffffff';
-      }
-      if (input) input.placeholder = 'Listening... speak now';
+      activeRecognition.onspeechstart = () => {
+        isSpeakingNow = true;
+        document.getElementById('voiceStatusText').textContent = 'Hearing you...';
+      };
+
+      activeRecognition.onspeechend = () => {
+        isSpeakingNow = false;
+      };
 
       activeRecognition.onresult = (ev) => {
+        isSpeakingNow = true;
         let transcript = '';
         for (let i = 0; i < ev.results.length; i++) {
           transcript += ev.results[i][0].transcript;
         }
         liveSpokenText = transcript.trim();
-        if (input) {
-          input.value = baseText + liveSpokenText;
-          input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (liveSpokenText) {
+          document.getElementById('voiceStatusText').textContent = liveSpokenText;
         }
       };
 
       activeRecognition.onend = () => {
-        activeRecognition = null;
-        if (micBtn) {
-          micBtn.style.background = '';
-          micBtn.style.color = '';
-        }
-        if (input) {
-          input.placeholder = 'Ask questions';
-          input.dispatchEvent(new Event('input', { bubbles: true }));
+        const finalSpeech = liveSpokenText;
+        exitVoiceMode(false);
+        if (finalSpeech) {
+          const input = document.getElementById('chatInput');
+          input.value = finalSpeech;
+          sendMessage();
         }
       };
 
       activeRecognition.onerror = (err) => {
-        activeRecognition = null;
-        if (micBtn) {
-          micBtn.style.background = '';
-          micBtn.style.color = '';
-        }
-        if (input) input.placeholder = 'Ask questions';
         if (err.error === 'not-allowed') {
           alert('Please allow Microphone permission in browser settings.');
         }
+        exitVoiceMode(false);
       };
 
       try {
         activeRecognition.start();
       } catch (e) {
-        activeRecognition = null;
+        exitVoiceMode(false);
       }
     }
+
 
 
     function exitVoiceMode(shouldSendNow) {
