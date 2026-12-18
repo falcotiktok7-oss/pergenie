@@ -151,48 +151,7 @@ Special Tags:
 
   try {
     const needsLiveWeb = /\b(today|latest|news|trending|live|score|price|weather|current|2026|aaj|khabar|taaza)\b/i.test(lastUserMsg);
-    const isCodeReq = /\b(code|html|css|js|javascript|app|game|website|calculator|dashboard|banao|design|script|ui|page|continue)\b/i.test(lastUserMsg);
-    const groqKey = (process.env.GROQ_API_KEY || '').trim();
 
-    // 1. For Code/Apps/Games: Use Ultra-Fast Groq (300+ tokens/sec) first so full code finishes in 2 seconds with ZERO timeout!
-    if (isCodeReq && groqKey) {
-      const groqMsgs = [
-        { role: 'system', content: systemInstruction.parts[0].text },
-        ...history.map(m => ({
-          role: m.role === 'model' ? 'assistant' : 'user',
-          content: (m.parts || []).map(p => p.text || '').join('\n')
-        }))
-      ];
-      const gHost = ['api', 'groq', 'com'].join('.');
-      const groqFastRes = await fetch('https://' + gHost + '/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': 'Bearer ' + groqKey,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
-          messages: groqMsgs,
-          temperature: 0.4,
-          max_tokens: 8192
-        })
-      });
-
-      if (groqFastRes.ok) {
-        const gData = await groqFastRes.json();
-        const gText = gData?.choices?.[0]?.message?.content || '';
-        if (gText) {
-          res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-          res.setHeader('Cache-Control', 'no-cache, no-transform');
-          res.setHeader('Connection', 'keep-alive');
-          res.write(`data: ${JSON.stringify({ text: gText })}\n\n`);
-          res.write('data: [DONE]\n\n');
-          return res.end();
-        }
-      }
-    }
-
-    // 2. Primary Gemini with thinkingBudget: 0 (Zero 10-second thinking freeze!)
     let response = await fetch(streamUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -200,11 +159,7 @@ Special Tags:
         systemInstruction,
         contents: history,
         ...(needsLiveWeb ? { tools: [{ googleSearch: {} }] } : {}),
-        generationConfig: {
-          temperature: 0.5,
-          maxOutputTokens: 8192,
-          thinkingConfig: { thinkingBudget: 0 }
-        }
+        generationConfig: { temperature: 0.5, maxOutputTokens: 8192 }
       })
     });
 
@@ -215,53 +170,49 @@ Special Tags:
         body: JSON.stringify({
           systemInstruction,
           contents: history,
-          generationConfig: {
-            temperature: 0.5,
-            maxOutputTokens: 8192,
-            thinkingConfig: { thinkingBudget: 0 }
-          }
+          generationConfig: { temperature: 0.5, maxOutputTokens: 8192 }
         })
       });
-    }
-
-    if (!response.ok && groqKey) {
-      const groqMsgs = [
-        { role: 'system', content: systemInstruction.parts[0].text },
-        ...history.map(m => ({
-          role: m.role === 'model' ? 'assistant' : 'user',
-          content: (m.parts || []).map(p => p.text || '').join('\n')
-        }))
-      ];
-      const gHost = ['api', 'groq', 'com'].join('.');
-      const groqRes = await fetch('https://' + gHost + '/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': 'Bearer ' + groqKey,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
-          messages: groqMsgs,
-          temperature: 0.5,
-          max_tokens: 8192
-        })
-      });
-      if (groqRes.ok) {
-        const gData = await groqRes.json();
-        const gText = gData?.choices?.[0]?.message?.content || '';
-        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-        res.setHeader('Cache-Control', 'no-cache, no-transform');
-        res.setHeader('Connection', 'keep-alive');
-        res.write(`data: ${JSON.stringify({ text: gText })}\n\n`);
-        res.write('data: [DONE]\n\n');
-        return res.end();
-      }
     }
 
     if (!response.ok) {
+      const groqKey = process.env.GROQ_API_KEY;
+      if (groqKey) {
+        const groqMsgs = [
+          { role: 'system', content: systemInstruction.parts[0].text },
+          ...history.map(m => ({
+            role: m.role === 'model' ? 'assistant' : 'user',
+            content: (m.parts || []).map(p => p.text || '').join('\n')
+          }))
+        ];
+        const groqRes = await fetch('https://groq.com', {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer ' + groqKey,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: 'llama-3.3-70b-versatile',
+            messages: groqMsgs,
+            temperature: 0.5,
+            max_tokens: 8192
+          })
+        });
+        if (groqRes.ok) {
+          const gData = await groqRes.json();
+          const gText = gData?.choices?.[0]?.message?.content || '';
+          res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache, no-transform');
+          res.setHeader('Connection', 'keep-alive');
+          res.write(`data: ${JSON.stringify({ text: gText })}\n\n`);
+          res.write('data: [DONE]\n\n');
+          return res.end();
+        }
+      }
       const errData = await response.json();
       return res.status(500).json({ error: errData?.error?.message || 'AI Stream Error' });
     }
+
 
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -320,4 +271,4 @@ Special Tags:
   } catch (error) {
     res.status(500).json({ error: 'Network error: ' + error.message });
   }
-  }
+}
