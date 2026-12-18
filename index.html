@@ -2468,6 +2468,118 @@ function openFullImageViewer(src) {
   };
 })();
       
+
+/* === FIREBASE FIRESTORE MULTI-DEVICE CLOUD SYNC === */
+(function() {
+  if (typeof firebase === 'undefined' || !firebase.firestore) return;
+  const cloudDb = firebase.firestore();
+  let syncTimer = null;
+
+  async function pullChatsFromCloud(uid) {
+    if (!uid) return;
+    try {
+      const snap = await cloudDb.collection('users').doc(uid).collection('chats').get();
+      if (snap.empty) {
+        // Upload existing local chats to cloud on first login
+        if (Array.isArray(sessions)) {
+          for (const s of sessions) {
+            if (s && s.messages && s.messages.length > 0) {
+              await cloudDb.collection('users').doc(uid).collection('chats').doc(String(s.id)).set({
+                id: s.id,
+                title: s.title || 'New Chat',
+                messages: s.messages,
+                updatedAt: s.updatedAt || Date.now()
+              });
+            }
+          }
+        }
+        return;
+      }
+
+      const cloudMap = new Map();
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (d && d.id) cloudMap.set(String(d.id), d);
+      });
+
+      // Merge cloud chats with local sessions
+      if (Array.isArray(sessions)) {
+        sessions.forEach(localChat => {
+          const key = String(localChat.id);
+          if (!cloudMap.has(key) && localChat.messages && localChat.messages.length > 0) {
+            cloudMap.set(key, localChat);
+          }
+        });
+      }
+
+      const merged = Array.from(cloudMap.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      if (merged.length > 0) {
+        sessions = merged;
+        localStorage.setItem('pergenie_sessions', JSON.stringify(sessions));
+        if (typeof renderHistory === 'function') renderHistory();
+        const active = sessions.find(s => String(s.id) === String(currentSessionId));
+        if (active && active.messages && active.messages.length > 0 && typeof renderMessages === 'function') {
+          renderMessages();
+        }
+      }
+    } catch (err) {
+      console.warn('Cloud sync pull skipped:', err.message);
+    }
+  }
+
+  function pushActiveChatToCloud() {
+    const user = firebase.auth().currentUser || currentAuthUser;
+    if (!user || !user.uid || !Array.isArray(sessions)) return;
+    const active = sessions.find(s => String(s.id) === String(currentSessionId));
+    if (!active || !active.messages || active.messages.length === 0) return;
+
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(async () => {
+      try {
+        active.updatedAt = Date.now();
+        await cloudDb.collection('users').doc(user.uid).collection('chats').doc(String(active.id)).set({
+          id: active.id,
+          title: active.title || 'New Chat',
+          messages: active.messages,
+          updatedAt: active.updatedAt
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Cloud sync push skipped:', err.message);
+      }
+    }, 600);
+  }
+
+  // Listen for login / device switch
+  firebase.auth().onAuthStateChanged(user => {
+    if (user && user.uid) {
+      pullChatsFromCloud(user.uid);
+    }
+  });
+
+  // Sync automatically whenever saveSessions() runs
+  const origSaveSessions = window.saveSessions;
+  if (typeof origSaveSessions === 'function') {
+    window.saveSessions = function() {
+      const res = origSaveSessions.apply(this, arguments);
+      pushActiveChatToCloud();
+      return res;
+    };
+  }
+
+  // Delete from cloud too when user deletes a chat
+  const origDeleteChat = window.deleteChat;
+  if (typeof origDeleteChat === 'function') {
+    window.deleteChat = function(id) {
+      const res = origDeleteChat.apply(this, arguments);
+      const user = firebase.auth().currentUser || currentAuthUser;
+      if (user && user.uid && id) {
+        cloudDb.collection('users').doc(user.uid).collection('chats').doc(String(id)).delete().catch(() => {});
+      }
+      return res;
+    };
+  }
+})();
+      
       
   </script>
 </body>
