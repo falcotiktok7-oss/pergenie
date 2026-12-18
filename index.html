@@ -3716,6 +3716,238 @@ function openFullImageViewer(src) {
   }
 })();
               
+      /* === FULL SAAS CORE: SMART AI MODES SWITCHER + PERSONAL MEMORY VAULT === */
+(function() {
+  const st = document.createElement('style');
+  st.textContent = `
+    #pgModesBar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 4px 8px 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: 760px;
+      margin: 0 auto;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    #pgModesBar::-webkit-scrollbar { display: none; }
+    .pg-mode-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border-subtle, rgba(0,0,0,0.1));
+      background: var(--bg-surface, #f8fafc);
+      color: var(--text-secondary, #475569);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .pg-mode-chip.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    }
+    .pg-mem-chip {
+      margin-left: auto;
+      border-style: dashed;
+    }
+    #pgMemModalBackdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 99998;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #pgMemModalBackdrop.open { display: flex; }
+    .pg-mem-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-main, #ffffff);
+      color: var(--text-primary, #0f172a);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.22);
+      border: 1px solid var(--border-subtle, rgba(0,0,0,0.08));
+    }
+    .pg-mem-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .pg-mem-title { font-size: 16px; font-weight: 700; }
+    .pg-mem-desc { font-size: 12.5px; color: var(--text-secondary, #64748b); margin-bottom: 12px; line-height: 1.45; }
+    .pg-mem-textarea {
+      width: 100%;
+      min-height: 110px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle, rgba(0,0,0,0.14));
+      background: var(--bg-surface, #f8fafc);
+      color: var(--text-primary, #0f172a);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+      resize: vertical;
+      box-sizing: border-box;
+      outline: none;
+    }
+    .pg-mem-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .pg-mem-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-subtle, rgba(0,0,0,0.12));
+      background: var(--bg-surface, #f1f5f9);
+      color: var(--text-primary, #0f172a);
+    }
+    .pg-mem-btn.primary {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+  `;
+  document.head.appendChild(st);
+
+  const MODES = [
+    { id: 'fast', label: 'Fast', svg: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>', hint: '' },
+    { id: 'deep', label: 'Deep Think', svg: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>', hint: '[MODE: DEEP THINK — Provide thorough, step-by-step expert analysis, edge cases, and structured architecture.] ' },
+    { id: 'deals', label: 'Deal Finder', svg: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>', hint: '[MODE: DEAL FINDER — Compare best models, pros/cons table, and exact value-for-money recommendations.] ' },
+    { id: 'action', label: 'Action OS', svg: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>', hint: '[MODE: ACTION OS — Give an executable step-by-step action checklist, timeline, and ready-to-use templates.] ' }
+  ];
+
+  window._pgActiveMode = localStorage.getItem('pergenie_mode') || 'fast';
+
+  // Memory Vault Modal
+  const memBackdrop = document.createElement('div');
+  memBackdrop.id = 'pgMemModalBackdrop';
+  memBackdrop.innerHTML =
+    '<div class="pg-mem-card" onclick="event.stopPropagation()">' +
+      '<div class="pg-mem-head">' +
+        '<span class="pg-mem-title">Personal Memory Vault</span>' +
+        '<button type="button" class="pg-mem-btn" id="pgMemCloseX" style="padding:4px 9px;">✕</button>' +
+      '</div>' +
+      '<div class="pg-mem-desc">Save your name, work, goals, or preferences. PerGenie will remember this across every chat.</div>' +
+      '<textarea id="pgMemInput" class="pg-mem-textarea" placeholder="Example: My name is Rahul, I am building a SaaS startup in India, prefer crisp Hinglish answers..."></textarea>' +
+      '<div class="pg-mem-actions">' +
+        '<button type="button" class="pg-mem-btn" id="pgMemCancelBtn">Cancel</button>' +
+        '<button type="button" class="pg-mem-btn primary" id="pgMemSaveBtn">Save Memory</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(memBackdrop);
+
+  function openMemModal() {
+    document.getElementById('pgMemInput').value = localStorage.getItem('pergenie_user_memory') || '';
+    memBackdrop.classList.add('open');
+  }
+  function closeMemModal() {
+    memBackdrop.classList.remove('open');
+  }
+  memBackdrop.onclick = closeMemModal;
+  document.getElementById('pgMemCloseX').onclick = closeMemModal;
+  document.getElementById('pgMemCancelBtn').onclick = closeMemModal;
+  document.getElementById('pgMemSaveBtn').onclick = function() {
+    const val = (document.getElementById('pgMemInput').value || '').trim();
+    localStorage.setItem('pergenie_user_memory', val);
+    // Sync memory to Firebase if logged in
+    if (typeof firebase !== 'undefined' && firebase.auth && firebase.firestore) {
+      const u = firebase.auth().currentUser;
+      if (u && u.uid) {
+        firebase.firestore().collection('users').doc(u.uid).set({ personalMemory: val }, { merge: true }).catch(() => {});
+      }
+    }
+    closeMemModal();
+  };
+
+  // Pull memory from cloud on login
+  if (typeof firebase !== 'undefined' && firebase.auth && firebase.firestore) {
+    firebase.auth().onAuthStateChanged(u => {
+      if (u && u.uid) {
+        firebase.firestore().collection('users').doc(u.uid).get().then(doc => {
+          if (doc.exists && doc.data().personalMemory) {
+            localStorage.setItem('pergenie_user_memory', doc.data().personalMemory);
+          }
+        }).catch(() => {});
+      }
+    });
+  }
+
+  // Mount Modes Bar directly above #inputPill
+  function mountModesBar() {
+    const pill = document.getElementById('inputPill');
+    if (!pill || document.getElementById('pgModesBar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'pgModesBar';
+
+    MODES.forEach(m => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'pg-mode-chip' + (window._pgActiveMode === m.id ? ' active' : '');
+      chip.innerHTML = m.svg + '<span>' + m.label + '</span>';
+      chip.onclick = function() {
+        window._pgActiveMode = m.id;
+        localStorage.setItem('pergenie_mode', m.id);
+        bar.querySelectorAll('.pg-mode-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+      };
+      bar.appendChild(chip);
+    });
+
+    const memChip = document.createElement('button');
+    memChip.type = 'button';
+    memChip.className = 'pg-mode-chip pg-mem-chip';
+    memChip.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z"/><line x1="9" y1="21" x2="15" y2="21"/></svg><span>Memory</span>';
+    memChip.onclick = openMemModal;
+    bar.appendChild(memChip);
+
+    pill.parentNode.insertBefore(bar, pill);
+  }
+
+  mountModesBar();
+  setTimeout(mountModesBar, 300);
+
+  // Inject Active Mode & Personal Memory silently into /api/analyze requests
+  const origFetch = window.fetch;
+  window.fetch = function(url, opts) {
+    if (typeof url === 'string' && url.includes('/api/analyze') && opts && opts.body) {
+      try {
+        const bodyObj = JSON.parse(opts.body);
+        const modeObj = MODES.find(m => m.id === window._pgActiveMode) || MODES[0];
+        const savedMem = (localStorage.getItem('pergenie_user_memory') || '').trim();
+        const prefix = (savedMem ? '[USER MEMORY: ' + savedMem + '] ' : '') + (modeObj.hint || '');
+
+        if (prefix && Array.isArray(bodyObj.history) && bodyObj.history.length > 0) {
+          const lastIdx = bodyObj.history.length - 1;
+          const lastTurn = bodyObj.history[lastIdx];
+          if (lastTurn && lastTurn.role === 'user' && Array.isArray(lastTurn.parts) && lastTurn.parts[0]) {
+            lastTurn.parts[0].text = prefix + (lastTurn.parts[0].text || '');
+            opts.body = JSON.stringify(bodyObj);
+          }
+        }
+      } catch (e) {}
+    }
+    return origFetch.apply(this, arguments);
+  };
+})();
       
       
   </script>
