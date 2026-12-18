@@ -182,7 +182,7 @@ Special Tags:
         contents: history,
         ...(needsLiveWeb ? { tools: [{ googleSearch: {} }] } : {}),
         generationConfig: {
-          temperature: 0.5,
+          temperature: 0.45,
           maxOutputTokens: 8192,
           thinkingConfig: { thinkingBudget: 0 }
         }
