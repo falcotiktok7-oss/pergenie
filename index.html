@@ -3123,15 +3123,51 @@ function openFullImageViewer(src) {
   };
 })();
     
-      /* === AUTO-CONTINUE INCOMPLETE CODE HELPER === */
+ /* === AUTO-CONTINUE & AUTO-MERGE INCOMPLETE CODE INTO ONE FULL APP === */
 (function() {
+  window._pgMergeNextCode = false;
+
+  function mergeContinuationIfNeeded() {
+    if (!window._pgMergeNextCode) return;
+    const chat = (typeof sessions !== 'undefined' && sessions) ? sessions.find(s => s.id === currentSessionId) : null;
+    if (!chat || !chat.messages || chat.messages.length < 3) return;
+
+    const lastMsg = chat.messages[chat.messages.length - 1];
+    const prevAiMsg = chat.messages[chat.messages.length - 3];
+    if (!lastMsg || lastMsg.role !== 'model' || !prevAiMsg || prevAiMsg.role !== 'model') return;
+
+    const part1Raw = (prevAiMsg.parts && prevAiMsg.parts[0]) ? (prevAiMsg.parts[0].text || '') : '';
+    const part2Raw = (lastMsg.parts && lastMsg.parts[0]) ? (lastMsg.parts[0].text || '') : '';
+    if (!part1Raw || !part2Raw) return;
+
+    // Extract code from Part 1 (unclosed) and Part 2
+    const m1 = part1Raw.match(/```[a-zA-Z0-9_-]*\s*\n([\s\S]*)$/);
+    const m2 = part2Raw.match(/```[a-zA-Z0-9_-]*\s*\n([\s\(\S\)]*?)(?:```|$)/);
+    if (!m1) return;
+
+    const code1 = m1[1].replace(/```\s*\$/, '');
+    const code2 = m2 ? m2[1] : part2Raw.replace(/^[\s\(\S\)]*?(?=<|let |const |var |function |ctx\.|\})/, '');
+    const combinedCode = code1 + '\n' + code2;
+    const isNowClosed = /<\/html>/i.test(combinedCode);
+
+    // Replace previous AI message with the unified full code and remove extra continuation turn
+    const introText = part1Raw.slice(0, m1.index).trim();
+    prevAiMsg.parts[0].text = (introText ? introText + '\n\n' : '') + '```html\n' + combinedCode + (isNowClosed ? '\n```' : '');
+    chat.messages.splice(chat.messages.length - 2, 2);
+
+    window._pgMergeNextCode = false;
+    if (typeof saveSessions === 'function') saveSessions();
+    if (typeof renderMessages === 'function') renderMessages();
+  }
+
   function checkIncompleteCode() {
     const chat = (typeof sessions !== 'undefined' && sessions) ? sessions.find(s => s.id === currentSessionId) : null;
     if (!chat || !chat.messages || !chat.messages.length) return;
     const lastMsg = chat.messages[chat.messages.length - 1];
     if (!lastMsg || lastMsg.role !== 'model') return;
+
     const txt = (lastMsg.parts && lastMsg.parts[0]) ? (lastMsg.parts[0].text || '') : '';
-    const fenceCount = (txt.match(/```/g) || []).length;
+    const fenceCount = (txt.match(/```/g) || new Array()).length;
     const hasUnclosedCode = (fenceCount % 2 === 1) || (/<html/i.test(txt) && !/<\/html>/i.test(txt));
 
     const rows = document.querySelectorAll('#chatInner .msg-row.ai, #chatInner .msg-row.assistant');
@@ -3151,24 +3187,35 @@ function openFullImageViewer(src) {
     contBtn.type = 'button';
     contBtn.className = 'msg-act-btn pg-cont-btn';
     contBtn.style.cssText = 'width:auto;padding:0 10px;gap:5px;font-size:12px;font-weight:600;color:#2563eb;border:1px solid rgba(37,99,235,0.28);border-radius:8px;';
-    contBtn.innerHTML = '⚡ Continue Code';
+    contBtn.innerHTML = '⚡ Continue & Merge Code';
     contBtn.onclick = function() {
       const inp = document.getElementById('chatInput');
       if (inp && typeof sendMessage === 'function') {
-        inp.value = 'Continue the exact code from where you stopped and finish till </html>.';
+        window._pgMergeNextCode = true;
+        inp.value = 'Continue ONLY the remaining code from the exact character where you stopped, without repeating previous lines, and end with </html>.';
         sendMessage();
       }
     };
     actions.appendChild(contBtn);
   }
 
+  const origSave = window.saveSessions;
+  if (typeof origSave === 'function') {
+    window.saveSessions = function() {
+      const res = origSave.apply(this, arguments);
+      setTimeout(mergeContinuationIfNeeded, 80);
+      setTimeout(checkIncompleteCode, 120);
+      return res;
+    };
+  }
+
   const chatInner = document.getElementById('chatInner');
   if (chatInner) {
     new MutationObserver(() => setTimeout(checkIncompleteCode, 120)).observe(chatInner, { childList: true, subtree: true });
   }
-  setTimeout(checkIncompleteCode, 500);
+  setTimeout(checkIncompleteCode, 400);
 })();
-      
+
       
   </script>
 </body>
