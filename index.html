@@ -3911,28 +3911,46 @@ function openFullImageViewer(src) {
   };
 })();
 
-/* === ISOLATE PROFILE PHOTO UPLOAD FROM CHAT ATTACHMENT === */
+/* === CLEAN CHAT IMAGE PREVIEW WHEN UPLOADING PROFILE PHOTO === */
 (function() {
   document.addEventListener('change', function(e) {
     const inp = e.target;
     if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'file') return;
 
-    // Check if Profile/Settings modal is currently visible on screen
-    const profModal = document.getElementById('profileModal') || document.getElementById('accountModal') || document.querySelector('.profile-modal.open, .modal-backdrop.open, [id*="profile"][style*="flex"], [id*="Profile"][style*="flex"]');
-    const isProfileUpload = inp.id.toLowerCase().includes('prof') || inp.id.toLowerCase().includes('avatar') || (profModal && profModal.offsetParent !== null);
+    // Check if any modal/overlay is open (Profile / Account settings)
+    const anyModalOpen = Array.from(document.querySelectorAll('div')).some(el => {
+      const style = window.getComputedStyle(el);
+      const z = parseInt(style.zIndex || '0', 10);
+      return z >= 50 && style.display !== 'none' && style.visibility !== 'hidden' && el.id !== 'pgSourcesSheet' && el.id !== 'pgCanvasModal' && el.offsetHeight > 180;
+    });
 
-    if (isProfileUpload) {
-      // Let profile upload run normally, ONLY clean up any accidental chat box preview
-      setTimeout(() => {
-        if (typeof removeImage === 'function') removeImage();
-        else if (typeof clearImage === 'function') clearImage();
-        else if (typeof clearImagePreview === 'function') clearImagePreview();
-        window.selectedImageBase64 = null;
-        window.currentImageBase64 = null;
-        const closePreviewBtn = document.querySelector('#inputPill button[onclick*="Image"], #inputPill .remove-img, .img-preview-close');
-        if (closePreviewBtn) closePreviewBtn.click();
-      }, 40);
-    }
+    const isProfileInput = /prof|avatar|user|pic|photo/i.test(inp.id || '') || anyModalOpen;
+    if (!isProfileInput) return;
+
+    // Let profile photo update normally, then wipe ONLY the chat input preview box
+    setTimeout(() => {
+      const pill = document.getElementById('inputPill');
+      if (pill) {
+        // Click any small close ('×' or '✕') button inside #inputPill
+        pill.querySelectorAll('button').forEach(b => {
+          const t = (b.textContent || '').trim();
+          if (t === '×' || t === '✕' || t === 'x' || t === 'X' || (b.className && /close|remove|clear|del/i.test(b.className))) {
+            b.click();
+          }
+        });
+        // Also hide any preview image wrapper inside #inputPill
+        pill.querySelectorAll('img').forEach(img => {
+          const box = img.parentElement;
+          if (box && box !== pill) box.style.display = 'none';
+        });
+      }
+      // Reset common global image variables so next text chat doesn't attach it
+      window.selectedImage = null;
+      window.selectedImageBase64 = null;
+      window.currentImageBase64 = null;
+      window.uploadedImageBase64 = null;
+      window.pendingImage = null;
+    }, 60);
   }, false);
 })();
 
