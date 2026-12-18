@@ -2580,6 +2580,211 @@ function openFullImageViewer(src) {
   }
 })();
       
+/* === PERGENIE LIVE CODE & APP CANVAS (1-TAP LIVE PREVIEW) === */
+(function() {
+  const st = document.createElement('style');
+  st.textContent = `
+    .pg-canvas-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      margin-top: 10px;
+      border-radius: 12px 12px 0 0;
+      background: rgba(37, 99, 235, 0.08);
+      border: 1px solid rgba(37, 99, 235, 0.22);
+      border-bottom: none;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .pg-canvas-bar + pre {
+      margin-top: 0 !important;
+      border-top-left-radius: 0 !important;
+      border-top-right-radius: 0 !important;
+    }
+    .pg-canvas-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pg-run-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pg-dl-btn {
+      background: var(--bg-surface, #ffffff);
+      color: var(--text-primary, #111827);
+      border: 1px solid var(--border-subtle, rgba(0,0,0,0.12));
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    #pgCanvasModal {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: var(--bg-main, #ffffff);
+      display: none;
+      flex-direction: column;
+    }
+    #pgCanvasModal.open {
+      display: flex;
+    }
+    .pg-canvas-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-subtle, rgba(0,0,0,0.1));
+      background: var(--bg-surface, #f8fafc);
+      gap: 8px;
+    }
+    .pg-canvas-title {
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pg-canvas-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pg-c-ctrl {
+      border: 1px solid var(--border-subtle, rgba(0,0,0,0.12));
+      background: var(--bg-main, #ffffff);
+      color: var(--text-primary, #111827);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pg-canvas-body {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      background: #e5e7eb;
+      overflow: hidden;
+    }
+    #pgCanvasFrame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
+      transition: width 0.22s ease;
+    }
+    #pgCanvasFrame.mobile-mode {
+      width: 375px;
+      max-width: 100%;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.2);
+    }
+  `;
+  document.head.appendChild(st);
+
+  // Build full-screen Live Canvas Modal once
+  const modal = document.createElement('div');
+  modal.id = 'pgCanvasModal';
+  modal.innerHTML = `
+    <div class="pg-canvas-top">
+      <div class="pg-canvas-title">⚡ PerGenie Live Canvas</div>
+      <div class="pg-canvas-controls">
+        <button type="button" class="pg-c-ctrl" id="pgCanvasMobileBtn">📱 Mobile</button>
+        <button type="button" class="pg-c-ctrl" id="pgCanvasReloadBtn">↻ Reload</button>
+        <button type="button" class="pg-c-ctrl" id="pgCanvasCloseBtn">✕ Close</button>
+      </div>
+    </div>
+    <div class="pg-canvas-body">
+      <iframe id="pgCanvasFrame" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const frame = document.getElementById('pgCanvasFrame');
+  const mobileBtn = document.getElementById('pgCanvasMobileBtn');
+  let activeHtmlCode = '';
+
+  mobileBtn.onclick = function() {
+    frame.classList.toggle('mobile-mode');
+    mobileBtn.textContent = frame.classList.contains('mobile-mode') ? '🖥️ Full' : '📱 Mobile';
+  };
+  document.getElementById('pgCanvasReloadBtn').onclick = function() {
+    if (activeHtmlCode) frame.srcdoc = activeHtmlCode;
+  };
+  document.getElementById('pgCanvasCloseBtn').onclick = function() {
+    modal.classList.remove('open');
+    frame.srcdoc = '';
+  };
+
+  function buildRunnableHtml(rawCode) {
+    const trimmed = (rawCode || '').trim();
+    if (/<!doctype html>|<html[\s>]/i.test(trimmed)) return trimmed;
+    return '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><style>body{font-family:system-ui,-apple-system,sans-serif;padding:16px;margin:0;}</style></head><body>' + trimmed + '</body></html>';
+  }
+
+  window.openPgLiveCanvas = function(rawCode) {
+    activeHtmlCode = buildRunnableHtml(rawCode);
+    frame.classList.remove('mobile-mode');
+    mobileBtn.textContent = '📱 Mobile';
+    frame.srcdoc = activeHtmlCode;
+    modal.classList.add('open');
+  };
+
+  function downloadHtmlFile(rawCode) {
+    const fullHtml = buildRunnableHtml(rawCode);
+    const blob = new Blob([fullHtml], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'pergenie-app.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function enhanceCodeBlocks() {
+    const pres = document.querySelectorAll('#chatInner .msg-row.ai pre, #chatInner .msg-row.assistant pre');
+    pres.forEach(pre => {
+      if (pre.dataset.pgCanvasAttached === '1') return;
+      const codeText = pre.innerText || '';
+      // Detect HTML / UI / Interactive Web code
+      const isWebCode = /<(html|body|div|button|input|form|canvas|style|script|h1|h2|table|svg)[\s>]/i.test(codeText) && codeText.length > 45;
+      if (!isWebCode) return;
+
+      pre.dataset.pgCanvasAttached = '1';
+      const bar = document.createElement('div');
+      bar.className = 'pg-canvas-bar';
+      bar.innerHTML = '<span>⚡ Interactive App / Web Code</span><div class="pg-canvas-btns"><button type="button" class="pg-run-btn">▶ Run Live App</button><button type="button" class="pg-dl-btn">⬇ HTML</button></div>';
+
+      bar.querySelector('.pg-run-btn').onclick = () => window.openPgLiveCanvas(pre.innerText);
+      bar.querySelector('.pg-dl-btn').onclick = () => downloadHtmlFile(pre.innerText);
+
+      pre.parentNode.insertBefore(bar, pre);
+    });
+  }
+
+  const chatInner = document.getElementById('chatInner');
+  if (chatInner) {
+    new MutationObserver(() => enhanceCodeBlocks()).observe(chatInner, { childList: true, subtree: true });
+  }
+  setTimeout(enhanceCodeBlocks, 400);
+})();
+      
       
   </script>
 </body>
