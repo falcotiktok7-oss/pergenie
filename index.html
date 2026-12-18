@@ -3840,7 +3840,69 @@ function openFullImageViewer(src) {
     });
   }
 
-          
+    // Mount Clean 4 Modes Bar directly above #inputPill
+  function mountModesBar() {
+    const pill = document.getElementById('inputPill');
+    if (!pill || document.getElementById('pgModesBar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'pgModesBar';
+
+    MODES.forEach(m => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'pg-mode-chip' + (window._pgActiveMode === m.id ? ' active' : '');
+      chip.innerHTML = m.svg + '<span>' + m.label + '</span>';
+      chip.onclick = function() {
+        window._pgActiveMode = m.id;
+        localStorage.setItem('pergenie_mode', m.id);
+        bar.querySelectorAll('.pg-mode-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+      };
+      bar.appendChild(chip);
+    });
+
+    pill.parentNode.insertBefore(bar, pill);
+  }
+
+  mountModesBar();
+  setTimeout(mountModesBar, 300);
+
+  // Inject Account Name + Auto-Learned Chat Context + Active Mode silently
+  const origFetch = window.fetch;
+  window.fetch = function(url, opts) {
+    if (typeof url === 'string' && url.includes('/api/analyze') && opts && opts.body) {
+      try {
+        const bodyObj = JSON.parse(opts.body);
+        const modeObj = MODES.find(m => m.id === window._pgActiveMode) || MODES[0];
+        const accName = getUserAccountName();
+        let learned = [];
+        try { learned = JSON.parse(localStorage.getItem('pergenie_auto_facts') || '[]'); } catch (e) {}
+
+        if (Array.isArray(bodyObj.history) && bodyObj.history.length > 0) {
+          const lastIdx = bodyObj.history.length - 1;
+          const lastTurn = bodyObj.history[lastIdx];
+          if (lastTurn && lastTurn.role === 'user' && Array.isArray(lastTurn.parts) && lastTurn.parts[0]) {
+            const rawUserMsg = lastTurn.parts[0].text || '';
+            autoLearnFromChat(rawUserMsg);
+
+            const friendContext =
+              '[PERSONA: Talk like a warm, smart, supportive friend' +
+              (accName ? ' to ' + accName : '') +
+              '. Naturally remember past chat context' +
+              (learned.length ? ' (' + learned.join(' | ') + ')' : '') +
+              ' without sounding robotic.] ' + (modeObj.hint || '');
+
+            lastTurn.parts[0].text = friendContext + rawUserMsg;
+            opts.body = JSON.stringify(bodyObj);
+          }
+        }
+      } catch (e) {}
+    }
+    return origFetch.apply(this, arguments);
+  };
+})();
+      
       
       
   </script>
