@@ -1216,38 +1216,22 @@
       const session = sessions.find(s => s.id === currentSessionId);
       if (!session || !session.messages[msgIndex]) return;
       const targetMsg = session.messages[msgIndex];
-      const oldText = (targetMsg.parts && targetMsg.parts[0] && targetMsg.parts[0].text) ? targetMsg.parts[0].text : '';
+      const oldText = (targetMsg.parts || []).map(p => p.text || '').join('\n');
 
-      // Restore image into attachedFile & show inside ChatGPT-style input card
-      if (targetMsg.image && targetMsg.image.startsWith('data:image')) {
-        const mimeMatch = targetMsg.image.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,/);
-        attachedFile = {
-          name: 'Edited-Image.jpg',
-          type: mimeMatch ? mimeMatch[1] : 'image/jpeg',
-          dataUrl: targetMsg.image
-        };
-        if (typeof showPgUnifiedCard === 'function') {
-          showPgUnifiedCard({ type: 'image', preview: targetMsg.image, name: 'Edited-Image.jpg' });
-        }
-      } else {
-        if (typeof clearAttachment === 'function') clearAttachment();
-      }
-
-      // Branch from this exact message index: keep messages BEFORE msgIndex, remove msgIndex & after
-      if (msgIndex > 0) {
-        session.messages = session.messages.slice(0, msgIndex);
-        saveSessions();
-        renderMessages();
-      } else {
-        window._editingFirstMsg = true;
-      }
+      // Remove edited message & everything after it immediately so it never creates a duplicate below
+      session.messages = session.messages.slice(0, msgIndex);
+      saveSessions();
+      renderMessages();
 
       const input = document.getElementById('chatInput');
-      input.value = oldText;
-      input.focus();
-      if (typeof autoGrowBox === 'function') autoGrowBox(input);
-      updateActionIcon();
+      if (input) {
+        input.value = oldText;
+        if (typeof autoGrowBox === 'function') autoGrowBox(input);
+        input.focus();
+        if (typeof updateActionIcon === 'function') updateActionIcon();
+      }
     }
+
 
 
 
