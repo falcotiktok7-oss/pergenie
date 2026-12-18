@@ -36,7 +36,7 @@ export default async function handler(req, res) {
 
     // 2. Fallback: Groq Deep Male Voice ("troy")
     if (groqKey) {
-      const groqUrl = 'https://' + 'https://groq.com';
+      const groqUrl = 'https://' + 'groq.com';
       const gRes = await fetch(groqUrl, {
         method: 'POST',
         headers: {
