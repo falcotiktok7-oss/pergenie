@@ -197,9 +197,10 @@ Special Tags:
           systemInstruction,
           contents: history,
           generationConfig: {
-            temperature: 0.5,
-            maxOutputTokens: 8192
-          }
+          temperature: 0.45,
+          maxOutputTokens: 8192,
+          thinkingConfig: { thinkingBudget: 0 }
+        }
         })
       });
     }
@@ -222,7 +223,7 @@ Special Tags:
         body: JSON.stringify({
           model: 'llama-3.3-70b-versatile',
           messages: groqMsgs,
-          temperature: 0.5,
+          temperature: 0.45,
           max_tokens: 8192
         })
       });
