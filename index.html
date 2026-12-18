@@ -3044,7 +3044,7 @@ function openFullImageViewer(src) {
     }
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(cleanText.slice(0, 900));
-    const isHindi = /[\u0900-\u097F]/.test(cleanText);
+        const isHindi = /[\u0900-\u097F]/.test(cleanText) || /\b(hai|hain|nahi|nhi|kya|kaise|kyu|bhai|aap|tum|mein|mera|karo|raha|rahi|batao|thik|bahut|liye|bhi|ko|ka|ki|ke|se)\b/i.test(cleanText);
     utter.lang = isHindi ? 'hi-IN' : 'en-US';
     utter.pitch = 0.86;
     utter.rate = 1.0;
