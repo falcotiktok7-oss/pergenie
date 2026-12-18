@@ -1459,10 +1459,7 @@
         const base64Data = attachedFile.dataUrl.split(',')[1];
         userParts.push({ inlineData: { mimeType: attachedFile.type, data: base64Data } });
       }
-      if (window._editingFirstMsg) { session.messages = []; window._editingFirstMsg = false; }
-      const newIdx = session.messages.length;
-      appendMessageUI(text, 'user', imgPreview, newIdx);
-
+      
       if (window._editingFirstMsg) { session.messages = []; window._editingFirstMsg = false; }
       const newIdx = session.messages.length;
       appendMessageUI(text, 'user', imgPreview, newIdx);
