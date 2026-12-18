@@ -2793,8 +2793,28 @@ function openFullImageViewer(src) {
     mobileBtn.textContent = frame.classList.contains('mobile-mode') ? '🖥️ Full' : '📱 Mobile';
   };
   document.getElementById('pgCanvasReloadBtn').onclick = function() {
-    if (activeHtmlCode) frame.srcdoc = activeHtmlCode;
+    if (!activeHtmlCode) return;
+    const bodyBox = frame.parentElement;
+    bodyBox.style.position = 'relative';
+    let loader = document.getElementById('pgCanvasLoader');
+    if (!loader) {
+      loader = document.createElement('div');
+      loader.id = 'pgCanvasLoader';
+      loader.style.cssText = 'position:absolute;inset:0;background:rgba(255,255,255,0.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:10;font-family:system-ui,sans-serif;font-size:13px;font-weight:600;color:#2563eb;';
+      loader.innerHTML = '<div style="width:28px;height:28px;border:3px solid rgba(37,99,235,0.2);border-top-color:#2563eb;border-radius:50%;animation:pgSpinSpeak 0.7s linear infinite;"></div><span>Reloading preview...</span>';
+      bodyBox.appendChild(loader);
+    }
+    loader.style.display = 'flex';
+    frame.onload = function() {
+      loader.style.display = 'none';
+    };
+    frame.srcdoc = '';
+    requestAnimationFrame(() => {
+      frame.srcdoc = activeHtmlCode;
+      setTimeout(() => { loader.style.display = 'none'; }, 1200);
+    });
   };
+
   document.getElementById('pgCanvasCloseBtn').onclick = function() {
     modal.classList.remove('open');
     frame.srcdoc = '';
