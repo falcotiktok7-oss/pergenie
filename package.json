@@ -1,0 +1,7 @@
+{
+  "name": "pergenie",
+  "private": true,
+  "dependencies": {
+    "edge-tts-universal": "^1.1.0"
+  }
+}
