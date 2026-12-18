@@ -3288,7 +3288,7 @@ function openFullImageViewer(src) {
   }
 })();
 
-      /* === CHATGPT-STYLE OVERLAPPING SOURCES PILL + <HR> + CONTEXTUAL SPONSORED AD CARD === */
+/* === CHATGPT-STYLE SOURCES BOTTOM SHEET (SMOOTH SLIDE-UP ABOVE CHATBOX) + REAL FAVICONS + AD CARD === */
 (function() {
   const st = document.createElement('style');
   st.textContent = `
@@ -3300,7 +3300,7 @@ function openFullImageViewer(src) {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 5px 11px 5px 6px;
+      padding: 5px 12px 5px 6px;
       border-radius: 999px;
       background: var(--bg-surface, #f8fafc);
       border: 1px solid var(--border-subtle, rgba(0,0,0,0.09));
@@ -3308,18 +3308,18 @@ function openFullImageViewer(src) {
       font-size: 13px;
       font-weight: 600;
       color: var(--text-secondary, #475569);
-      transition: background 0.15s;
+      transition: transform 0.15s ease, background 0.15s ease;
     }
     .pg-sources-pill:active {
-      opacity: 0.8;
+      transform: scale(0.97);
     }
     .pg-fav-stack {
       display: inline-flex;
       align-items: center;
     }
     .pg-fav-stack img {
-      width: 18px;
-      height: 18px;
+      width: 19px;
+      height: 19px;
       border-radius: 50%;
       object-fit: cover;
       background: #ffffff;
@@ -3329,38 +3329,119 @@ function openFullImageViewer(src) {
     .pg-fav-stack img:first-child {
       margin-left: 0;
     }
-    .pg-sources-drawer {
-      display: none;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 8px;
-      padding: 10px;
-      border-radius: 12px;
-      background: var(--bg-surface, #f8fafc);
-      border: 1px solid var(--border-subtle, rgba(0,0,0,0.08));
+    /* Smooth Bottom Sheet Modal Above Everything (z-index: 99999) */
+    #pgSourcesSheetBackdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 99998;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(3px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.26s ease;
     }
-    .pg-sources-drawer.open {
+    #pgSourcesSheetBackdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #pgSourcesSheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 99999;
+      max-width: 640px;
+      margin: 0 auto;
+      background: var(--bg-main, #ffffff);
+      color: var(--text-primary, #0f172a);
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.18);
+      padding: 10px 16px 26px 16px;
+      transform: translateY(105%);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 75vh;
       display: flex;
+      flex-direction: column;
     }
-    .pg-src-link {
+    #pgSourcesSheet.open {
+      transform: translateY(0);
+    }
+    .pg-sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.45);
+      margin: 0 auto 12px auto;
+      flex-shrink: 0;
+    }
+    .pg-sheet-head {
       display: flex;
       align-items: center;
-      gap: 8px;
-      text-decoration: none;
-      color: var(--text-primary, #0f172a);
-      font-size: 12.5px;
-      font-weight: 500;
-      padding: 4px 2px;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle, rgba(0,0,0,0.08));
+      margin-bottom: 10px;
+      flex-shrink: 0;
     }
-    .pg-src-link img {
-      width: 16px;
-      height: 16px;
+    .pg-sheet-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .pg-sheet-close {
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
+      border: 1px solid var(--border-subtle, rgba(0,0,0,0.1));
+      background: var(--bg-surface, #f1f5f9);
+      color: var(--text-primary, #0f172a);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
     }
-    .pg-src-domain {
+    .pg-sheet-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pg-src-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: var(--bg-surface, #f8fafc);
+      border: 1px solid var(--border-subtle, rgba(0,0,0,0.07));
+      text-decoration: none;
+      color: inherit;
+    }
+    .pg-src-card img {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .pg-src-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .pg-src-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary, #0f172a);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pg-src-host {
+      font-size: 11.5px;
       color: var(--text-secondary, #64748b);
-      font-size: 11px;
-      margin-left: auto;
+      margin-top: 2px;
     }
     .pg-ad-hr {
       border: none;
@@ -3379,19 +3460,13 @@ function openFullImageViewer(src) {
       box-shadow: 0 2px 10px rgba(0,0,0,0.03);
     }
     .pg-ad-thumb {
-      width: 104px;
-      min-height: 98px;
+      width: 100px;
+      min-height: 94px;
       flex-shrink: 0;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 10px;
       color: #ffffff;
-      font-weight: 800;
-      font-size: 13px;
-      text-align: center;
-      gap: 6px;
     }
     .pg-ad-body {
       flex: 1;
@@ -3409,9 +3484,6 @@ function openFullImageViewer(src) {
       gap: 6px;
     }
     .pg-ad-brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
       font-size: 12.5px;
       font-weight: 600;
       color: var(--text-primary, #0f172a);
@@ -3444,7 +3516,60 @@ function openFullImageViewer(src) {
   `;
   document.head.appendChild(st);
 
-  // Contextual Ad Catalog (Replace affiliate URLs anytime with your own partner links!)
+  // Create Bottom Sheet Modal once
+  const backdrop = document.createElement('div');
+  backdrop.id = 'pgSourcesSheetBackdrop';
+  const sheet = document.createElement('div');
+  sheet.id = 'pgSourcesSheet';
+  sheet.innerHTML =
+    '<div class="pg-sheet-handle"></div>' +
+    '<div class="pg-sheet-head">' +
+      '<span class="pg-sheet-title">Sources &amp; Citations</span>' +
+      '<button type="button" class="pg-sheet-close" id="pgSheetCloseBtn">✕</button>' +
+    '</div>' +
+    '<div class="pg-sheet-list" id="pgSheetList"></div>';
+  document.body.appendChild(backdrop);
+  document.body.appendChild(sheet);
+
+  function closeSourcesSheet() {
+    sheet.classList.remove('open');
+    backdrop.classList.remove('open');
+  }
+  backdrop.onclick = closeSourcesSheet;
+  document.getElementById('pgSheetCloseBtn').onclick = closeSourcesSheet;
+
+  function getFaviconUrl(domain) {
+    const cleanDom = (domain || 'google.com').replace(/^https?:\/\//, '').split('/')[0];
+    const gFavHost = ['www', 'google', 'com'].join('.');
+    return 'https://' + gFavHost + '/s2/favicons?domain=' + encodeURIComponent(cleanDom) + '&sz=64';
+  }
+
+  window._pgSourcesStore = window._pgSourcesStore || {};
+  let srcStoreIdx = 0;
+
+  window.openPgSourcesSheet = function(sid) {
+    const list = window._pgSourcesStore[sid] || [];
+    const listEl = document.getElementById('pgSheetList');
+    if (!listEl || !list.length) return;
+
+    listEl.innerHTML = list.map(s => {
+      const dom = (s.domain || 'google.com').replace(/^https?:\/\//, '').split('/')[0];
+      const safeUrl = (s.url && s.url.startsWith('http')) ? s.url : ('https://' + dom);
+      const fav = getFaviconUrl(dom);
+      return '<a class="pg-src-card" href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">' +
+               '<img src="' + fav + '" onerror="this.src=\'https://google.com\'" alt="">' +
+               '<div class="pg-src-info">' +
+                 '<div class="pg-src-name">' + (s.title || dom) + '</div>' +
+                 '<div class="pg-src-host">' + dom + '</div>' +
+               '</div>' +
+               '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>' +
+             '</a>';
+    }).join('');
+
+    backdrop.classList.add('open');
+    sheet.classList.add('open');
+  };
+
   const AD_CATALOG = {
     hosting: {
       brand: 'Hostinger / Domains',
@@ -3525,27 +3650,19 @@ function openFullImageViewer(src) {
     const sources = Array.isArray(meta.sources) && meta.sources.length ? meta.sources.slice(0, 4) : [];
     const ad = AD_CATALOG[meta.adCategory] || AD_CATALOG.ai;
 
-    const favIconsHtml = sources.map(s => {
-      const dom = (s.domain || 'google.com').replace(/^https?:\/\//, '').split('/')[0];
-      return '<img src="https://google.com' + encodeURIComponent(dom) + '&sz=64" alt="">';
-    }).join('');
+    const sid = 'pgs_' + (++srcStoreIdx);
+    window._pgSourcesStore[sid] = sources;
 
-    const linksListHtml = sources.map(s => {
-      const dom = (s.domain || 'google.com').replace(/^https?:\/\//, '').split('/')[0];
-      const safeUrl = s.url && s.url.startsWith('http') ? s.url : ('https://' + dom);
-      return '<a class="pg-src-link" href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">' +
-               '<img src="https://google.com' + encodeURIComponent(dom) + '&sz=64" alt="">' +
-               '<span>' + (s.title || dom) + '</span>' +
-               '<span class="pg-src-domain">' + dom + ' ↗</span>' +
-             '</a>';
+    const favIconsHtml = sources.map(s => {
+      const fav = getFaviconUrl(s.domain);
+      return '<img src="' + fav + '" onerror="this.src=\'https://google.com\'" alt="">';
     }).join('');
 
     const sourcesSection = sources.length ? (
-      '<div class="pg-sources-pill" onclick="this.nextElementSibling.classList.toggle(\'open\')">' +
+      '<div class="pg-sources-pill" onclick="openPgSourcesSheet(\'' + sid + '\')">' +
         '<div class="pg-fav-stack">' + favIconsHtml + '</div>' +
         '<span>Sources</span>' +
-      '</div>' +
-      '<div class="pg-sources-drawer">' + linksListHtml + '</div>'
+      '</div>'
     ) : '';
 
     const isProUser = localStorage.getItem('pergenie_pro') === '1';
@@ -3567,7 +3684,6 @@ function openFullImageViewer(src) {
     return '<div class="pg-meta-zone">' + sourcesSection + adSection + '</div>';
   }
 
-  // Strip [META_SOURCES] from bubble text and render Sources + <hr> + Ad Card right below .ai-actions
   function enhanceAiRepliesWithSourcesAndAds() {
     document.querySelectorAll('#chatInner .msg-row.ai, #chatInner .msg-row.assistant').forEach(row => {
       const bubble = row.querySelector('.ai-bubble, .bubble');
@@ -3599,6 +3715,7 @@ function openFullImageViewer(src) {
     });
   }
 })();
+              
       
       
   </script>
