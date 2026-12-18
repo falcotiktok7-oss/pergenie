@@ -886,7 +886,7 @@
         return;
       }
 
-      document.getElementById('inputPill').style.display = 'none';
+      document.getElementById('inputPill').style.setProperty('display', 'none', 'important');
       document.getElementById('voiceDock').classList.add('active');
       document.getElementById('voiceStatusText').textContent = 'Listening...';
       liveSpokenText = '';
@@ -960,7 +960,7 @@
       }
 
       document.getElementById('voiceDock').classList.remove('active');
-      document.getElementById('inputPill').style.display = 'flex';
+      document.getElementById('inputPill').style.setProperty('display', 'flex', 'important');
       updateActionIcon();
 
       if (shouldSendNow && liveSpokenText) {
