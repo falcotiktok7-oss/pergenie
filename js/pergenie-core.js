@@ -297,67 +297,81 @@
     a.remove();
   };
 
-  function bakePerGenieWatermark(rawDataUrl, cb) {
+    function bakePerGenieWatermark(imgUrl, cb) {
     const img = new Image();
+    img.crossOrigin = 'anonymous';
     img.onload = function() {
-      const w = img.width || 1024;
-      const h = img.height || 1024;
-      // Crop bottom 4.5% so any third-party corner tag is 100% removed
-      const cropH = Math.round(h * 0.955);
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = cropH;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, cropH, 0, 0, w, cropH);
+      try {
+        const w = img.naturalWidth || 1024;
+        const h = img.naturalHeight || 1024;
+        const cropH = Math.round(h * 0.955);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = cropH;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, cropH, 0, 0, w, cropH);
 
-      // Bake PerGenie Blue Opacity + Gemini Sparkle Pill at bottom-right
-      const pad = Math.round(w * 0.025);
-      const pillW = Math.round(w * 0.21);
-      const pillH = Math.round(w * 0.056);
-      const x = w - pillW - pad;
-      const y = cropH - pillH - pad;
-      const r = Math.round(pillH / 2);
+        const pad = Math.round(w * 0.025);
+        const pillW = Math.round(w * 0.22);
+        const pillH = Math.round(w * 0.056);
+        const x = w - pillW - pad;
+        const y = cropH - pillH - pad;
+        const r = Math.round(pillH / 2);
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(x, y, pillW, pillH, r);
-      ctx.fillStyle = 'rgba(37, 99, 235, 0.28)';
-      ctx.fill();
-      ctx.lineWidth = Math.max(1.5, w * 0.002);
-      ctx.strokeStyle = 'rgba(37, 99, 235, 0.55)';
-      ctx.stroke();
+        ctx.save();
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, pillW, pillH, r);
+        else ctx.rect(x, y, pillW, pillH);
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.30)';
+        ctx.fill();
+        ctx.lineWidth = Math.max(1.5, w * 0.002);
+        ctx.strokeStyle = 'rgba(37, 99, 235, 0.65)';
+        ctx.stroke();
 
-      // 4-point Gemini Sparkle Star
-      const cx = x + Math.round(pillH * 0.55);
-      const cy = y + Math.round(pillH * 0.5);
-      const sr = Math.round(pillH * 0.26);
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - sr);
-      ctx.quadraticCurveTo(cx, cy, cx + sr, cy);
-      ctx.quadraticCurveTo(cx, cy, cx, cy + sr);
-      ctx.quadraticCurveTo(cx, cy, cx - sr, cy);
-      ctx.quadraticCurveTo(cx, cy, cx, cy - sr);
-      ctx.fillStyle = '#2563eb';
-      ctx.fill();
+        const cx = x + Math.round(pillH * 0.55);
+        const cy = y + Math.round(pillH * 0.5);
+        const sr = Math.round(pillH * 0.26);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - sr);
+        ctx.quadraticCurveTo(cx, cy, cx + sr, cy);
+        ctx.quadraticCurveTo(cx, cy, cx, cy + sr);
+        ctx.quadraticCurveTo(cx, cy, cx - sr, cy);
+        ctx.quadraticCurveTo(cx, cy, cx, cy - sr);
+        ctx.fillStyle = '#2563eb';
+        ctx.fill();
 
-      // 'PerGenie' Brand Label
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 ' + Math.round(pillH * 0.44) + 'px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('PerGenie', cx + sr + Math.round(pillH * 0.22), cy + 1);
-      ctx.restore();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 ' + Math.round(pillH * 0.44) + 'px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('PerGenie', cx + sr + Math.round(pillH * 0.22), cy + 1);
+        ctx.restore();
 
-      cb(canvas.toDataURL('image/png', 0.95));
+        cb(canvas.toDataURL('image/png', 0.94));
+      } catch (err) {
+        cb(imgUrl);
+      }
     };
-    img.onerror = function() { cb(rawDataUrl); };
-    img.src = rawDataUrl;
+    img.onerror = function() {
+      if (!img.dataset.retried) {
+        img.dataset.retried = '1';
+        img.src = imgUrl.replace('model=flux&', '') + '&r=1';
+      } else {
+        cb(imgUrl);
+      }
+    };
+    img.src = imgUrl;
   }
 
-  async function renderGeneratedImageInChat(promptText) {
+  function renderGeneratedImageInChat(promptText) {
     const cleanSubject = promptText
       .replace(/^(create|generate|draw|make|paint|bana|banao|ek)\s+(an?\s+)?/i, '')
       .replace(/\b(image|picture|photo|art|wallpaper|tasveer|chitra|banao|bana\s*do|generate|ka|ki|ke)\b/gi, '')
       .replace(/\s+/g, ' ').trim() || promptText;
+
+    const proPrompt = cleanSubject + ', ultra realistic studio photography, 8k resolution, sharp focus, cinematic lighting, vibrant natural colors';
+    const seed = Math.floor(Math.random() * 999999);
+    const imgHost = ['image', 'pollinations', 'ai'].join('.');
+    const rawImgUrl = 'https://' + imgHost + '/prompt/' + encodeURIComponent(proPrompt) + '?width=1024&height=1024&model=flux&nologo=true&seed=' + seed;
 
     let session = (typeof sessions !== 'undefined' && Array.isArray(sessions)) ? sessions.find(s => s.id === currentSessionId) : null;
     if (!session && typeof createNewChat === 'function') {
@@ -367,8 +381,7 @@
     if (!session) return;
 
     session.messages.push({ role: 'user', parts: [{ text: promptText }] });
-    const pendingTag = '[PG_GEN_LOADING]' + cleanSubject + '[/PG_GEN_LOADING]';
-    session.messages.push({ role: 'model', parts: [{ text: pendingTag }] });
+    session.messages.push({ role: 'model', parts: [{ text: '[PG_GEN_LOADING]' + cleanSubject + '[/PG_GEN_LOADING]' }] });
 
     if (window._pgActiveMode === 'image') {
       window._pgActiveMode = 'fast';
@@ -376,31 +389,16 @@
     }
     if (typeof renderMessages === 'function') renderMessages();
 
-    try {
-      const res = await fetch('/api/generate-image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: cleanSubject })
-      });
-      const data = await res.json();
-      if (!res.ok || !data.imageDataUrl) throw new Error(data.error || 'Failed');
-
-      bakePerGenieWatermark(data.imageDataUrl, function(brandedDataUrl) {
-        const lastMsg = session.messages[session.messages.length - 1];
-        if (lastMsg && lastMsg.role === 'model') {
-          lastMsg.parts = [{ text: '[PG_GEN_IMG]' + brandedDataUrl + '|' + cleanSubject + '[/PG_GEN_IMG]' }];
-        }
-        if (typeof saveSessions === 'function') saveSessions();
-        if (typeof renderMessages === 'function') renderMessages();
-      });
-    } catch (e) {
+    bakePerGenieWatermark(rawImgUrl, function(finalUrl) {
       const lastMsg = session.messages[session.messages.length - 1];
       if (lastMsg && lastMsg.role === 'model') {
-        lastMsg.parts = [{ text: 'Could not generate image right now. Please try again.' }];
+        lastMsg.parts = [{ text: '[PG_GEN_IMG]' + finalUrl + '|' + cleanSubject + '[/PG_GEN_IMG]' }];
       }
+      if (typeof saveSessions === 'function') saveSessions();
       if (typeof renderMessages === 'function') renderMessages();
-    }
+    });
   }
+
 
   const origFmt = window.formatRichText;
   if (typeof origFmt === 'function') {
