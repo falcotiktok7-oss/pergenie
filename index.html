@@ -2184,7 +2184,8 @@ function openFullImageViewer(src) {
 
   document.addEventListener('change', function(e) {
     const inp = e.target;
-    if (inp && inp.type === 'file' && inp.files && inp.files[0]) {
+    if (!inp || inp.id !== 'fileInput') return;
+    if (inp.files && inp.files[0]) {
       const f = inp.files[0];
       if (f.type.startsWith('image/')) {
         const r = new FileReader();
@@ -2197,6 +2198,7 @@ function openFullImageViewer(src) {
       }
     }
   }, true);
+
 
   const origClear = window.clearAttachment;
   window.clearAttachment = function() {
