@@ -3921,7 +3921,52 @@ function openFullImageViewer(src) {
 })();
 
 
+/* === HARD LOCK: NEVER SHOW CHAT PREVIEW STRIP WHEN PROFILE MODAL IS USED === */
+(function() {
+  window._pgBlockChatAttachUntil = 0;
 
+  // 1. Whenever Profile Modal opens or Avatar input is clicked/changed, lock chat attachment for 4 seconds
+  document.addEventListener('click', function(e) {
+    if (e.target && (e.target.closest('#profileModal') || e.target.closest('[onclick*="openProfileModal"]'))) {
+      window._pgBlockChatAttachUntil = Date.now() + 4000;
+    }
+  }, true);
+
+  document.addEventListener('change', function(e) {
+    const inp = e.target;
+    if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'file') return;
+    const inProfile = inp.closest('#profileModal') || (inp.getAttribute('onchange') || '').includes('handleAvatarSelect');
+    if (inProfile) {
+      window._pgBlockChatAttachUntil = Date.now() + 4000;
+      if (typeof clearAttachment === 'function') clearAttachment();
+    }
+  }, true);
+
+  // 2. Wrap handleFileSelect so it CANNOT run during profile photo selection
+  const origHandleFile = window.handleFileSelect;
+  if (typeof origHandleFile === 'function') {
+    window.handleFileSelect = function(e) {
+      if (Date.now() < window._pgBlockChatAttachUntil) {
+        if (typeof clearAttachment === 'function') clearAttachment();
+        return;
+      }
+      return origHandleFile.apply(this, arguments);
+    };
+  }
+
+  // 3. Auto-clear #previewStrip if its image matches pendingAvatarDataUrl
+  const strip = document.getElementById('previewStrip');
+  const pImg = document.getElementById('previewImg');
+  if (strip && pImg) {
+    new MutationObserver(() => {
+      if (Date.now() < window._pgBlockChatAttachUntil || (typeof pendingAvatarDataUrl === 'string' && pendingAvatarDataUrl && pImg.src === pendingAvatarDataUrl)) {
+        if (typeof clearAttachment === 'function') clearAttachment();
+        strip.style.display = 'none';
+      }
+    }).observe(strip, { attributes: true, attributeFilter: ['style', 'class'] });
+  }
+})();
+      
       
       
   </script>
