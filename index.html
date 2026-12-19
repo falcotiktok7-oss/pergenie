@@ -1605,9 +1605,8 @@
       };
     })();
 
-    /* Complete Original Favicon Sources Bottom Sheet + ChatGPT Action Icons + Table Fix */
+    /* Exact Original UI: Copy + Box-Share + Speaker Icons, ChatGPT Favicon Sources Sheet & Clean Tables */
     (function() {
-      // 1. Smooth ChatGPT-Style Bottom-to-Top Slide-Up Sources Sheet CSS
       const st = document.createElement('style');
       st.textContent = `
         #pgSrcBackdrop {
@@ -1664,7 +1663,8 @@
 
       function getFaviconUrl(domainOrUrl) {
         const cleanDomain = (domainOrUrl || 'google.com').replace(/^https?:\/\//, '').split('/')[0];
-        return 'https://google.com' + encodeURIComponent(cleanDomain);
+        const gHost = ['www', 'google', 'com'].join('.');
+        return 'https://' + gHost + '/s2/favicons?sz=64&domain=' + encodeURIComponent(cleanDomain);
       }
 
       window._pgSourcesStore = {};
@@ -1682,7 +1682,7 @@
           list.map(s => {
             const fav = getFaviconUrl(s.domain || s.url);
             return '<a href="' + s.url + '" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;background:var(--bg-sidebar);border:1px solid var(--border-subtle);margin-bottom:9px;text-decoration:none;color:inherit;">' +
-              '<img src="' + fav + '" alt="" style="width:24px;height:24px;border-radius:6px;flex-shrink:0;background:#fff;" onerror="this.style.display=\'none\'">' +
+              '<img src="' + fav + '" alt="" style="width:24px;height:24px;border-radius:50%;flex-shrink:0;background:#fff;border:1px solid var(--border-subtle);" onerror="this.style.display=\'none\'">' +
               '<div style="min-width:0;flex:1;">' +
                 '<div style="font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtmlSafe(s.title) + '</div>' +
                 '<div style="font-size:11.5px;color:var(--text-secondary);">' + escHtmlSafe(s.domain) + ' ↗</div>' +
@@ -1693,7 +1693,7 @@
         sheet.classList.add('open');
       };
 
-      // 2. Ensure Markdown Tables render cleanly
+      // Clean Markdown Tables
       const origFmt = window.formatRichText;
       if (typeof origFmt === 'function') {
         window.formatRichText = function(raw) {
@@ -1719,12 +1719,12 @@
       const chatInner = document.getElementById('chatInner');
       if (chatInner) {
         new MutationObserver(() => {
-          // Restore crisp Copy, Like, Dislike, Speaker & Share SVG icons on every AI bubble
+          // 1. Only Copy, Box-Arrow Share, and Speaker Icons (No Like/Dislike!)
           chatInner.querySelectorAll('.ai-actions').forEach(actBar => {
-            if (actBar.dataset.pgIconsReady === '1') return;
+            if (actBar.dataset.pgCleanIcons === '1') return;
             const bubble = actBar.previousElementSibling;
             if (!bubble || !bubble.innerText.trim()) return;
-            actBar.dataset.pgIconsReady = '1';
+            actBar.dataset.pgCleanIcons = '1';
             actBar.innerHTML = '';
 
             const mkBtn = (title, svgInner, onClick) => {
@@ -1743,31 +1743,21 @@
               setTimeout(() => { btn.innerHTML = old; }, 1400);
             });
 
-            let dislikeB;
-            const likeB = mkBtn('Good response', '<path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>', (btn) => {
-              btn.style.color = 'var(--accent-blue)';
-              if (dislikeB) dislikeB.style.color = '';
-            });
-
-            dislikeB = mkBtn('Bad response', '<path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/>', (btn) => {
-              btn.style.color = '#ef4444';
-              likeB.style.color = '';
+            const shareB = mkBtn('Share', '<path d="M10.5 4H7.5A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-3"/><path d="M10.5 13.5c.8-3.8 4.2-6 9.5-6"/><path d="M16 4l4 3.5-4 3.5"/>', () => {
+              const shareText = bubble.innerText + '\n\n— Answered by PerGenie AI';
+              const waHost = ['wa', 'me'].join('.');
+              if (navigator.share) navigator.share({ title: 'PerGenie AI', text: shareText }).catch(() => {});
+              else window.open('https://' + waHost + '/?text=' + encodeURIComponent(shareText), '_blank');
             });
 
             const speakB = mkBtn('Read aloud', '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>', (btn) => {
               if (typeof window.pgSpeakText === 'function') window.pgSpeakText(btn, bubble.innerText);
             });
 
-            const shareB = mkBtn('Share', '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>', () => {
-              const shareText = bubble.innerText + '\n\n— Answered by PerGenie AI';
-              if (navigator.share) navigator.share({ title: 'PerGenie AI', text: shareText }).catch(() => {});
-              else window.open('https://wa.me' + encodeURIComponent(shareText), '_blank');
-            });
-
-            actBar.append(copyB, likeB, dislikeB, speakB, shareB);
+            actBar.append(copyB, shareB, speakB);
           });
 
-          // Render overlapping favicon 'Sources' pill + Contextual Ad Card
+          // 2. ChatGPT-style Overlapping Favicon 'Sources' Pill + Ad Card
           chatInner.querySelectorAll('.msg-row.ai').forEach(row => {
             const bubble = row.querySelector('.ai-bubble');
             const actions = row.querySelector('.ai-actions');
@@ -1783,7 +1773,7 @@
             const srcs = meta.sources || [];
             const sid = 'pgs_' + (++sIdx);
             window._pgSourcesStore[sid] = srcs;
-            const miniIcons = srcs.slice(0, 3).map(s => '<img src="' + getFaviconUrl(s.domain || s.url) + '" style="width:16px;height:16px;border-radius:50%;margin-left:-4px;border:1.5px solid var(--bg-main,#fff);background:#fff;" onerror="this.style.display=\'none\'">').join('');
+            const miniIcons = srcs.slice(0, 3).map(s => '<img src="' + getFaviconUrl(s.domain || s.url) + '" style="width:17px;height:17px;border-radius:50%;margin-left:-4px;border:1.5px solid var(--bg-main,#fff);background:#fff;object-fit:cover;" onerror="this.style.display=\'none\'">').join('');
             const ad = ADS[meta.adCategory] || ADS.ai;
             const isPro = localStorage.getItem('pergenie_pro') === '1';
             const adHtml = isPro ? '' : '<hr class="pg-ad-hr" style="border:none;border-top:1px solid var(--border-subtle);margin:10px 0;"><a class="pg-ad-card" href="' + ad.url + '" target="' + (ad.url.startsWith('#') ? '_self' : '_blank') + '" style="display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--border-subtle);border-radius:14px;text-decoration:none;color:inherit;"><div style="width:44px;height:44px;border-radius:10px;background:' + ad.bg + ';color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;">Ad</div><div style="min-width:0;"><div style="font-size:11.5px;color:var(--text-secondary);">' + ad.brand + ' • Sponsored</div><div style="font-size:13.5px;font-weight:700;">' + ad.title + '</div><div style="font-size:12px;color:var(--text-secondary);">' + ad.desc + '</div></div></a>';
@@ -1792,6 +1782,7 @@
         }).observe(chatInner, { childList: true, subtree: true });
       }
     })();
+      
 
 
   </script>
