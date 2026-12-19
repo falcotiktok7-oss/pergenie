@@ -286,16 +286,78 @@
     return rxImgIntent.test(t);
   }
 
-  function renderGeneratedImageInChat(promptText) {
+    window.pgDownloadBrandedImg = function(cid, slugName) {
+    const imgEl = document.getElementById(cid);
+    if (!imgEl || !imgEl.src) return;
+    const a = document.createElement('a');
+    a.href = imgEl.src;
+    a.download = 'pergenie-' + (slugName || 'studio-hd') + '.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  function bakePerGenieWatermark(rawDataUrl, cb) {
+    const img = new Image();
+    img.onload = function() {
+      const w = img.width || 1024;
+      const h = img.height || 1024;
+      // Crop bottom 4.5% so any third-party corner tag is 100% removed
+      const cropH = Math.round(h * 0.955);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = cropH;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, cropH, 0, 0, w, cropH);
+
+      // Bake PerGenie Blue Opacity + Gemini Sparkle Pill at bottom-right
+      const pad = Math.round(w * 0.025);
+      const pillW = Math.round(w * 0.21);
+      const pillH = Math.round(w * 0.056);
+      const x = w - pillW - pad;
+      const y = cropH - pillH - pad;
+      const r = Math.round(pillH / 2);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, y, pillW, pillH, r);
+      ctx.fillStyle = 'rgba(37, 99, 235, 0.28)';
+      ctx.fill();
+      ctx.lineWidth = Math.max(1.5, w * 0.002);
+      ctx.strokeStyle = 'rgba(37, 99, 235, 0.55)';
+      ctx.stroke();
+
+      // 4-point Gemini Sparkle Star
+      const cx = x + Math.round(pillH * 0.55);
+      const cy = y + Math.round(pillH * 0.5);
+      const sr = Math.round(pillH * 0.26);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - sr);
+      ctx.quadraticCurveTo(cx, cy, cx + sr, cy);
+      ctx.quadraticCurveTo(cx, cy, cx, cy + sr);
+      ctx.quadraticCurveTo(cx, cy, cx - sr, cy);
+      ctx.quadraticCurveTo(cx, cy, cx, cy - sr);
+      ctx.fillStyle = '#2563eb';
+      ctx.fill();
+
+      // 'PerGenie' Brand Label
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 ' + Math.round(pillH * 0.44) + 'px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('PerGenie', cx + sr + Math.round(pillH * 0.22), cy + 1);
+      ctx.restore();
+
+      cb(canvas.toDataURL('image/png', 0.95));
+    };
+    img.onerror = function() { cb(rawDataUrl); };
+    img.src = rawDataUrl;
+  }
+
+  async function renderGeneratedImageInChat(promptText) {
     const cleanSubject = promptText
       .replace(/^(create|generate|draw|make|paint|bana|banao|ek)\s+(an?\s+)?/i, '')
-      .replace(/\b(image|picture|photo|art|wallpaper|tasveer|chitra|banao|bana\s*do|ka|ki|ke)\b/gi, '')
+      .replace(/\b(image|picture|photo|art|wallpaper|tasveer|chitra|banao|bana\s*do|generate|ka|ki|ke)\b/gi, '')
       .replace(/\s+/g, ' ').trim() || promptText;
-
-    const proPrompt = cleanSubject + ', ultra realistic studio photography, 8k resolution, sharp focus, cinematic lighting, vibrant natural colors';
-    const seed = Math.floor(Math.random() * 999999);
-    const imgHost = ['image', 'pollinations', 'ai'].join('.');
-    const imgUrl = 'https://' + imgHost + '/prompt/' + encodeURIComponent(proPrompt) + '?width=1024&height=1024&model=flux&nologo=true&seed=' + seed;
 
     let session = (typeof sessions !== 'undefined' && Array.isArray(sessions)) ? sessions.find(s => s.id === currentSessionId) : null;
     if (!session && typeof createNewChat === 'function') {
@@ -305,43 +367,77 @@
     if (!session) return;
 
     session.messages.push({ role: 'user', parts: [{ text: promptText }] });
-    const aiReply = '**Generated HD Image:** *' + cleanSubject + '*\n\n[PG_GEN_IMG]' + imgUrl + '|' + cleanSubject + '[/PG_GEN_IMG]';
-    session.messages.push({ role: 'model', parts: [{ text: aiReply }] });
+    const pendingTag = '[PG_GEN_LOADING]' + cleanSubject + '[/PG_GEN_LOADING]';
+    session.messages.push({ role: 'model', parts: [{ text: pendingTag }] });
 
     if (window._pgActiveMode === 'image') {
       window._pgActiveMode = 'fast';
       syncModeIndicator();
     }
-    if (typeof saveSessions === 'function') saveSessions();
     if (typeof renderMessages === 'function') renderMessages();
+
+    try {
+      const res = await fetch('/api/generate-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: cleanSubject })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.imageDataUrl) throw new Error(data.error || 'Failed');
+
+      bakePerGenieWatermark(data.imageDataUrl, function(brandedDataUrl) {
+        const lastMsg = session.messages[session.messages.length - 1];
+        if (lastMsg && lastMsg.role === 'model') {
+          lastMsg.parts = [{ text: '[PG_GEN_IMG]' + brandedDataUrl + '|' + cleanSubject + '[/PG_GEN_IMG]' }];
+        }
+        if (typeof saveSessions === 'function') saveSessions();
+        if (typeof renderMessages === 'function') renderMessages();
+      });
+    } catch (e) {
+      const lastMsg = session.messages[session.messages.length - 1];
+      if (lastMsg && lastMsg.role === 'model') {
+        lastMsg.parts = [{ text: 'Could not generate image right now. Please try again.' }];
+      }
+      if (typeof renderMessages === 'function') renderMessages();
+    }
   }
 
   const origFmt = window.formatRichText;
   if (typeof origFmt === 'function') {
+    const loadRx = new RegExp('\\[PG_GEN_LOADING\\]([\\s\\S]*?)\\[\\/PG_GEN_LOADING\\]', 'g');
     const imgTagRx = new RegExp('\\[PG_GEN_IMG\\]([\\s\\S]*?)\\|([\\s\\S]*?)\\[\\/PG_GEN_IMG\\]', 'g');
+    let genCardCount = 0;
+
     window.formatRichText = function(raw) {
       if (!raw || typeof raw !== 'string') return origFmt.apply(this, arguments);
-      const imgCards = [];
-      const cleanedRaw = raw.replace(imgTagRx, function(_, rawUrl, rawCap) {
+      const cards = [];
+
+      let cleanedRaw = raw.replace(loadRx, function(_, cap) {
+        const tok = 'PGGENLOADTOKEN' + cards.length + 'END';
+        cards.push({
+          tok: tok,
+          html: '<div class="pg-gen-img-card" style="padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:260px;background:linear-gradient(135deg,rgba(37,99,235,0.08),rgba(37,99,235,0.18));gap:10px;">' +
+                  '<div style="width:34px;height:34px;border-radius:50%;border:3px solid rgba(37,99,235,0.2);border-top-color:#2563eb;animation:pgSpinPrev 0.75s linear infinite;"></div>' +
+                  '<span style="font-size:12.5px;font-weight:700;color:#2563eb;">Creating "' + (cap || 'HD Art').trim() + '"...</span>' +
+                '</div>'
+        });
+        return '\n' + tok + '\n';
+      });
+
+      cleanedRaw = cleanedRaw.replace(imgTagRx, function(_, rawUrl, rawCap) {
         const cleanUrl = (rawUrl || '').replace(/<[^>]*>/g, '').replace(/\s+/g, '').trim();
         const cleanCap = (rawCap || 'AI Art').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-        const tok = 'PGGENIMGTOKEN' + imgCards.length + 'END';
-        const geminiBlueBadge =
-          '<div title="Generated with Gemini AI" style="position:absolute;bottom:10px;right:10px;z-index:2;width:30px;height:30px;border-radius:10px;background:rgba(37,99,235,0.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(37,99,235,0.42);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(37,99,235,0.25);pointer-events:none;">' +
-            '<svg width="17" height="17" viewBox="0 0 24 24" fill="#2563eb"><path d="M12 2C12.4 7.2 16.8 11.6 22 12C16.8 12.4 12.4 16.8 12 22C11.6 16.8 7.2 12.4 2 12C7.2 11.6 11.6 7.2 12 2Z"/></svg>' +
-          '</div>';
+        const slug = cleanCap.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'art';
+        const cid = 'pgGenImg_' + (++genCardCount);
+        const tok = 'PGGENIMGTOKEN' + cards.length + 'END';
 
-        imgCards.push({
+        cards.push({
           tok: tok,
-          html: '<div class="pg-gen-img-card" style="position:relative;">' +
-                  '<div style="position:relative;width:100%;min-height:260px;background:linear-gradient(135deg,rgba(37,99,235,0.08),rgba(37,99,235,0.18));display:flex;align-items:center;justify-content:center;">' +
-                    '<span style="position:absolute;font-size:12px;font-weight:700;color:#2563eb;letter-spacing:0.4px;">Creating HD Image...</span>' +
-                    '<img src="' + cleanUrl + '" alt="' + cleanCap + '" loading="eager" style="position:relative;z-index:1;width:100%;min-height:260px;display:block;aspect-ratio:1/1;object-fit:cover;" onload="if(this.previousSibling)this.previousSibling.style.display=\'none\';" onerror="if(!this.dataset.retried){this.dataset.retried=\'1\';this.src=this.src.replace(\'model=flux&\',\'\')+\'&r=1\';}">' +
-                    geminiBlueBadge +
-                  '</div>' +
+          html: '<div class="pg-gen-img-card">' +
+                  '<img id="' + cid + '" src="' + cleanUrl + '" alt="' + cleanCap + '" onclick="if(typeof openFullImageViewer===\'function\')openFullImageViewer(this.src)" style="width:100%;display:block;aspect-ratio:1/1;object-fit:cover;cursor:zoom-in;">' +
                   '<div class="pg-gen-img-bar">' +
-                    '<span>HD AI Studio</span>' +
-                    '<a class="pg-gen-dl-btn" href="' + cleanUrl + '" target="_blank" rel="noopener noreferrer">Open / Save HD</a>' +
+                    '<span>PerGenie Studio</span>' +
+                    '<button type="button" class="pg-gen-dl-btn" style="border:none;cursor:pointer;" onclick="pgDownloadBrandedImg(\'' + cid + '\',\'' + slug + '\')">Save HD</button>' +
                   '</div>' +
                 '</div>'
         });
@@ -349,10 +445,11 @@
       });
 
       let out = origFmt.call(this, cleanedRaw);
-      imgCards.forEach(c => { out = out.replace(c.tok, c.html); });
+      cards.forEach(c => { out = out.replace(c.tok, c.html); });
       return out;
     };
   }
+
 
   function triggerImageIfMatched() {
     const inp = document.getElementById('chatInput');
