@@ -2897,7 +2897,8 @@ function openFullImageViewer(src) {
       if (!rawText || typeof rawText !== 'string') return origFormat.apply(this, arguments);
       const blocks = [];
       // Match both closed ```...``` and still-streaming open ```... blocks
-      const replaced = rawText.replace(/```([a-zA-Z0-9_-]*)\n([\s\(\S\)]*?)(?:```|$)/g, function(_, lang, codeBody) {
+        const codeRx = new RegExp('```([a-zA-Z0-9_-]*)\\s*\\n([\\s\(\S\)]*?)(?:```|$)', 'g');
+        const replaced = rawText.replace(codeRx, function(_, lang, codeBody) {
         const cid = 'pgc_' + (++codeCounter);
         const cleanCode = codeBody.replace(/\n$/, '');
         window._pgCodeStore[cid] = cleanCode;
