@@ -1,6 +1,6 @@
-/* === PERGENIE SAAS CORE MODULE (CLEAN + MENU, AI IMAGE GENERATOR, SAFE SYNC & PRO) === */
+/* === PERGENIE SAAS CORE MODULE (COMPLETE & ZERO-SYNTAX-ERROR EDITION) === */
 (function() {
-  // 1. Hide horizontal modes bar permanently & style sleek ChatGPT-like '+' Action Popover + Image Card
+  // 1. Hide horizontal modes bar & style sleek '+' Popover + AI Image Card + Pro Modal
   const coreStyle = document.createElement('style');
   coreStyle.textContent = `
     #pgModesBar { display: none !important; }
@@ -71,6 +71,7 @@
     }
     .pg-gen-img-card img {
       width: 100%;
+      min-height: 220px;
       display: block;
       aspect-ratio: 1 / 1;
       object-fit: cover;
@@ -93,7 +94,6 @@
       font-size: 11.5px;
       font-weight: 700;
     }
-
     #pgProBackdrop {
       position: fixed;
       inset: 0;
@@ -168,7 +168,7 @@
   `;
   document.head.appendChild(coreStyle);
 
-  // 2. Build '+' Action Popover Menu (Upload, Create Image, Fast, Deep Think, Deal Finder, Action OS)
+  // 2. Build '+' Action Popover Menu
   const pop = document.createElement('div');
   pop.id = 'pgPlusPopover';
   pop.innerHTML =
@@ -265,7 +265,6 @@
     }
   }, true);
 
-
   pop.addEventListener('click', function(e) {
     const item = e.target.closest('.pg-plus-item');
     if (!item) return;
@@ -288,17 +287,19 @@
     }
   });
 
-  // 3. Free HD AI Image Generator
+  // 3. Free HD AI Image Generator (Zero ASCII Art!)
+  const rxCodeTask = new RegExp('\\b(code|app|game|website|calculator|script|html|css|js|song|story|essay|email|letter|list|plan)\\b', 'i');
+  const rxImgDirect = new RegExp('\\b(generate|create|draw|make|paint)\\s+(an?\\s+)?(image|picture|photo|wallpaper|logo|art|poster)\\b|\\b(image|photo|tasveer|chitra|logo|wallpaper)\\s+(banao|bana\\s*do|generate\\s*karo)\\b|\\b(ek|a|an)\\s+[a-z0-9\\s]{2,25}\\s+(banao|bana\\s*do|draw\\s*karo)\\b', 'i');
+
   function isImageGenPrompt(txt) {
     if (window._pgActiveMode === 'image') return true;
     const t = (txt || '').trim();
-    if (/\b(code|app|game|website|calculator|script|html|css|js|song|story|essay|email|letter|list|plan)\b/i.test(t)) return false;
-    return /\b(generate|create|draw|make|paint)\s+(an?\s+)?(image|picture|photo|wallpaper|logo|art|poster)\b|\b(image|photo|tasveer|chitra|logo|wallpaper)\s+(banao|bana\s*do|generate\s*karo)\b|\b(ek|a|an)\s+[a-z0-9\s]{2,25}\s+(banao|bana\s*do|draw\s*karo)\b/i.test(t);
+    if (!t || rxCodeTask.test(t)) return false;
+    return rxImgDirect.test(t);
   }
 
-
   function renderGeneratedImageInChat(promptText) {
-    const cleanPrompt = promptText.replace(/^(create|generate|draw|make)\s+(an?\s+)?(image|picture|photo|art)\s+(of\s+)?/i, '').trim() || promptText;
+    const cleanPrompt = promptText.replace(/^(create|generate|draw|make|paint)\s+(an?\s+)?(image|picture|photo|art)\s+(of\s+)?/i, '').trim() || promptText;
     const seed = Math.floor(Math.random() * 999999);
     const imgHost = ['image', 'pollinations', 'ai'].join('.');
     const imgUrl = 'https://' + imgHost + '/prompt/' + encodeURIComponent(cleanPrompt) + '?width=1024&height=1024&nologo=true&seed=' + seed;
@@ -321,19 +322,19 @@
   }
 
   const origFmt = window.formatRichText;
-  const origFmt = window.formatRichText;
   if (typeof origFmt === 'function') {
+    const imgTagRx = new RegExp('\\[PG_GEN_IMG\\]([\\s\\S]*?)\\|([\\s\\S]*?)\\[\\/PG_GEN_IMG\\]', 'g');
     window.formatRichText = function(raw) {
       if (!raw || typeof raw !== 'string') return origFmt.apply(this, arguments);
       const imgCards = [];
-      const cleanedRaw = raw.replace(/\[PG_GEN_IMG\]([\s\S]*?)\|([\s\S]*?)\[\/PG_GEN_IMG\]/g, function(_, rawUrl, rawCap) {
+      const cleanedRaw = raw.replace(imgTagRx, function(_, rawUrl, rawCap) {
         const cleanUrl = (rawUrl || '').replace(/<[^>]*>/g, '').replace(/\s+/g, '').trim();
         const cleanCap = (rawCap || 'AI Art').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
         const tok = 'PGGENIMGTOKEN' + imgCards.length + 'END';
         imgCards.push({
           tok: tok,
           html: '<div class="pg-gen-img-card">' +
-                  '<img src="' + cleanUrl + '" alt="' + cleanCap + '" loading="eager" style="min-height:220px;">' +
+                  '<img src="' + cleanUrl + '" alt="' + cleanCap + '" loading="eager">' +
                   '<div class="pg-gen-img-bar">' +
                     '<span>HD AI Art</span>' +
                     '<a class="pg-gen-dl-btn" href="' + cleanUrl + '" target="_blank" rel="noopener noreferrer">Open / Save HD</a>' +
@@ -351,7 +352,6 @@
     };
   }
 
-
   const origSend = window.sendMessage;
   if (typeof origSend === 'function') {
     window.sendMessage = async function() {
@@ -368,7 +368,7 @@
     };
   }
 
-  // 4. Safe Cloud Sync Guard (1MB Firestore Protection — Preserved!)
+  // 4. Safe Cloud Sync Guard (1MB Firestore Protection)
   window.pgSanitizeSessionsForCloud = function(rawSessions) {
     if (!Array.isArray(rawSessions)) return [];
     return rawSessions.slice(0, 40).map(s => ({
@@ -398,7 +398,7 @@
     };
   }
 
-  // 5. Pro Plan Sync & Upgrade Modal (Preserved!)
+  // 5. Pro Plan Sync & Upgrade Modal
   function applyProUiState(isPro) {
     if (isPro) {
       localStorage.setItem('pergenie_pro', '1');
@@ -474,4 +474,3 @@
 
   setTimeout(syncModeIndicator, 250);
 })();
-
