@@ -1495,7 +1495,7 @@
       } catch (e) { errBox.textContent = e.message; }
       finally { btn.disabled = false; btn.textContent = 'Claim @username & Continue'; }
     }
-          /* Live Preview Canvas (SVG Icons + Full / Mobile / Desktop Switcher) */
+    /* Live Preview Canvas (Frosted Blur Loader + Guaranteed srcdoc Reload + Viewport Switcher) */
     (function() {
       const svgBolt = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
       const svgMobile = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg><span>Mobile</span>';
@@ -1504,11 +1504,15 @@
       const svgReload = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Reload</span>';
       const svgClose = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>Close</span>';
 
+      const spinStyle = document.createElement('style');
+      spinStyle.textContent = '@keyframes pgSpinPrev { to { transform: rotate(360deg); } }';
+      document.head.appendChild(spinStyle);
+
       const modal = document.createElement('div');
       modal.id = 'pgCanvasModal';
       modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;display:none;flex-direction:column;';
       modal.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,0.1);background:#f8fafc;color:#0f172a;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,0.1);background:#f8fafc;color:#0f172a;z-index:3;">' +
           '<div style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;">' + svgBolt + '<span>Live Preview</span></div>' +
           '<div style="display:flex;align-items:center;gap:6px;">' +
             '<button type="button" id="pgCanvasMobileBtn" style="border:1px solid rgba(0,0,0,0.14);background:#fff;color:#0f172a;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">' + svgMobile + '</button>' +
@@ -1518,14 +1522,41 @@
         '</div>' +
         '<div style="flex:1;display:flex;justify-content:center;align-items:stretch;background:#e5e7eb;overflow:hidden;position:relative;">' +
           '<iframe id="pgCanvasFrame" sandbox="allow-scripts allow-forms allow-modals" style="width:100%;height:100%;border:none;background:#fff;"></iframe>' +
+          '<div id="pgCanvasLoader" style="position:absolute;inset:0;z-index:2;background:rgba(255,255,255,0.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#0f172a;">' +
+            '<div style="width:34px;height:34px;border-radius:50%;border:3px solid rgba(37,99,235,0.2);border-top-color:#2563eb;animation:pgSpinPrev 0.75s linear infinite;"></div>' +
+            '<span id="pgCanvasLoaderTxt" style="font-size:13px;font-weight:700;letter-spacing:0.3px;">Loading Preview...</span>' +
+          '</div>' +
         '</div>';
       document.body.appendChild(modal);
 
       const frame = document.getElementById('pgCanvasFrame');
+      const loader = document.getElementById('pgCanvasLoader');
+      const loaderTxt = document.getElementById('pgCanvasLoaderTxt');
       const mobileBtn = document.getElementById('pgCanvasMobileBtn');
       let activeHtmlCode = '';
+      let loadTimer = null;
       const viewModes = ['full', 'mobile', 'desktop'];
       let currentViewIdx = 0;
+
+      function hideLoader() {
+        if (loader) loader.style.display = 'none';
+      }
+
+      frame.onload = function() {
+        setTimeout(hideLoader, 180);
+      };
+
+      function loadCodeIntoFrame(label) {
+        if (!activeHtmlCode) return;
+        if (loadTimer) clearTimeout(loadTimer);
+        if (loaderTxt) loaderTxt.textContent = label || 'Loading Preview...';
+        if (loader) loader.style.display = 'flex';
+        frame.srcdoc = '';
+        loadTimer = setTimeout(() => {
+          frame.srcdoc = activeHtmlCode;
+          setTimeout(hideLoader, 2500);
+        }, 220);
+      }
 
       function applyViewport(mode) {
         const bodyBox = frame.parentElement;
@@ -1556,19 +1587,22 @@
           frame.style.transform = 'scale(' + scale + ')';
           mobileBtn.innerHTML = svgFull;
         }
-        if (activeHtmlCode) {
-          frame.srcdoc = '';
-          requestAnimationFrame(() => { frame.srcdoc = activeHtmlCode; });
-        }
+        loadCodeIntoFrame('Loading View...');
       }
 
-      mobileBtn.onclick = () => { currentViewIdx = (currentViewIdx + 1) % viewModes.length; applyViewport(viewModes[currentViewIdx]); };
-      document.getElementById('pgCanvasReloadBtn').onclick = () => {
-        if (!activeHtmlCode) return;
-        frame.srcdoc = '';
-        requestAnimationFrame(() => { frame.srcdoc = activeHtmlCode; });
+      mobileBtn.onclick = () => {
+        currentViewIdx = (currentViewIdx + 1) % viewModes.length;
+        applyViewport(viewModes[currentViewIdx]);
       };
-      document.getElementById('pgCanvasCloseBtn').onclick = () => { modal.style.display = 'none'; frame.srcdoc = ''; };
+      document.getElementById('pgCanvasReloadBtn').onclick = () => {
+        loadCodeIntoFrame('Reloading Preview...');
+      };
+      document.getElementById('pgCanvasCloseBtn').onclick = () => {
+        if (loadTimer) clearTimeout(loadTimer);
+        modal.style.display = 'none';
+        hideLoader();
+        frame.srcdoc = '';
+      };
 
       window.pgCodeAct = function(type, cid, btn) {
         const code = window._pgCodeStore[cid] || '';
@@ -1599,6 +1633,7 @@
         }
       };
     })();
+
 
     /* Adam Male Voice Player */
     (function() {
