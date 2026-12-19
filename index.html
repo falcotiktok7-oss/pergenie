@@ -674,7 +674,7 @@
     function handleActionClick() {
       const input = document.getElementById('chatInput');
       if (input.value.trim().length > 0 || attachedFile !== null) sendMessage();
-      else startVoiceInput();
+      else if (document.activeElement !== input) startVoiceInput();
     }
 
     /* Smart Chat Title + Safe Cloud Storage */
