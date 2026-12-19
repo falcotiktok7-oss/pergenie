@@ -463,13 +463,20 @@
       }
     }
 
-    function loadProfile() {
-      if (!currentAuthUser) return;
-      const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{"name":"User","bio":"@user","photo":""}');
+        function loadProfile(instantBoot = false) {
+      if (!currentAuthUser && !instantBoot) return;
+      const raw = localStorage.getItem(PROFILE_KEY);
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      if (!p || !p.bio || p.bio === '@user') return;
       document.getElementById('profileName').textContent = p.name;
       document.getElementById('profileEmail').textContent = p.bio;
       renderAvatarCircle(document.getElementById('profileInitial'), p.name, p.photo);
+      const lo = document.getElementById('logoutBtn');
+      if (lo) lo.style.display = 'flex';
     }
+    loadProfile(true);
+
 
     function openProfileModal() {
       const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{"name":"User","bio":"@user","photo":""}');
