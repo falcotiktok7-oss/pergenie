@@ -4,7 +4,10 @@
   const coreStyle = document.createElement('style');
   coreStyle.textContent = `
     #pgModesBar { display: none !important; }
-
+    #chatInner { padding-top: 68px !important; }
+    #chatInput { min-height: 24px !important; max-height: 132px !important; line-height: 1.45 !important; overflow-y: auto !important; resize: none !important; }
+    .pg-gen-dl-btn { background: #2563eb !important; color: #ffffff !important; }
+    
     #pgPlusPopover {
       position: fixed;
       z-index: 99997;
@@ -287,30 +290,32 @@
     }
   });
 
-  // 3. Free HD AI Image Generator (Zero ASCII Art!)
-  const rxCodeTask = new RegExp('\\b(code|app|game|website|calculator|script|html|css|js|song|story|essay|email|letter|list|plan)\\b', 'i');
-  const rxImgDirect = new RegExp('\\b(generate|create|draw|make|paint)\\s+(an?\\s+)?(image|picture|photo|wallpaper|logo|art|poster)\\b|\\b(image|photo|tasveer|chitra|logo|wallpaper)\\s+(banao|bana\\s*do|generate\\s*karo)\\b|\\b(ek|a|an)\\s+[a-z0-9\\s]{2,25}\\s+(banao|bana\\s*do|draw\\s*karo)\\b', 'i');
+  const rxCodeOnly = new RegExp('\\b(code|app|game|website|calculator|script|html|css|js|song|story|essay|email|letter|list|plan)\\b', 'i');
+  const rxImgIntent = new RegExp('\\b(generate|create|draw|make|paint)\\s+(an?\\s+)?([a-z0-9\\s]{1,30}\\s+)?(image|picture|photo|wallpaper|logo|art|poster)\\b|\\b(image|photo|tasveer|chitra|logo|wallpaper)\\s+(banao|bana\\s*do|generate\\s*karo)\\b|\\b(ek|a|an)\\s+[a-z0-9\\s]{2,25}\\s+(banao|bana\\s*do|draw\\s*karo)\\b', 'i');
 
   function isImageGenPrompt(txt) {
     if (window._pgActiveMode === 'image') return true;
     const t = (txt || '').trim();
-    if (!t || rxCodeTask.test(t)) return false;
-    return rxImgDirect.test(t);
+    if (!t || rxCodeOnly.test(t)) return false;
+    return rxImgIntent.test(t);
   }
 
   function renderGeneratedImageInChat(promptText) {
-    const cleanPrompt = promptText.replace(/^(create|generate|draw|make|paint)\s+(an?\s+)?(image|picture|photo|art)\s+(of\s+)?/i, '').trim() || promptText;
+    const cleanSubject = promptText
+      .replace(/^(create|generate|draw|make|paint)\s+(an?\s+)?/i, '')
+      .replace(/\b(image|picture|photo|art|wallpaper|tasveer|chitra|banao|bana\s*do)\b/gi, '')
+      .replace(/\s+/g, ' ').trim() || promptText;
+
+    const proFluxPrompt = cleanSubject + ', ultra realistic studio photography, 8k resolution, sharp focus, cinematic lighting, natural colors';
     const seed = Math.floor(Math.random() * 999999);
     const imgHost = ['image', 'pollinations', 'ai'].join('.');
-    const imgUrl = 'https://' + imgHost + '/prompt/' + encodeURIComponent(cleanPrompt) + '?width=1024&height=1024&nologo=true&seed=' + seed;
+    const imgUrl = 'https://' + imgHost + '/prompt/' + encodeURIComponent(proFluxPrompt) + '?model=flux&width=1024&height=1024&nologo=true&enhance=true&seed=' + seed;
 
     const session = (typeof sessions !== 'undefined' && Array.isArray(sessions)) ? sessions.find(s => s.id === currentSessionId) : null;
     if (!session) return;
 
     session.messages.push({ role: 'user', parts: [{ text: promptText }] });
-    const aiReply =
-      '**Here is your generated HD image for:** *' + cleanPrompt + '*\n\n' +
-      '[PG_GEN_IMG]' + imgUrl + '|' + cleanPrompt + '[/PG_GEN_IMG]';
+    const aiReply = '**Generated HD Image:** *' + cleanSubject + '*\n\n[PG_GEN_IMG]' + imgUrl + '|' + cleanSubject + '[/PG_GEN_IMG]';
     session.messages.push({ role: 'model', parts: [{ text: aiReply }] });
 
     if (window._pgActiveMode === 'image') {
@@ -320,6 +325,7 @@
     if (typeof saveSessions === 'function') saveSessions();
     if (typeof renderMessages === 'function') renderMessages();
   }
+
 
   const origFmt = window.formatRichText;
   if (typeof origFmt === 'function') {
