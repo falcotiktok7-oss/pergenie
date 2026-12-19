@@ -1406,11 +1406,27 @@
       document.getElementById('phoneAuthBox').style.display = tab === 'phone' ? 'block' : 'none';
     }
 
+    function setAuthBlurLoader(show) {
+      let ov = document.getElementById('pgAuthBlurLoader');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'pgAuthBlurLoader';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(var(--fade-rgb),0.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;';
+        ov.innerHTML = '<div style="width:38px;height:38px;border-radius:50%;border:3.5px solid rgba(37,99,235,0.2);border-top-color:#2563eb;animation:spinAuth 0.75s linear infinite;"></div>';
+        document.body.appendChild(ov);
+      }
+      if (show) closeAuthModal();
+      ov.style.display = show ? 'flex' : 'none';
+    }
+
     async function loginWithGoogle() {
       showAuthError('');
       try {
         await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+        setAuthBlurLoader(true);
       } catch (err) {
+        setAuthBlurLoader(false);
+        openAuthModal('login');
         showAuthError('Google sign-in was cancelled or failed. Please try again.');
       }
     }
@@ -1422,7 +1438,7 @@
       if (!e || p.length < 6) return showAuthError('Enter a valid email and 6+ char password.');
       try {
         isNew ? await auth.createUserWithEmailAndPassword(e, p) : await auth.signInWithEmailAndPassword(e, p);
-        closeAuthModal();
+        setAuthBlurLoader(true);
       } catch (err) { showAuthError(mapAuthMsg(err, false)); }
     }
 
@@ -1435,7 +1451,7 @@
       const id = (cc + ph) + '@phone.pergenie.app';
       try {
         isNew ? await auth.createUserWithEmailAndPassword(id, pw) : await auth.signInWithEmailAndPassword(id, pw);
-        closeAuthModal();
+        setAuthBlurLoader(true);
       } catch (err) { showAuthError(mapAuthMsg(err, true)); }
     }
 
@@ -1463,6 +1479,7 @@
     auth.onAuthStateChanged(async (user) => {
       currentAuthUser = user;
       if (!user) {
+        setAuthBlurLoader(false);
         document.getElementById('profileName').textContent = 'Sign in with Google';
         document.getElementById('profileEmail').textContent = 'Claim your unique @username';
         document.getElementById('profileInitial').textContent = 'G';
@@ -1473,26 +1490,37 @@
         return;
       }
 
+      const modalOpen = document.getElementById('authModal').classList.contains('open');
+      if (modalOpen) setAuthBlurLoader(true);
+
       document.getElementById('logoutBtn').style.display = 'flex';
       sessions = JSON.parse(localStorage.getItem(STORAGE_KEY + '_' + user.uid) || '[]');
       createNewChat();
 
-      const userDoc = await db.collection('users').doc(user.uid).get();
-      if (userDoc.exists && userDoc.data().username) {
-        const uData = userDoc.data();
-        localStorage.setItem(PROFILE_KEY, JSON.stringify({
-          name: uData.name || user.displayName || 'User',
-          bio: '@' + uData.username,
-          photo: uData.photo || user.photoURL || ''
-        }));
-        loadProfile();
-        await syncChatsFromCloud(user.uid);
+      try {
+        const userDoc = await db.collection('users').doc(user.uid).get();
+        if (userDoc.exists && userDoc.data().username) {
+          const uData = userDoc.data();
+          localStorage.setItem(PROFILE_KEY, JSON.stringify({
+            name: uData.name || user.displayName || 'User',
+            bio: '@' + uData.username,
+            photo: uData.photo || user.photoURL || ''
+          }));
+          loadProfile();
+          await syncChatsFromCloud(user.uid);
+          setAuthBlurLoader(false);
+          closeAuthModal();
+          renderMessages();
+        } else {
+          setAuthBlurLoader(false);
+          openAuthModal('username');
+        }
+      } catch (e) {
+        setAuthBlurLoader(false);
         closeAuthModal();
-        renderMessages();
-      } else {
-        openAuthModal('username');
       }
     });
+
 
     async function claimUniqueUsername() {
       if (!currentAuthUser) return;
