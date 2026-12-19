@@ -843,8 +843,8 @@
     }
 
 
-      function handleFileSelect(e) {
-      if (document.getElementById('profileModal')?.classList.contains('open')) return;
+    function handleFileSelect(e) {
+      if (!e.target || e.target.id !== 'fileInput') return;
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
