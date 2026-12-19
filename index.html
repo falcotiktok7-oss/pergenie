@@ -2911,8 +2911,8 @@ function openFullImageViewer(src) {
       else navigator.clipboard.writeText(code);
     } else if (type === 'run') {
       activeHtmlCode = buildRunnableHtml(code);
-      frame.classList.remove('mobile-mode');
-      mobileBtn.textContent = '📱 Mobile';
+      currentViewIdx = 0;
+      if (typeof window.applyCanvasViewport === 'function') window.applyCanvasViewport('full');
       modal.style.zIndex = '99999';
       modal.classList.add('open');
       frame.srcdoc = '';
