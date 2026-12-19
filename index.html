@@ -3830,22 +3830,26 @@ function openFullImageViewer(src) {
       if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
         const u = firebase.auth().currentUser;
         if (u.displayName && u.displayName.trim()) {
-          const freshName = u.displayName.trim().split(' ')[0];
-          localStorage.setItem('pergenie_profile', JSON.stringify({ name: freshName }));
-          return freshName;
+          return u.displayName.trim().split(' ')[0];
         }
       }
-      // 2. Fallback to sidebar displayed name (#sbName) if available
-      const sbNameEl = document.getElementById('sbName');
-      if (sbNameEl) {
-        const uiName = (sbNameEl.textContent || '').trim();
-        if (uiName && uiName !== 'Sign in' && uiName !== 'Guest') {
+      // 2. Read from main app's PROFILE_KEY ('pergenie_user_profile')
+      const savedProfile = JSON.parse(localStorage.getItem('pergenie_user_profile') || '{}');
+      if (savedProfile.name && savedProfile.name.trim()) {
+        return savedProfile.name.trim().split(' ')[0];
+      }
+      // 3. Fallback to sidebar displayed name (#profileName)
+      const profNameEl = document.getElementById('profileName');
+      if (profNameEl) {
+        const uiName = (profNameEl.textContent || '').trim();
+        if (uiName && uiName !== 'Sign in with Google' && uiName !== 'User') {
           return uiName.split(' ')[0];
         }
       }
     } catch (e) {}
     return '';
   }
+
 
   // Clear old cached facts/profile whenever user signs out or switches account
   if (typeof firebase !== 'undefined' && firebase.auth) {
