@@ -1,4 +1,4 @@
-/* === PERGENIE SAAS CORE MODULE (SAFE CLOUD SYNC + PRO MODAL + ZERO-LAG) === */
+/* === PERGENIE SAAS CORE MODULE (SAFE CLOUD SYNC + FIRESTORE PRO SYNC + ZERO-LAG) === */
 (function() {
   // 1. Safe Cloud Sync Guard: Strip heavy base64 images before Firestore save so 1MB limit NEVER crashes sync
   window.pgSanitizeSessionsForCloud = function(rawSessions) {
@@ -10,19 +10,51 @@
       messages: (s.messages || []).slice(-30).map(m => ({
         role: m.role,
         parts: (m.parts || []).map(p => {
-          if (p.inlineData) {
-            return { text: '[Image Attachment]' };
-          }
-          if (p.text && p.text.startsWith('data:image/')) {
-            return { text: '[Image Attachment]' };
-          }
+          if (p.inlineData) return { text: '[Image Attachment]' };
+          if (p.text && p.text.startsWith('data:image/')) return { text: '[Image Attachment]' };
           return { text: (p.text || '').slice(0, 12000) };
         })
       }))
     }));
   };
 
-  // 2. PerGenie Pro Modal (Opens smoothly when user clicks #upgrade-pro on Ad Card or Menu)
+  // Automatically sanitize sessions right before Firestore set() runs
+  if (typeof firebase !== 'undefined' && firebase.firestore) {
+    const origSet = firebase.firestore.DocumentReference.prototype.set;
+    firebase.firestore.DocumentReference.prototype.set = function(data, options) {
+      if (data && Array.isArray(data.sessions)) {
+        data = Object.assign({}, data, {
+          sessions: window.pgSanitizeSessionsForCloud(data.sessions)
+        });
+      }
+      return origSet.call(this, data, options);
+    };
+  }
+
+  // 2. Sync Pro Status with Firebase Firestore on Login
+  function applyProUiState(isPro) {
+    if (isPro) {
+      localStorage.setItem('pergenie_pro', '1');
+      document.querySelectorAll('.pg-ad-hr, .pg-ad-card').forEach(el => el.style.display = 'none');
+    } else {
+      localStorage.removeItem('pergenie_pro');
+      document.querySelectorAll('.pg-ad-hr, .pg-ad-card').forEach(el => el.style.display = '');
+    }
+  }
+
+  if (typeof firebase !== 'undefined' && firebase.auth && firebase.firestore) {
+    firebase.auth().onAuthStateChanged(u => {
+      if (u && u.uid) {
+        firebase.firestore().collection('users').doc(u.uid).get().then(doc => {
+          if (doc.exists && typeof doc.data().isPro === 'boolean') {
+            applyProUiState(doc.data().isPro);
+          }
+        }).catch(() => {});
+      }
+    });
+  }
+
+  // 3. PerGenie Pro Modal (Opens smoothly when user clicks #upgrade-pro on Ad Card)
   const proStyle = document.createElement('style');
   proStyle.textContent = `
     #pgProBackdrop {
@@ -71,22 +103,9 @@
       font-weight: 700;
       margin-bottom: 8px;
     }
-    .pg-pro-title {
-      font-size: 20px;
-      font-weight: 800;
-      margin-bottom: 4px;
-    }
-    .pg-pro-price {
-      font-size: 28px;
-      font-weight: 800;
-      color: #2563eb;
-      margin: 10px 0 14px 0;
-    }
-    .pg-pro-price span {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-secondary, #64748b);
-    }
+    .pg-pro-title { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+    .pg-pro-price { font-size: 28px; font-weight: 800; color: #2563eb; margin: 10px 0 14px 0; }
+    .pg-pro-price span { font-size: 13px; font-weight: 500; color: var(--text-secondary, #64748b); }
     .pg-pro-list {
       list-style: none;
       padding: 0;
@@ -96,11 +115,7 @@
       gap: 9px;
       font-size: 13.5px;
     }
-    .pg-pro-list li {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .pg-pro-list li { display: flex; align-items: center; gap: 8px; }
     .pg-pro-cta {
       width: 100%;
       padding: 12px;
@@ -130,7 +145,7 @@
         '<li>✓ Unlimited Cloud Sync &amp; Voice Replies</li>' +
         '<li>✓ Early Access to Action OS &amp; Robotics Tools</li>' +
       '</ul>' +
-      '<button type="button" class="pg-pro-cta" id="pgProActionBtn">Unlock Pro Access</button>' +
+      '<button type="button" class="pg-pro-cta" id="pgProActionBtn">Activate Pro Preview (Free Beta)</button>' +
     '</div>';
   document.body.appendChild(proBackdrop);
 
@@ -143,25 +158,22 @@
     proBackdrop.classList.add('open');
   };
 
-  function closePgProModal() {
-    proBackdrop.classList.remove('open');
-  }
+  function closePgProModal() { proBackdrop.classList.remove('open'); }
   proBackdrop.onclick = closePgProModal;
   document.getElementById('pgProCloseBtn').onclick = closePgProModal;
 
   document.getElementById('pgProActionBtn').onclick = function() {
-    const currentlyPro = localStorage.getItem('pergenie_pro') === '1';
-    if (currentlyPro) {
-      localStorage.removeItem('pergenie_pro');
-      document.querySelectorAll('.pg-ad-hr, .pg-ad-card').forEach(el => el.style.display = '');
-    } else {
-      localStorage.setItem('pergenie_pro', '1');
-      document.querySelectorAll('.pg-ad-hr, .pg-ad-card').forEach(el => el.style.display = 'none');
+    const nextPro = localStorage.getItem('pergenie_pro') !== '1';
+    applyProUiState(nextPro);
+    if (typeof firebase !== 'undefined' && firebase.auth && firebase.firestore) {
+      const u = firebase.auth().currentUser;
+      if (u && u.uid) {
+        firebase.firestore().collection('users').doc(u.uid).set({ isPro: nextPro }, { merge: true }).catch(() => {});
+      }
     }
     closePgProModal();
   };
 
-  // Intercept any click on #upgrade-pro links
   document.addEventListener('click', function(e) {
     const link = e.target && e.target.closest('a[href="#upgrade-pro"]');
     if (link) {
