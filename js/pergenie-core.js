@@ -347,20 +347,28 @@
     img.src = imgUrl;
   }
 
-  function renderGeneratedImageInChat(promptText) {
+    function renderGeneratedImageInChat(promptText) {
     const cleanSubject = promptText
       .replace(/^(create|generate|draw|make|paint|bana|banao|ek)\s+(an?\s+)?/i, '')
       .replace(/\b(image|picture|photo|art|wallpaper|tasveer|chitra|banao|bana\s*do|generate|ka|ki|ke)\b/gi, '')
       .replace(/\s+/g, ' ').trim() || promptText;
 
-    const wordCount = cleanSubject.split(/\s+/).filter(Boolean).length;
-    const proPrompt = (wordCount <= 3)
-      ? `a realistic, detailed, authentic ${cleanSubject} with accurate natural shape, proportions, and rich surface texture as the clear central subject, shot on 85mm lens, soft natural daylight, shallow depth of field, clean aesthetic background, 8k commercial photography`
-      : `${cleanSubject}, realistic accurate proportions, rich natural textures, cinematic studio lighting, sharp focus, 8k photography`;
+    let width = 1024, height = 1024;
+    if (/\b(16:9|youtube|thumbnail|banner|landscape|wide)\b/i.test(promptText)) {
+      width = 1280; height = 720;
+    } else if (/\b(9:16|reel|story|vertical|portrait|mobile\s*wallpaper)\b/i.test(promptText)) {
+      width = 720; height = 1280;
+    }
+
+    const proPrompt = [
+      `Ultra-realistic high-definition photograph of ${cleanSubject}`,
+      'anatomically and structurally accurate natural shape, authentic real-world proportions, crisp fine details, natural colors and realistic surface texture',
+      'clean uncluttered background, balanced studio lighting, sharp focus on subject, shot on full-frame DSLR 50mm f/1.8 lens, zero distortion, raw photography'
+    ].join(', ');
 
     const seed = Math.floor(Math.random() * 999999);
     const imgHost = ['image', 'pollinations', 'ai'].join('.');
-    const rawImgUrl = 'https://' + imgHost + '/prompt/' + encodeURIComponent(proPrompt) + '?width=1024&height=1024&model=flux&nologo=true&seed=' + seed;
+    const rawImgUrl = 'https://' + imgHost + '/prompt/' + encodeURIComponent(proPrompt) + `?width=${width}&height=${height}&model=turbo&enhance=true&nologo=true&seed=${seed}`;
 
     let session = (typeof sessions !== 'undefined' && Array.isArray(sessions)) ? sessions.find(s => s.id === currentSessionId) : null;
     if (!session && typeof createNewChat === 'function') {
