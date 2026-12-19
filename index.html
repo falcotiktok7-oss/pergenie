@@ -536,7 +536,7 @@
       const mic = document.getElementById('micIcon');
       const arrow = document.getElementById('arrowIcon');
       const isFocused = (document.activeElement === input);
-      const active = input.value.trim().length > 0 || attachedFile !== null;
+      const active = isFocused || input.value.trim().length > 0 || attachedFile !== null;
       if (mic) mic.style.display = active ? 'none' : 'flex';
       if (arrow) arrow.style.display = active ? 'flex' : 'none';
       const blankMsg = document.getElementById('blankPromptMsg');
@@ -671,9 +671,11 @@
       }
     }
 
-    function handleActionClick() {
+      function handleActionClick() {
       const input = document.getElementById('chatInput');
+      const arrowVisible = document.getElementById('arrowIcon')?.style.display !== 'none';
       if (input.value.trim().length > 0 || attachedFile !== null) sendMessage();
+      else if (arrowVisible) input.focus();
       else startVoiceInput();
     }
 
