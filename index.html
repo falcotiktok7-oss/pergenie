@@ -1620,12 +1620,19 @@
           currentViewIdx = 0;
           modal.style.display = 'flex';
           applyViewport('full');
-        } else if (type === 'download') {
-          const blob = new Blob([buildRunnableHtml(code)], { type: 'text/html' });
+          } else if (type === 'download') {
+          const runnable = buildRunnableHtml(code);
+          const titleMatch = runnable.match(/<title[^>]*>([^<]+)<\/title>/i);
+          const session = (typeof sessions !== 'undefined') ? sessions.find(s => s.id === currentSessionId) : null;
+          let rawName = (titleMatch && titleMatch[1] && !/document|untitled|pergenie/i.test(titleMatch[1]))
+            ? titleMatch[1]
+            : (session && session.title && session.title !== 'New chat' ? session.title : 'pergenie-app');
+          const slug = rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || 'pergenie-app';
+          const blob = new Blob([runnable], { type: 'text/html' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = 'pergenie-code.html';
+          a.download = slug + '.html';
           document.body.appendChild(a);
           a.click();
           a.remove();
