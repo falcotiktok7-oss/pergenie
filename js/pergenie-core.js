@@ -1,62 +1,99 @@
-/* === PERGENIE SAAS CORE MODULE (SAFE CLOUD SYNC + FIRESTORE PRO SYNC + ZERO-LAG) === */
+/* === PERGENIE SAAS CORE MODULE (CLEAN + MENU, AI IMAGE GENERATOR, SAFE SYNC & PRO) === */
 (function() {
-  // 1. Safe Cloud Sync Guard: Strip heavy base64 images before Firestore save so 1MB limit NEVER crashes sync
-  window.pgSanitizeSessionsForCloud = function(rawSessions) {
-    if (!Array.isArray(rawSessions)) return [];
-    return rawSessions.slice(0, 40).map(s => ({
-      id: s.id,
-      title: s.title || 'New Chat',
-      updatedAt: s.updatedAt || Date.now(),
-      messages: (s.messages || []).slice(-30).map(m => ({
-        role: m.role,
-        parts: (m.parts || []).map(p => {
-          if (p.inlineData) return { text: '[Image Attachment]' };
-          if (p.text && p.text.startsWith('data:image/')) return { text: '[Image Attachment]' };
-          return { text: (p.text || '').slice(0, 12000) };
-        })
-      }))
-    }));
-  };
+  // 1. Hide horizontal modes bar permanently & style sleek ChatGPT-like '+' Action Popover + Image Card
+  const coreStyle = document.createElement('style');
+  coreStyle.textContent = `
+    #pgModesBar { display: none !important; }
 
-  // Automatically sanitize sessions right before Firestore set() runs
-  if (typeof firebase !== 'undefined' && firebase.firestore) {
-    const origSet = firebase.firestore.DocumentReference.prototype.set;
-    firebase.firestore.DocumentReference.prototype.set = function(data, options) {
-      if (data && Array.isArray(data.sessions)) {
-        data = Object.assign({}, data, {
-          sessions: window.pgSanitizeSessionsForCloud(data.sessions)
-        });
-      }
-      return origSet.call(this, data, options);
-    };
-  }
-
-  // 2. Sync Pro Status with Firebase Firestore on Login
-  function applyProUiState(isPro) {
-    if (isPro) {
-      localStorage.setItem('pergenie_pro', '1');
-      document.querySelectorAll('.pg-ad-hr, .pg-ad-card').forEach(el => el.style.display = 'none');
-    } else {
-      localStorage.removeItem('pergenie_pro');
-      document.querySelectorAll('.pg-ad-hr, .pg-ad-card').forEach(el => el.style.display = '');
+    #pgPlusPopover {
+      position: fixed;
+      z-index: 99997;
+      min-width: 225px;
+      background: var(--bg-main, #ffffff);
+      color: var(--text-primary, #0f172a);
+      border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.1));
+      border-radius: 18px;
+      padding: 6px;
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.18);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
     }
-  }
+    #pgPlusPopover.open { display: flex; }
+    .pg-plus-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+    }
+    .pg-plus-item:hover, .pg-plus-item:active {
+      background: var(--bg-surface, #f1f5f9);
+    }
+    .pg-plus-item.active-mode {
+      background: rgba(37, 99, 235, 0.1);
+      color: #2563eb;
+    }
+    .pg-plus-sep {
+      height: 1px;
+      background: var(--border-subtle, rgba(0, 0, 0, 0.08));
+      margin: 4px 8px;
+    }
+    #pgActiveModeBadge {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.12);
+      color: #2563eb;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-right: 4px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .pg-gen-img-card {
+      margin-top: 8px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle, rgba(0,0,0,0.1));
+      background: var(--bg-surface, #f8fafc);
+      max-width: 340px;
+    }
+    .pg-gen-img-card img {
+      width: 100%;
+      display: block;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      background: #0f172a;
+    }
+    .pg-gen-img-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pg-gen-dl-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
 
-  if (typeof firebase !== 'undefined' && firebase.auth && firebase.firestore) {
-    firebase.auth().onAuthStateChanged(u => {
-      if (u && u.uid) {
-        firebase.firestore().collection('users').doc(u.uid).get().then(doc => {
-          if (doc.exists && typeof doc.data().isPro === 'boolean') {
-            applyProUiState(doc.data().isPro);
-          }
-        }).catch(() => {});
-      }
-    });
-  }
-
-  // 3. PerGenie Pro Modal (Opens smoothly when user clicks #upgrade-pro on Ad Card)
-  const proStyle = document.createElement('style');
-  proStyle.textContent = `
     #pgProBackdrop {
       position: fixed;
       inset: 0;
@@ -129,7 +166,231 @@
       box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
     }
   `;
-  document.head.appendChild(proStyle);
+  document.head.appendChild(coreStyle);
+
+  // 2. Build '+' Action Popover Menu (Upload, Create Image, Fast, Deep Think, Deal Finder, Action OS)
+  const pop = document.createElement('div');
+  pop.id = 'pgPlusPopover';
+  pop.innerHTML =
+    '<button type="button" class="pg-plus-item" data-act="upload">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>' +
+      '<span>Upload Photo / File</span>' +
+    '</button>' +
+    '<button type="button" class="pg-plus-item" data-act="image">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>' +
+      '<span>Create AI Image</span>' +
+    '</button>' +
+    '<div class="pg-plus-sep"></div>' +
+    '<button type="button" class="pg-plus-item" data-mode="fast">' +
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>' +
+      '<span>Fast Mode (Default)</span>' +
+    '</button>' +
+    '<button type="button" class="pg-plus-item" data-mode="deep">' +
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' +
+      '<span>Deep Think</span>' +
+    '</button>' +
+    '<button type="button" class="pg-plus-item" data-mode="deals">' +
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>' +
+      '<span>Deal Finder</span>' +
+    '</button>' +
+    '<button type="button" class="pg-plus-item" data-mode="action">' +
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' +
+      '<span>Action OS</span>' +
+    '</button>';
+  document.body.appendChild(pop);
+
+  const MODE_NAMES = { fast: '', deep: 'Deep Think', deals: 'Deal Finder', action: 'Action OS', image: 'Create Image' };
+
+  function syncModeIndicator() {
+    const inp = document.getElementById('chatInput');
+    const pill = document.getElementById('inputPill');
+    if (!inp || !pill) return;
+
+    let badge = document.getElementById('pgActiveModeBadge');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.id = 'pgActiveModeBadge';
+      badge.title = 'Tap to reset mode';
+      badge.onclick = function() {
+        window._pgActiveMode = 'fast';
+        localStorage.setItem('pergenie_mode', 'fast');
+        inp.placeholder = 'Ask questions';
+        syncModeIndicator();
+      };
+      inp.parentNode.insertBefore(badge, inp);
+    }
+
+    const cur = window._pgActiveMode || 'fast';
+    pop.querySelectorAll('.pg-plus-item[data-mode]').forEach(b => {
+      b.classList.toggle('active-mode', b.getAttribute('data-mode') === cur);
+    });
+
+    if (cur && cur !== 'fast' && MODE_NAMES[cur]) {
+      badge.textContent = MODE_NAMES[cur] + ' ×';
+      badge.style.display = 'inline-flex';
+      inp.placeholder = cur === 'image' ? 'Describe the image to generate...' : 'Ask in ' + MODE_NAMES[cur] + '...';
+    } else {
+      badge.style.display = 'none';
+      inp.placeholder = 'Ask questions';
+    }
+  }
+
+  document.addEventListener('click', function(e) {
+    const plusBtn = e.target && e.target.closest('#inputPill button');
+    if (plusBtn && (plusBtn.id === 'attachBtn' || (plusBtn.textContent || '').trim() === '+')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (pop.classList.contains('open')) {
+        pop.classList.remove('open');
+        return;
+      }
+      const rect = plusBtn.getBoundingClientRect();
+      pop.style.left = Math.max(12, rect.left) + 'px';
+      pop.style.bottom = (window.innerHeight - rect.top + 10) + 'px';
+      pop.classList.add('open');
+      syncModeIndicator();
+      return;
+    }
+    if (!e.target.closest('#pgPlusPopover')) {
+      pop.classList.remove('open');
+    }
+  }, true);
+
+  pop.addEventListener('click', function(e) {
+    const item = e.target.closest('.pg-plus-item');
+    if (!item) return;
+    const act = item.getAttribute('data-act');
+    const mode = item.getAttribute('data-mode');
+    pop.classList.remove('open');
+
+    if (act === 'upload') {
+      const fInp = document.getElementById('fileInput');
+      if (fInp) fInp.click();
+    } else if (act === 'image') {
+      window._pgActiveMode = 'image';
+      syncModeIndicator();
+      const cInp = document.getElementById('chatInput');
+      if (cInp) cInp.focus();
+    } else if (mode) {
+      window._pgActiveMode = mode;
+      localStorage.setItem('pergenie_mode', mode);
+      syncModeIndicator();
+    }
+  });
+
+  // 3. Free HD AI Image Generator
+  function isImageGenPrompt(txt) {
+    if (window._pgActiveMode === 'image') return true;
+    return /\b(generate|create|draw|make)\s+(an?\s+)?(image|picture|photo|wallpaper|logo|art|poster)\b|\b(image|photo|tasveer|chitra|logo)\s+(banao|bana\s*do|generate\s*karo)\b/i.test(txt || '');
+  }
+
+  function renderGeneratedImageInChat(promptText) {
+    const cleanPrompt = promptText.replace(/^(create|generate|draw|make)\s+(an?\s+)?(image|picture|photo|art)\s+(of\s+)?/i, '').trim() || promptText;
+    const seed = Math.floor(Math.random() * 999999);
+    const imgHost = ['image', 'pollinations', 'ai'].join('.');
+    const imgUrl = 'https://' + imgHost + '/prompt/' + encodeURIComponent(cleanPrompt) + '?width=1024&height=1024&nologo=true&seed=' + seed;
+
+    const session = (typeof sessions !== 'undefined' && Array.isArray(sessions)) ? sessions.find(s => s.id === currentSessionId) : null;
+    if (!session) return;
+
+    session.messages.push({ role: 'user', parts: [{ text: promptText }] });
+    const aiReply =
+      '**Here is your generated HD image for:** *' + cleanPrompt + '*\n\n' +
+      '[PG_GEN_IMG]' + imgUrl + '|' + cleanPrompt + '[/PG_GEN_IMG]';
+    session.messages.push({ role: 'model', parts: [{ text: aiReply }] });
+
+    if (window._pgActiveMode === 'image') {
+      window._pgActiveMode = 'fast';
+      syncModeIndicator();
+    }
+    if (typeof saveSessions === 'function') saveSessions();
+    if (typeof renderMessages === 'function') renderMessages();
+  }
+
+  const origFmt = window.formatRichText;
+  if (typeof origFmt === 'function') {
+    window.formatRichText = function(raw) {
+      let out = origFmt.apply(this, arguments);
+      return out.replace(/\[PG_GEN_IMG\](.*?)\|(.*?)\[\/PG_GEN_IMG\]/g, function(_, url, caption) {
+        return '<div class="pg-gen-img-card">' +
+                 '<img src="' + url + '" alt="' + caption + '" loading="lazy">' +
+                 '<div class="pg-gen-img-bar">' +
+                   '<span>HD AI Art</span>' +
+                   '<a class="pg-gen-dl-btn" href="' + url + '" target="_blank" download="pergenie-ai-art.jpg">Download HD</a>' +
+                 '</div>' +
+               '</div>';
+      });
+    };
+  }
+
+  const origSend = window.sendMessage;
+  if (typeof origSend === 'function') {
+    window.sendMessage = async function() {
+      const inp = document.getElementById('chatInput');
+      const val = inp ? inp.value.trim() : '';
+      if (val && isImageGenPrompt(val)) {
+        inp.value = '';
+        inp.style.height = '24px';
+        if (typeof updateActionIcon === 'function') updateActionIcon();
+        renderGeneratedImageInChat(val);
+        return;
+      }
+      return origSend.apply(this, arguments);
+    };
+  }
+
+  // 4. Safe Cloud Sync Guard (1MB Firestore Protection — Preserved!)
+  window.pgSanitizeSessionsForCloud = function(rawSessions) {
+    if (!Array.isArray(rawSessions)) return [];
+    return rawSessions.slice(0, 40).map(s => ({
+      id: s.id,
+      title: s.title || 'New Chat',
+      updatedAt: s.updatedAt || Date.now(),
+      messages: (s.messages || []).slice(-30).map(m => ({
+        role: m.role,
+        parts: (m.parts || []).map(p => {
+          if (p.inlineData) return { text: '[Image Attachment]' };
+          if (p.text && p.text.startsWith('data:image/')) return { text: '[Image Attachment]' };
+          return { text: (p.text || '').slice(0, 12000) };
+        })
+      }))
+    }));
+  };
+
+  if (typeof firebase !== 'undefined' && firebase.firestore) {
+    const origSet = firebase.firestore.DocumentReference.prototype.set;
+    firebase.firestore.DocumentReference.prototype.set = function(data, options) {
+      if (data && Array.isArray(data.sessions)) {
+        data = Object.assign({}, data, {
+          sessions: window.pgSanitizeSessionsForCloud(data.sessions)
+        });
+      }
+      return origSet.call(this, data, options);
+    };
+  }
+
+  // 5. Pro Plan Sync & Upgrade Modal (Preserved!)
+  function applyProUiState(isPro) {
+    if (isPro) {
+      localStorage.setItem('pergenie_pro', '1');
+      document.querySelectorAll('.pg-ad-hr, .pg-ad-card').forEach(el => el.style.display = 'none');
+    } else {
+      localStorage.removeItem('pergenie_pro');
+      document.querySelectorAll('.pg-ad-hr, .pg-ad-card').forEach(el => el.style.display = '');
+    }
+  }
+
+  if (typeof firebase !== 'undefined' && firebase.auth && firebase.firestore) {
+    firebase.auth().onAuthStateChanged(u => {
+      if (u && u.uid) {
+        firebase.firestore().collection('users').doc(u.uid).get().then(doc => {
+          if (doc.exists && typeof doc.data().isPro === 'boolean') {
+            applyProUiState(doc.data().isPro);
+          }
+        }).catch(() => {});
+      }
+    });
+  }
 
   const proBackdrop = document.createElement('div');
   proBackdrop.id = 'pgProBackdrop';
@@ -181,4 +442,7 @@
       window.openPgProModal();
     }
   });
+
+  setTimeout(syncModeIndicator, 250);
 })();
+
