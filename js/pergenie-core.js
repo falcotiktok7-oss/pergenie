@@ -500,35 +500,6 @@
     }
   });
 
-  let lastMeasuredText = null;
-  function syncChatInputHeight() {
-    const inp = document.getElementById('chatInput');
-    const pill = document.getElementById('inputPill');
-    if (!inp) return;
-    const val = inp.value || '';
-    if (val === lastMeasuredText) return;
-    lastMeasuredText = val;
-
-    if (!val) {
-      inp.style.height = '24px';
-      inp.scrollTop = 0;
-      if (pill) pill.classList.remove('expanded', 'multi-line');
-      return;
-    }
-    inp.style.height = '24px';
-    const sh = inp.scrollHeight;
-    const needed = Math.min(132, Math.max(24, sh));
-    inp.style.height = needed + 'px';
-    if (sh <= 132) inp.scrollTop = 0;
-  }
-
-  document.addEventListener('input', e => { if (e.target && e.target.id === 'chatInput') syncChatInputHeight(); }, true);
-  document.addEventListener('keyup', e => { if (e.target && e.target.id === 'chatInput') syncChatInputHeight(); }, true);
-  setInterval(() => {
-    const inp = document.getElementById('chatInput');
-    if (inp && !inp.value && inp.style.height !== '24px') syncChatInputHeight();
-  }, 180);
-
   document.addEventListener('click', function(e) {
     if (!e.target || !e.target.closest('#sendBtn, .send-btn')) return;
     const inp = document.getElementById('chatInput');
@@ -537,7 +508,7 @@
       e.preventDefault();
       e.stopImmediatePropagation();
       inp.value = '';
-      syncChatInputHeight();
+      if (typeof autoGrowBox === 'function') autoGrowBox(inp);
       if (typeof updateActionIcon === 'function') updateActionIcon();
       renderGeneratedImageInChat(val);
     }
