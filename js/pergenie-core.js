@@ -288,14 +288,14 @@
 
   function renderGeneratedImageInChat(promptText) {
     const cleanSubject = promptText
-      .replace(/^(create|generate|draw|make|paint)\s+(an?\s+)?/i, '')
-      .replace(/\b(image|picture|photo|art|wallpaper|tasveer|chitra|banao|bana\s*do)\b/gi, '')
+      .replace(/^(create|generate|draw|make|paint|bana|banao|ek)\s+(an?\s+)?/i, '')
+      .replace(/\b(image|picture|photo|art|wallpaper|tasveer|chitra|banao|bana\s*do|ka|ki|ke)\b/gi, '')
       .replace(/\s+/g, ' ').trim() || promptText;
 
-    const proPrompt = cleanSubject + ', ultra realistic studio photography, 8k resolution, sharp focus, cinematic lighting, natural colors';
+    const proPrompt = cleanSubject + ', ultra realistic studio photography, 8k resolution, sharp focus, cinematic lighting, vibrant natural colors';
     const seed = Math.floor(Math.random() * 999999);
     const imgHost = ['image', 'pollinations', 'ai'].join('.');
-    const imgUrl = 'https://' + imgHost + '/prompt/' + encodeURIComponent(proPrompt) + '?width=1024&height=1024&nologo=true&seed=' + seed;
+    const imgUrl = 'https://' + imgHost + '/prompt/' + encodeURIComponent(proPrompt) + '?width=1024&height=1024&model=flux&nologo=true&seed=' + seed;
 
     let session = (typeof sessions !== 'undefined' && Array.isArray(sessions)) ? sessions.find(s => s.id === currentSessionId) : null;
     if (!session && typeof createNewChat === 'function') {
@@ -326,10 +326,19 @@
         const cleanUrl = (rawUrl || '').replace(/<[^>]*>/g, '').replace(/\s+/g, '').trim();
         const cleanCap = (rawCap || 'AI Art').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
         const tok = 'PGGENIMGTOKEN' + imgCards.length + 'END';
+        const geminiBlueBadge =
+          '<div title="Generated with Gemini AI" style="position:absolute;bottom:10px;right:10px;z-index:2;width:30px;height:30px;border-radius:10px;background:rgba(37,99,235,0.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(37,99,235,0.42);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(37,99,235,0.25);pointer-events:none;">' +
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="#2563eb"><path d="M12 2C12.4 7.2 16.8 11.6 22 12C16.8 12.4 12.4 16.8 12 22C11.6 16.8 7.2 12.4 2 12C7.2 11.6 11.6 7.2 12 2Z"/></svg>' +
+          '</div>';
+
         imgCards.push({
           tok: tok,
-          html: '<div class="pg-gen-img-card">' +
-                  '<img src="' + cleanUrl + '" alt="' + cleanCap + '" loading="eager">' +
+          html: '<div class="pg-gen-img-card" style="position:relative;">' +
+                  '<div style="position:relative;width:100%;min-height:260px;background:linear-gradient(135deg,rgba(37,99,235,0.08),rgba(37,99,235,0.18));display:flex;align-items:center;justify-content:center;">' +
+                    '<span style="position:absolute;font-size:12px;font-weight:700;color:#2563eb;letter-spacing:0.4px;">Creating HD Image...</span>' +
+                    '<img src="' + cleanUrl + '" alt="' + cleanCap + '" loading="eager" style="position:relative;z-index:1;width:100%;min-height:260px;display:block;aspect-ratio:1/1;object-fit:cover;" onload="if(this.previousSibling)this.previousSibling.style.display=\'none\';" onerror="if(!this.dataset.retried){this.dataset.retried=\'1\';this.src=this.src.replace(\'model=flux&\',\'\')+\'&r=1\';}">' +
+                    geminiBlueBadge +
+                  '</div>' +
                   '<div class="pg-gen-img-bar">' +
                     '<span>HD AI Studio</span>' +
                     '<a class="pg-gen-dl-btn" href="' + cleanUrl + '" target="_blank" rel="noopener noreferrer">Open / Save HD</a>' +
