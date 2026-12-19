@@ -2890,19 +2890,18 @@ function openFullImageViewer(src) {
   };
 
 
-  // Enhance formatRichText so ```code``` blocks become GitHub-style cards with 4 SVG buttons
+  // Enhance formatRichText so code blocks ALWAYS become GitHub-style cards with 4 SVG buttons
   const origFormat = window.formatRichText;
   if (typeof origFormat === 'function') {
     window.formatRichText = function(rawText) {
       if (!rawText || typeof rawText !== 'string') return origFormat.apply(this, arguments);
       const blocks = [];
-      // Match both closed ```...``` and still-streaming open ```... blocks
-        const codeRx = new RegExp('```([a-zA-Z0-9_-]*)\\s*\\n([\\s\(\S\)]*?)(?:```|$)', 'g');
-        const replaced = rawText.replace(codeRx, function(_, lang, codeBody) {
+
+      function buildCodeCardHtml(lang, codeBody) {
         const cid = 'pgc_' + (++codeCounter);
-        const cleanCode = codeBody.replace(/\n$/, '');
+        const cleanCode = (codeBody || '').replace(/^\r?\n/, '').replace(/\r?\n$/, '');
         window._pgCodeStore[cid] = cleanCode;
-        const label = (lang || 'code').toUpperCase();
+        const label = (lang || 'html').toUpperCase();
 
         const cardHtml =
           '<div class="pg-gh-wrap">' +
@@ -2932,7 +2931,21 @@ function openFullImageViewer(src) {
         const token = 'PGCODEBLOCKTOKEN' + blocks.length + 'END';
         blocks.push({ token: token, html: cardHtml });
         return '\n' + token + '\n';
+      }
+
+      // 1. Match standard fenced code blocks (with or without newline after language tag)
+      const fenceRx = new RegExp('```([a-zA-Z0-9_-]*)[ \\t]*\(\r\)?\\n?([\\s\(\S\)]*?)(?:```|$)', 'g');
+      let replaced = rawText.replace(fenceRx, function(_, lang, codeBody) {
+        if (!codeBody || !codeBody.trim()) return '';
+        return buildCodeCardHtml(lang, codeBody);
       });
+
+      // 2. Fallback: Wrap raw <!DOCTYPE html>...</html> even if backticks are missing
+      if (blocks.length === 0 && /<!doctype html>|<html[\s>]/i.test(replaced)) {
+        replaced = replaced.replace(/(<!doctype html>[\s\S]*?(?:<\/html>|$)|<html[\s>][\s\S]*?(?:<\/html>|$))/i, function(htmlChunk) {
+          return buildCodeCardHtml('html', htmlChunk);
+        });
+      }
 
       let out = origFormat.call(this, replaced);
       blocks.forEach(b => {
