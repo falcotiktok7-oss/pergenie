@@ -3134,7 +3134,7 @@ function openFullImageViewer(src) {
     if (!lastMsg || lastMsg.role !== 'model' || !lastMsg.parts || !lastMsg.parts[0]) return;
 
     const fullPrevText = lastMsg.parts[0].text || '';
-    const codeStartMatch = fullPrevText.match(/```([a-zA-Z0-9_-]*)[ \t]*\(\r\)?\n([\s\(\S\)]*)\$/);
+    const codeStartMatch = fullPrevText.match(new RegExp('```([a-zA-Z0-9_-]*)\\s*\\n([\\s\\S]*)$'));
     if (!codeStartMatch) return;
 
     const introPart = fullPrevText.slice(0, codeStartMatch.index);
