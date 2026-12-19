@@ -347,44 +347,50 @@
     }
 
 
- .input-pill {
-  height: auto !important;
-  min-height: 50px;
-  border-radius: 26px !important;
-  align-items: flex-end !important;
-  padding-top: 6px !important;
-  padding-bottom: 6px !important;
-}
-.plus-btn, .action-btn {
-  margin-bottom: 1px;
-}
-.divider-line {
-  margin-bottom: 7px;
-}
-.chat-input {
-  resize: none;
-  overflow-y: auto;
-  max-height: 120px;
-  line-height: 1.45;
-  padding: 7px 0;
-  caret-color: var(--accent-blue) !important;
-}
-
+    .input-pill {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      align-items: flex-end !important;
+      gap: 8px !important;
+      height: auto !important;
+      min-height: 50px;
+      border-radius: 26px !important;
+      padding: 6px 8px !important;
+      box-sizing: border-box !important;
+    }
+    .plus-btn, .action-btn {
+      flex-shrink: 0 !important;
+      margin-bottom: 1px;
+    }
     .divider-line {
-      display: block !important;
+      flex-shrink: 0 !important;
       margin-bottom: 7px;
     }
-    .chat-input ~ .divider-line {
-      display: none !important;
-    }
     .chat-input {
+      flex: 1 1 auto !important;
+      width: auto !important;
+      min-width: 0 !important;
+      height: 36px;
+      min-height: 36px !important;
+      max-height: 136px !important;
+      line-height: 22px !important;
+      padding: 7px 2px !important;
+      margin: 0 !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      white-space: pre-wrap !important;
+      word-wrap: break-word !important;
+      overflow-wrap: break-word !important;
       scrollbar-width: none !important;
       -ms-overflow-style: none !important;
       resize: none !important;
       outline: none !important;
       border: none !important;
       box-shadow: none !important;
+      box-sizing: border-box !important;
+      caret-color: var(--accent-blue) !important;
     }
+
     .chat-input::-webkit-scrollbar {
       display: none !important;
       width: 0 !important;
