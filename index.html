@@ -1330,7 +1330,7 @@
           if (navigator.share) {
             navigator.share({ title: 'PerGenie AI', text: shareText }).catch(() => {});
           } else {
-            window.open('https://wa.me' + encodeURIComponent(shareText), '_blank');
+        window.open('https://' + 'wa.me/?text=' + encodeURIComponent(shareText), '_blank');
           }
         };
 
