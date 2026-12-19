@@ -291,8 +291,11 @@
   // 3. Free HD AI Image Generator
   function isImageGenPrompt(txt) {
     if (window._pgActiveMode === 'image') return true;
-    return /\b(generate|create|draw|make)\s+(an?\s+)?(image|picture|photo|wallpaper|logo|art|poster)\b|\b(image|photo|tasveer|chitra|logo)\s+(banao|bana\s*do|generate\s*karo)\b/i.test(txt || '');
+    const t = (txt || '').trim();
+    if (/\b(code|app|game|website|calculator|script|html|css|js|song|story|essay|email|letter|list|plan)\b/i.test(t)) return false;
+    return /\b(generate|create|draw|make|paint)\s+(an?\s+)?(image|picture|photo|wallpaper|logo|art|poster)\b|\b(image|photo|tasveer|chitra|logo|wallpaper)\s+(banao|bana\s*do|generate\s*karo)\b|\b(ek|a|an)\s+[a-z0-9\s]{2,25}\s+(banao|bana\s*do|draw\s*karo)\b/i.test(t);
   }
+
 
   function renderGeneratedImageInChat(promptText) {
     const cleanPrompt = promptText.replace(/^(create|generate|draw|make)\s+(an?\s+)?(image|picture|photo|art)\s+(of\s+)?/i, '').trim() || promptText;
