@@ -1,34 +1,10 @@
-/* === PERGENIE SAAS CORE MODULE (COMPLETE & ZERO-SYNTAX-ERROR EDITION) === */
+/* === PERGENIE SAAS CORE MODULE (CLEAN + MENU, RELIABLE AI IMAGE, SAFE SYNC & PRO) === */
 (function() {
-  // 1. Hide horizontal modes bar & style sleek '+' Popover + AI Image Card + Pro Modal
   const coreStyle = document.createElement('style');
   coreStyle.textContent = `
     #pgModesBar { display: none !important; }
     #chatInner { padding-top: 68px !important; }
-    #inputPill {
-      display: flex !important;
-      align-items: flex-end !important;
-      gap: 8px !important;
-    }
-    #chatInput {
-      flex: 1 1 auto !important;
-      width: auto !important;
-      min-width: 0 !important;
-      padding: 2px 0 !important;
-      margin: 0 !important;
-      min-height: 24px !important;
-      max-height: 132px !important;
-      line-height: 24px !important;
-      overflow-x: hidden !important;
-      overflow-y: auto !important;
-      white-space: pre-wrap !important;
-      word-wrap: break-word !important;
-      overflow-wrap: break-word !important;
-      resize: none !important;
-      box-sizing: border-box !important;
-    }
 
-    
     #pgPlusPopover {
       position: fixed;
       z-index: 99997;
@@ -59,30 +35,23 @@
       text-align: left;
       width: 100%;
     }
-    .pg-plus-item:hover, .pg-plus-item:active {
-      background: var(--bg-surface, #f1f5f9);
-    }
-    .pg-plus-item.active-mode {
-      background: rgba(37, 99, 235, 0.1);
-      color: #2563eb;
-    }
-    .pg-plus-sep {
-      height: 1px;
-      background: var(--border-subtle, rgba(0, 0, 0, 0.08));
-      margin: 4px 8px;
-    }
+    .pg-plus-item:hover, .pg-plus-item:active { background: var(--bg-surface, #f1f5f9); }
+    .pg-plus-item.active-mode { background: rgba(37, 99, 235, 0.1); color: #2563eb; }
+    .pg-plus-sep { height: 1px; background: var(--border-subtle, rgba(0, 0, 0, 0.08)); margin: 4px 8px; }
+
     #pgActiveModeBadge {
       display: none;
       align-items: center;
       gap: 5px;
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
       background: rgba(37, 99, 235, 0.12);
       color: #2563eb;
       font-size: 11.5px;
       font-weight: 700;
-      margin-right: 4px;
-      flex-shrink: 0;
+      margin: 0 auto 6px auto;
+      max-width: 720px;
+      width: fit-content;
       cursor: pointer;
     }
     .pg-gen-img-card {
@@ -92,10 +61,11 @@
       border: 1px solid var(--border-subtle, rgba(0,0,0,0.1));
       background: var(--bg-surface, #f8fafc);
       max-width: 340px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
     }
     .pg-gen-img-card img {
       width: 100%;
-      min-height: 220px;
+      min-height: 240px;
       display: block;
       aspect-ratio: 1 / 1;
       object-fit: cover;
@@ -105,18 +75,21 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 12px;
-      font-size: 12px;
+      padding: 9px 12px;
+      font-size: 12.5px;
       font-weight: 600;
+      color: var(--text-primary, #0f172a);
     }
     .pg-gen-dl-btn {
-      padding: 5px 10px;
-      border-radius: 8px;
-      background: #2563eb;
-      color: #ffffff;
-      text-decoration: none;
-      font-size: 11.5px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      text-decoration: none !important;
+      border-bottom: none !important;
+      font-size: 12px;
       font-weight: 700;
+      display: inline-block;
     }
     #pgProBackdrop {
       position: fixed;
@@ -192,7 +165,7 @@
   `;
   document.head.appendChild(coreStyle);
 
-  // 2. Build '+' Action Popover Menu
+  // '+' Action Popover Menu
   const pop = document.createElement('div');
   pop.id = 'pgPlusPopover';
   pop.innerHTML =
@@ -232,7 +205,7 @@
 
     let badge = document.getElementById('pgActiveModeBadge');
     if (!badge) {
-      badge = document.createElement('span');
+      badge = document.createElement('div');
       badge.id = 'pgActiveModeBadge';
       badge.title = 'Tap to reset mode';
       badge.onclick = function() {
@@ -241,7 +214,6 @@
         inp.placeholder = 'Ask questions';
         syncModeIndicator();
       };
-      badge.style.marginBottom = '6px';
       pill.parentNode.insertBefore(badge, pill);
     }
 
@@ -252,7 +224,7 @@
 
     if (cur && cur !== 'fast' && MODE_NAMES[cur]) {
       badge.textContent = MODE_NAMES[cur] + ' ×';
-      badge.style.display = 'inline-flex';
+      badge.style.display = 'flex';
       inp.placeholder = cur === 'image' ? 'Describe the image to generate...' : 'Ask in ' + MODE_NAMES[cur] + '...';
     } else {
       badge.style.display = 'none';
@@ -261,16 +233,8 @@
   }
 
   document.addEventListener('click', function(e) {
-    const plusEl = e.target && e.target.closest('#inputPill label, #inputPill button, .plus-btn, .attach-btn');
-    const isPlusTrigger = plusEl && (
-      plusEl.tagName === 'LABEL' ||
-      plusEl.id === 'attachBtn' ||
-      (plusEl.getAttribute('for') || '') === 'fileInput' ||
-      (plusEl.getAttribute('onclick') || '').includes('fileInput') ||
-      (plusEl.textContent || '').trim() === '+'
-    );
-
-    if (isPlusTrigger) {
+    const plusEl = e.target && e.target.closest('#inputPill .plus-btn, #inputPill label');
+    if (plusEl) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (pop.classList.contains('open')) {
@@ -284,7 +248,6 @@
       syncModeIndicator();
       return;
     }
-
     if (!e.target.closest('#pgPlusPopover')) {
       pop.classList.remove('open');
     }
@@ -312,8 +275,9 @@
     }
   });
 
+  // Reliable AI Image Generator (#actionBtn + Enter + Direct Prompts)
   const rxCodeOnly = new RegExp('\\b(code|app|game|website|calculator|script|html|css|js|song|story|essay|email|letter|list|plan)\\b', 'i');
-  const rxImgIntent = new RegExp('\\b(generate|create|draw|make|paint)\\s+(an?\\s+)?([a-z0-9\\s]{1,30}\\s+)?(image|picture|photo|wallpaper|logo|art|poster)\\b|\\b(image|photo|tasveer|chitra|logo|wallpaper)\\s+(banao|bana\\s*do|generate\\s*karo)\\b|\\b(ek|a|an)\\s+[a-z0-9\\s]{2,25}\\s+(banao|bana\\s*do|draw\\s*karo)\\b', 'i');
+  const rxImgIntent = new RegExp('\\b(generate|create|draw|make|paint)\\s+(an?\\s+)?([a-z0-9\\s]{1,35}\\s+)?(image|picture|photo|wallpaper|logo|art|poster)\\b|\\b(image|photo|tasveer|chitra|logo|wallpaper)\\s+(banao|bana\\s*do|generate\\s*karo)\\b|\\b(ek|a|an)\\s+[a-z0-9\\s]{2,25}\\s+(banao|bana\\s*do|draw\\s*karo)\\b', 'i');
 
   function isImageGenPrompt(txt) {
     if (window._pgActiveMode === 'image') return true;
@@ -328,12 +292,16 @@
       .replace(/\b(image|picture|photo|art|wallpaper|tasveer|chitra|banao|bana\s*do)\b/gi, '')
       .replace(/\s+/g, ' ').trim() || promptText;
 
-    const proFluxPrompt = cleanSubject + ', ultra realistic studio photography, 8k resolution, sharp focus, cinematic lighting, natural colors';
+    const proPrompt = cleanSubject + ', ultra realistic studio photography, 8k resolution, sharp focus, cinematic lighting, natural colors';
     const seed = Math.floor(Math.random() * 999999);
     const imgHost = ['image', 'pollinations', 'ai'].join('.');
-    const imgUrl = 'https://' + imgHost + '/prompt/' + encodeURIComponent(proFluxPrompt) + '?model=flux&width=1024&height=1024&nologo=true&enhance=true&seed=' + seed;
+    const imgUrl = 'https://' + imgHost + '/prompt/' + encodeURIComponent(proPrompt) + '?width=1024&height=1024&nologo=true&seed=' + seed;
 
-    const session = (typeof sessions !== 'undefined' && Array.isArray(sessions)) ? sessions.find(s => s.id === currentSessionId) : null;
+    let session = (typeof sessions !== 'undefined' && Array.isArray(sessions)) ? sessions.find(s => s.id === currentSessionId) : null;
+    if (!session && typeof createNewChat === 'function') {
+      createNewChat();
+      session = sessions.find(s => s.id === currentSessionId);
+    }
     if (!session) return;
 
     session.messages.push({ role: 'user', parts: [{ text: promptText }] });
@@ -347,7 +315,6 @@
     if (typeof saveSessions === 'function') saveSessions();
     if (typeof renderMessages === 'function') renderMessages();
   }
-
 
   const origFmt = window.formatRichText;
   if (typeof origFmt === 'function') {
@@ -364,7 +331,7 @@
           html: '<div class="pg-gen-img-card">' +
                   '<img src="' + cleanUrl + '" alt="' + cleanCap + '" loading="eager">' +
                   '<div class="pg-gen-img-bar">' +
-                    '<span>HD AI Art</span>' +
+                    '<span>HD AI Studio</span>' +
                     '<a class="pg-gen-dl-btn" href="' + cleanUrl + '" target="_blank" rel="noopener noreferrer">Open / Save HD</a>' +
                   '</div>' +
                 '</div>'
@@ -373,30 +340,43 @@
       });
 
       let out = origFmt.call(this, cleanedRaw);
-      imgCards.forEach(c => {
-        out = out.replace(c.tok, c.html);
-      });
+      imgCards.forEach(c => { out = out.replace(c.tok, c.html); });
       return out;
     };
   }
 
-  const origSend = window.sendMessage;
-  if (typeof origSend === 'function') {
-    window.sendMessage = async function() {
-      const inp = document.getElementById('chatInput');
-      const val = inp ? inp.value.trim() : '';
-      if (val && isImageGenPrompt(val)) {
-        inp.value = '';
-        inp.style.height = '24px';
-        if (typeof updateActionIcon === 'function') updateActionIcon();
-        renderGeneratedImageInChat(val);
-        return;
-      }
-      return origSend.apply(this, arguments);
-    };
+  function triggerImageIfMatched() {
+    const inp = document.getElementById('chatInput');
+    const val = inp ? inp.value.trim() : '';
+    if (val && isImageGenPrompt(val)) {
+      inp.value = '';
+      if (typeof autoGrowBox === 'function') autoGrowBox(inp);
+      if (typeof updateActionIcon === 'function') updateActionIcon();
+      renderGeneratedImageInChat(val);
+      return true;
+    }
+    return false;
   }
 
-  // 4. Safe Cloud Sync Guard (1MB Firestore Protection)
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.closest('#actionBtn')) {
+      if (triggerImageIfMatched()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey && e.target && e.target.id === 'chatInput') {
+      if (triggerImageIfMatched()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }
+  }, true);
+
+  // Safe Cloud Sync Guard (1MB Firestore Protection)
   window.pgSanitizeSessionsForCloud = function(rawSessions) {
     if (!Array.isArray(rawSessions)) return [];
     return rawSessions.slice(0, 40).map(s => ({
@@ -426,7 +406,7 @@
     };
   }
 
-  // 5. Pro Plan Sync & Upgrade Modal
+  // Pro Plan Sync & Upgrade Modal
   function applyProUiState(isPro) {
     if (isPro) {
       localStorage.setItem('pergenie_pro', '1');
@@ -500,20 +480,6 @@
     }
   });
 
-  document.addEventListener('click', function(e) {
-    if (!e.target || !e.target.closest('#sendBtn, .send-btn')) return;
-    const inp = document.getElementById('chatInput');
-    const val = inp ? inp.value.trim() : '';
-    if (val && isImageGenPrompt(val)) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      inp.value = '';
-      if (typeof autoGrowBox === 'function') autoGrowBox(inp);
-      if (typeof updateActionIcon === 'function') updateActionIcon();
-      renderGeneratedImageInChat(val);
-    }
-  }, true);
-  
-  
   setTimeout(syncModeIndicator, 250);
 })();
+
