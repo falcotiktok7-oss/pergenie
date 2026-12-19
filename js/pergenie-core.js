@@ -318,20 +318,36 @@
   }
 
   const origFmt = window.formatRichText;
+  const origFmt = window.formatRichText;
   if (typeof origFmt === 'function') {
     window.formatRichText = function(raw) {
-      let out = origFmt.apply(this, arguments);
-      return out.replace(/\[PG_GEN_IMG\](.*?)\|(.*?)\[\/PG_GEN_IMG\]/g, function(_, url, caption) {
-        return '<div class="pg-gen-img-card">' +
-                 '<img src="' + url + '" alt="' + caption + '" loading="lazy">' +
-                 '<div class="pg-gen-img-bar">' +
-                   '<span>HD AI Art</span>' +
-                   '<a class="pg-gen-dl-btn" href="' + url + '" target="_blank" download="pergenie-ai-art.jpg">Download HD</a>' +
-                 '</div>' +
-               '</div>';
+      if (!raw || typeof raw !== 'string') return origFmt.apply(this, arguments);
+      const imgCards = [];
+      const cleanedRaw = raw.replace(/\[PG_GEN_IMG\]([\s\S]*?)\|([\s\S]*?)\[\/PG_GEN_IMG\]/g, function(_, rawUrl, rawCap) {
+        const cleanUrl = (rawUrl || '').replace(/<[^>]*>/g, '').replace(/\s+/g, '').trim();
+        const cleanCap = (rawCap || 'AI Art').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+        const tok = 'PGGENIMGTOKEN' + imgCards.length + 'END';
+        imgCards.push({
+          tok: tok,
+          html: '<div class="pg-gen-img-card">' +
+                  '<img src="' + cleanUrl + '" alt="' + cleanCap + '" loading="eager" style="min-height:220px;">' +
+                  '<div class="pg-gen-img-bar">' +
+                    '<span>HD AI Art</span>' +
+                    '<a class="pg-gen-dl-btn" href="' + cleanUrl + '" target="_blank" rel="noopener noreferrer">Open / Save HD</a>' +
+                  '</div>' +
+                '</div>'
+        });
+        return '\n' + tok + '\n';
       });
+
+      let out = origFmt.call(this, cleanedRaw);
+      imgCards.forEach(c => {
+        out = out.replace(c.tok, c.html);
+      });
+      return out;
     };
   }
+
 
   const origSend = window.sendMessage;
   if (typeof origSend === 'function') {
