@@ -1685,15 +1685,16 @@
             const srcs = meta.sources || [];
             const sid = 'pgs_' + (++sIdx);
             window._pgSourcesStore[sid] = srcs;
-            const miniIcons = srcs.slice(0, 3).map(s => '<img src="' + getFaviconUrl(s.domain || s.url) + '" style="width:14px;height:14px;border-radius:50%;margin-left:-3px;border:1px solid var(--bg-main,#fff);background:#fff;" onerror="this.style.display=\'none\'">').join('');
+            const miniIcons = srcs.slice(0, 3).map(s => '<img src="' + getFaviconUrl(s.domain || s.url) + '" style="width:16px;height:16px;border-radius:50%;margin-left:-4px;border:1.5px solid var(--bg-main,#fff);background:#fff;" onerror="this.style.display=\'none\'">').join('');
             const ad = ADS[meta.adCategory] || ADS.ai;
             const isPro = localStorage.getItem('pergenie_pro') === '1';
             const adHtml = isPro ? '' : '<hr class="pg-ad-hr" style="border:none;border-top:1px solid var(--border-subtle);margin:10px 0;"><a class="pg-ad-card" href="' + ad.url + '" target="' + (ad.url.startsWith('#') ? '_self' : '_blank') + '" style="display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--border-subtle);border-radius:14px;text-decoration:none;color:inherit;"><div style="width:44px;height:44px;border-radius:10px;background:' + ad.bg + ';color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;">Ad</div><div style="min-width:0;"><div style="font-size:11.5px;color:var(--text-secondary);">' + ad.brand + ' • Sponsored</div><div style="font-size:13.5px;font-weight:700;">' + ad.title + '</div><div style="font-size:12px;color:var(--text-secondary);">' + ad.desc + '</div></div></a>';
-            actions.insertAdjacentHTML('afterend', '<div class="pg-meta-zone" style="margin-top:8px;width:100%;"><button type="button" onclick="openPgSourcesSheet(\'' + sid + '\')" style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid var(--border-subtle);background:var(--bg-sidebar);color:var(--text-secondary);font-size:12.5px;font-weight:600;cursor:pointer;"><span style="display:inline-flex;align-items:center;padding-left:3px;">' + miniIcons + '</span><span>Sources (' + (srcs.length || 1) + ')</span></button>' + adHtml + '</div>');
+            actions.insertAdjacentHTML('afterend', '<div class="pg-meta-zone" style="margin-top:8px;width:100%;"><button type="button" onclick="openPgSourcesSheet(\'' + sid + '\')" style="display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;border:1px solid var(--border-subtle);background:var(--bg-sidebar);color:var(--text-primary);font-size:12.5px;font-weight:600;cursor:pointer;"><span style="display:inline-flex;align-items:center;padding-left:4px;">' + miniIcons + '</span><span>Sources</span></button>' + adHtml + '</div>');
           });
         }).observe(chatInner, { childList: true, subtree: true });
       }
     })();
+
 
   </script>
   <script src="/js/pergenie-core.js"></script>
