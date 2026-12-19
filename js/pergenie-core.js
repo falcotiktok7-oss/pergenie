@@ -5,8 +5,29 @@
   coreStyle.textContent = `
     #pgModesBar { display: none !important; }
     #chatInner { padding-top: 68px !important; }
-    #chatInput { min-height: 24px !important; max-height: 132px !important; line-height: 1.45 !important; overflow-y: auto !important; resize: none !important; }
-    .pg-gen-dl-btn { background: #2563eb !important; color: #ffffff !important; }
+    #inputPill {
+      display: flex !important;
+      align-items: flex-end !important;
+      gap: 8px !important;
+    }
+    #chatInput {
+      flex: 1 1 auto !important;
+      width: auto !important;
+      min-width: 0 !important;
+      padding: 2px 0 !important;
+      margin: 0 !important;
+      min-height: 24px !important;
+      max-height: 132px !important;
+      line-height: 24px !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      white-space: pre-wrap !important;
+      word-wrap: break-word !important;
+      overflow-wrap: break-word !important;
+      resize: none !important;
+      box-sizing: border-box !important;
+    }
+
     
     #pgPlusPopover {
       position: fixed;
@@ -488,14 +509,17 @@
     if (val === lastMeasuredText) return;
     lastMeasuredText = val;
 
-    if (!val.trim()) {
+    if (!val) {
       inp.style.height = '24px';
+      inp.scrollTop = 0;
       if (pill) pill.classList.remove('expanded', 'multi-line');
       return;
     }
     inp.style.height = '24px';
-    const needed = Math.min(132, Math.max(24, inp.scrollHeight));
+    const sh = inp.scrollHeight;
+    const needed = Math.min(132, Math.max(24, sh));
     inp.style.height = needed + 'px';
+    if (sh <= 132) inp.scrollTop = 0;
   }
 
   document.addEventListener('input', e => { if (e.target && e.target.id === 'chatInput') syncChatInputHeight(); }, true);
