@@ -236,25 +236,35 @@
   }
 
   document.addEventListener('click', function(e) {
-    const plusBtn = e.target && e.target.closest('#inputPill button');
-    if (plusBtn && (plusBtn.id === 'attachBtn' || (plusBtn.textContent || '').trim() === '+')) {
+    const plusEl = e.target && e.target.closest('#inputPill label, #inputPill button, .plus-btn, .attach-btn');
+    const isPlusTrigger = plusEl && (
+      plusEl.tagName === 'LABEL' ||
+      plusEl.id === 'attachBtn' ||
+      (plusEl.getAttribute('for') || '') === 'fileInput' ||
+      (plusEl.getAttribute('onclick') || '').includes('fileInput') ||
+      (plusEl.textContent || '').trim() === '+'
+    );
+
+    if (isPlusTrigger) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (pop.classList.contains('open')) {
         pop.classList.remove('open');
         return;
       }
-      const rect = plusBtn.getBoundingClientRect();
+      const rect = plusEl.getBoundingClientRect();
       pop.style.left = Math.max(12, rect.left) + 'px';
       pop.style.bottom = (window.innerHeight - rect.top + 10) + 'px';
       pop.classList.add('open');
       syncModeIndicator();
       return;
     }
+
     if (!e.target.closest('#pgPlusPopover')) {
       pop.classList.remove('open');
     }
   }, true);
+
 
   pop.addEventListener('click', function(e) {
     const item = e.target.closest('.pg-plus-item');
