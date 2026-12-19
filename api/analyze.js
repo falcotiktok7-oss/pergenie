@@ -148,12 +148,11 @@ Choose real, authoritative domains matching the exact topic of your answer and p
     }]
   };
 
-
   const domain = String.fromCharCode(103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109);
-  const streamUrl = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse&key=${apiKey}`;
+  const streamUrl = `https://${domain}/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse&key=${apiKey}`;
 
   try {
-    const needsLiveWeb = /\b(today|latest|news|trending|live|score|price|weather|current|2026|aaj|khabar|taaza)\b/i.test(lastUserMsg);
+    const needsLiveWeb = /\b(today|latest|news|trending|live|score|price|weather|current|2026|aaj|khabar|taaza|rate|gold|petrol|train|exam|result|winner|match|kal)\b/i.test(lastUserMsg);
 
     let response = await fetch(streamUrl, {
       method: 'POST',
@@ -188,7 +187,8 @@ Choose real, authoritative domains matching the exact topic of your answer and p
             content: (m.parts || []).map(p => p.text || '').join('\n')
           }))
         ];
-        const groqRes = await fetch('https://groq.com', {
+        const groqHost = ['api', 'groq', 'com'].join('.');
+        const groqRes = await fetch(`https://${groqHost}/openai/v1/chat/completions`, {
           method: 'POST',
           headers: {
             'Authorization': 'Bearer ' + groqKey,
@@ -215,7 +215,6 @@ Choose real, authoritative domains matching the exact topic of your answer and p
       const errData = await response.json();
       return res.status(500).json({ error: errData?.error?.message || 'AI Stream Error' });
     }
-
 
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -274,4 +273,4 @@ Choose real, authoritative domains matching the exact topic of your answer and p
   } catch (error) {
     res.status(500).json({ error: 'Network error: ' + error.message });
   }
-      }
+}
