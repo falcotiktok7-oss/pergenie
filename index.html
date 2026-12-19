@@ -73,8 +73,23 @@
     .main { flex: 1; display: flex; flex-direction: column; position: relative; z-index: 1; }
     .floating-header { position: fixed; top: 0; left: 0; right: 0; height: 72px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; z-index: 20; pointer-events: none; }
     .circle-btn { width: 42px; height: 42px; border-radius: 50%; background: var(--bg-pill); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-float); color: var(--text-primary); display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; }
-    .fade-top { position: fixed; top: 0; left: 0; right: 0; height: 46px; background: linear-gradient(to bottom, rgba(var(--fade-rgb), 0.78) 0%, rgba(var(--fade-rgb), 0) 100%); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); pointer-events: none; z-index: 15; }
-    .fade-bottom { position: fixed; bottom: 0; left: 0; right: 0; height: 68px; background: linear-gradient(to top, rgba(var(--fade-rgb), 0.82) 0%, rgba(var(--fade-rgb), 0) 100%); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); pointer-events: none; z-index: 15; }
+    .fade-top {
+      position: fixed; top: 0; left: 0; right: 0; height: 64px;
+      background: linear-gradient(to bottom, rgba(var(--fade-rgb), 0.72) 0%, rgba(var(--fade-rgb), 0.25) 55%, rgba(var(--fade-rgb), 0) 100%);
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 50%, rgba(0,0,0,0) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 50%, rgba(0,0,0,0) 100%);
+      pointer-events: none; z-index: 15;
+    }
+    .fade-bottom {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 84px;
+      background: linear-gradient(to top, rgba(var(--fade-rgb), 0.75) 0%, rgba(var(--fade-rgb), 0.25) 55%, rgba(var(--fade-rgb), 0) 100%);
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 50%, rgba(0,0,0,0) 100%);
+      -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 50%, rgba(0,0,0,0) 100%);
+      pointer-events: none; z-index: 15;
+    }
+    
     .chat-scroll { flex: 1; overflow-y: auto; padding: 78px 18px 125px; display: flex; flex-direction: column; scroll-behavior: smooth; }
     .chat-inner { max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; flex: 1; }
     .empty-hero { margin: auto; text-align: center; max-width: 440px; width: 100%; padding: 16px 6px; }
