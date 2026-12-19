@@ -516,7 +516,7 @@
       if (mic) mic.style.display = active ? 'none' : 'flex';
       if (arrow) arrow.style.display = active ? 'flex' : 'none';
       const blankMsg = document.getElementById('blankPromptMsg');
-      if (blankMsg && isFocused) blankMsg.remove();
+      if (blankMsg && (isFocused || input.value.length > 0)) blankMsg.remove();
     }
 
     /* Unified Attachment Card inside Input Pill */
