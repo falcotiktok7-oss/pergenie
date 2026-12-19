@@ -1169,21 +1169,41 @@
 
         const grid = document.createElement('div');
         grid.className = 'chip-grid';
-        const browserRegion = (navigator.language.split('-')[1] || '').toUpperCase();
-        fetch('/api/trends?region=' + browserRegion)
-          .then(r => r.json())
-          .then(data => {
-            if (data.trends && data.trends.length >= 4 && document.getElementById('emptyHero')) {
-              grid.innerHTML = '';
-              data.trends.forEach(t => {
-                const btn = document.createElement('button');
-                btn.className = 'chip-btn';
-                btn.innerHTML = '<strong>' + escHtmlSafe(t.title) + '</strong><span>' + escHtmlSafe(t.sub) + '</span>';
-                btn.onclick = () => quickAsk(t.prompt);
-                grid.appendChild(btn);
-              });
-            }
-          }).catch(() => {});
+
+        function fillRealChips(items) {
+          grid.innerHTML = '';
+          items.slice(0, 4).forEach(t => {
+            const btn = document.createElement('button');
+            btn.className = 'chip-btn';
+            btn.innerHTML = '<strong>' + escHtmlSafe(t.title) + '</strong><span>' + escHtmlSafe(t.sub) + '</span>';
+            btn.onclick = () => quickAsk(t.prompt);
+            grid.appendChild(btn);
+          });
+        }
+
+        if (Array.isArray(window._pgTrendsCache) && window._pgTrendsCache.length >= 4) {
+          fillRealChips(window._pgTrendsCache);
+        } else {
+          for (let i = 0; i < 4; i++) {
+            const sk = document.createElement('div');
+            sk.className = 'chip-skeleton';
+            grid.appendChild(sk);
+          }
+          if (!window._pgTrendsFetching) {
+            window._pgTrendsFetching = true;
+            const browserRegion = (navigator.language.split('-')[1] || '').toUpperCase();
+            fetch('/api/trends?region=' + browserRegion)
+              .then(r => r.json())
+              .then(data => {
+                window._pgTrendsFetching = false;
+                if (data.trends && data.trends.length >= 4) {
+                  window._pgTrendsCache = data.trends.slice(0, 4);
+                  if (document.getElementById('emptyHero')) fillRealChips(window._pgTrendsCache);
+                }
+              })
+              .catch(() => { window._pgTrendsFetching = false; });
+          }
+        }
 
         hero.appendChild(grid);
         inner.appendChild(hero);
