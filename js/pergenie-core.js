@@ -311,39 +311,24 @@
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, cropH, 0, 0, w, cropH);
 
-        const pad = Math.round(w * 0.025);
-        const pillW = Math.round(w * 0.22);
-        const pillH = Math.round(w * 0.056);
-        const x = w - pillW - pad;
-        const y = cropH - pillH - pad;
-        const r = Math.round(pillH / 2);
+        // Subtle, low-opacity PerGenie Blue Gemini Sparkle Icon ONLY (no box, no text)
+        const pad = Math.round(w * 0.032);
+        const sr = Math.round(w * 0.022);
+        const cx = w - pad - sr;
+        const cy = cropH - pad - sr;
 
         ctx.save();
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(x, y, pillW, pillH, r);
-        else ctx.rect(x, y, pillW, pillH);
-        ctx.fillStyle = 'rgba(37, 99, 235, 0.30)';
-        ctx.fill();
-        ctx.lineWidth = Math.max(1.5, w * 0.002);
-        ctx.strokeStyle = 'rgba(37, 99, 235, 0.65)';
-        ctx.stroke();
-
-        const cx = x + Math.round(pillH * 0.55);
-        const cy = y + Math.round(pillH * 0.5);
-        const sr = Math.round(pillH * 0.26);
         ctx.beginPath();
         ctx.moveTo(cx, cy - sr);
         ctx.quadraticCurveTo(cx, cy, cx + sr, cy);
         ctx.quadraticCurveTo(cx, cy, cx, cy + sr);
         ctx.quadraticCurveTo(cx, cy, cx - sr, cy);
         ctx.quadraticCurveTo(cx, cy, cx, cy - sr);
-        ctx.fillStyle = '#2563eb';
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.36)';
         ctx.fill();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '700 ' + Math.round(pillH * 0.44) + 'px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('PerGenie', cx + sr + Math.round(pillH * 0.22), cy + 1);
+        ctx.lineWidth = Math.max(1, w * 0.0012);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.stroke();
         ctx.restore();
 
         cb(canvas.toDataURL('image/png', 0.94));
@@ -368,7 +353,11 @@
       .replace(/\b(image|picture|photo|art|wallpaper|tasveer|chitra|banao|bana\s*do|generate|ka|ki|ke)\b/gi, '')
       .replace(/\s+/g, ' ').trim() || promptText;
 
-    const proPrompt = cleanSubject + ', ultra realistic studio photography, 8k resolution, sharp focus, cinematic lighting, vibrant natural colors';
+    const wordCount = cleanSubject.split(/\s+/).filter(Boolean).length;
+    const proPrompt = (wordCount <= 3)
+      ? `a realistic, detailed, authentic ${cleanSubject} with accurate natural shape, proportions, and rich surface texture as the clear central subject, shot on 85mm lens, soft natural daylight, shallow depth of field, clean aesthetic background, 8k commercial photography`
+      : `${cleanSubject}, realistic accurate proportions, rich natural textures, cinematic studio lighting, sharp focus, 8k photography`;
+
     const seed = Math.floor(Math.random() * 999999);
     const imgHost = ['image', 'pollinations', 'ai'].join('.');
     const rawImgUrl = 'https://' + imgHost + '/prompt/' + encodeURIComponent(proPrompt) + '?width=1024&height=1024&model=flux&nologo=true&seed=' + seed;
