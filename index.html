@@ -1411,8 +1411,8 @@
       if (!ov) {
         ov = document.createElement('div');
         ov.id = 'pgAuthBlurLoader';
-        ov.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(var(--fade-rgb),0.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;';
-        ov.innerHTML = '<div style="width:38px;height:38px;border-radius:50%;border:3.5px solid rgba(37,99,235,0.2);border-top-color:#2563eb;animation:spinAuth 0.75s linear infinite;"></div>';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(var(--fade-rgb),0.25);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;';
+        ov.innerHTML = '<style>@keyframes pgAuthSpin{to{transform:rotate(360deg)}}</style><div style="width:36px;height:36px;border-radius:50%;border:3.5px solid rgba(37,99,235,0.2);border-top-color:#2563eb;animation:pgAuthSpin 0.75s linear infinite;"></div>';
         document.body.appendChild(ov);
       }
       if (show) closeAuthModal();
