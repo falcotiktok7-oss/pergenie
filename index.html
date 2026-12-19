@@ -2768,31 +2768,75 @@ function openFullImageViewer(src) {
   `;
   document.head.appendChild(st);
 
-  // Live Canvas Modal
+  // Live Canvas Modal (100% Crisp SVG Icons + Real Mobile & Desktop Viewport Switcher)
+  const svgBolt = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+  const svgMobile = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg><span>Mobile</span>';
+  const svgDesktop = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>Desktop</span>';
+  const svgFull = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg><span>Full</span>';
+  const svgReload = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Reload</span>';
+  const svgClose = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>Close</span>';
+
   const modal = document.createElement('div');
   modal.id = 'pgCanvasModal';
-  modal.innerHTML = `
-    <div class="pg-canvas-top">
-      <div class="pg-canvas-title">⚡ PerGenie Live Preview</div>
-      <div class="pg-canvas-controls">
-        <button type="button" class="pg-c-ctrl" id="pgCanvasMobileBtn">📱 Mobile</button>
-        <button type="button" class="pg-c-ctrl" id="pgCanvasReloadBtn">↻ Reload</button>
-        <button type="button" class="pg-c-ctrl" id="pgCanvasCloseBtn">✕ Close</button>
-      </div>
-    </div>
-    <div class="pg-canvas-body">
-      <iframe id="pgCanvasFrame" sandbox="allow-scripts allow-forms allow-modals"></iframe>
-    </div>
-  `;
+  modal.innerHTML =
+    '<div class="pg-canvas-top">' +
+      '<div class="pg-canvas-title" style="display:inline-flex;align-items:center;gap:6px;">' + svgBolt + '<span>Live Preview</span></div>' +
+      '<div class="pg-canvas-controls">' +
+        '<button type="button" class="pg-c-ctrl" id="pgCanvasMobileBtn" style="display:inline-flex;align-items:center;gap:5px;">' + svgMobile + '</button>' +
+        '<button type="button" class="pg-c-ctrl" id="pgCanvasReloadBtn" style="display:inline-flex;align-items:center;gap:5px;">' + svgReload + '</button>' +
+        '<button type="button" class="pg-c-ctrl" id="pgCanvasCloseBtn" style="display:inline-flex;align-items:center;gap:5px;">' + svgClose + '</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="pg-canvas-body" style="overflow:hidden;position:relative;">' +
+      '<iframe id="pgCanvasFrame" sandbox="allow-scripts allow-forms allow-modals"></iframe>' +
+    '</div>';
   document.body.appendChild(modal);
 
   const frame = document.getElementById('pgCanvasFrame');
   const mobileBtn = document.getElementById('pgCanvasMobileBtn');
   let activeHtmlCode = '';
+  const viewModes = ['full', 'mobile', 'desktop'];
+  let currentViewIdx = 0;
+
+  window.applyCanvasViewport = function(mode) {
+    const bodyBox = frame.parentElement;
+    frame.style.transform = '';
+    frame.style.transformOrigin = '';
+    frame.style.borderRadius = '';
+    frame.style.border = 'none';
+    frame.style.margin = '';
+    frame.style.boxShadow = '';
+
+    if (mode === 'full') {
+      frame.style.width = '100%';
+      frame.style.height = '100%';
+      mobileBtn.innerHTML = svgMobile;
+    } else if (mode === 'mobile') {
+      const phoneW = Math.min(320, (bodyBox.clientWidth || window.innerWidth) - 36);
+      const phoneH = Math.min(640, (bodyBox.clientHeight || window.innerHeight) - 28);
+      frame.style.width = phoneW + 'px';
+      frame.style.height = phoneH + 'px';
+      frame.style.margin = 'auto';
+      frame.style.borderRadius = '26px';
+      frame.style.border = '6px solid #1e293b';
+      frame.style.boxShadow = '0 14px 40px rgba(0,0,0,0.28)';
+      mobileBtn.innerHTML = svgDesktop;
+    } else if (mode === 'desktop') {
+      const desktopW = 1024;
+      const availW = bodyBox.clientWidth || window.innerWidth;
+      const availH = bodyBox.clientHeight || window.innerHeight;
+      const scale = Math.min(1, availW / desktopW);
+      frame.style.width = desktopW + 'px';
+      frame.style.height = Math.round(availH / scale) + 'px';
+      frame.style.transformOrigin = 'top left';
+      frame.style.transform = 'scale(' + scale + ')';
+      mobileBtn.innerHTML = svgFull;
+    }
+  };
 
   mobileBtn.onclick = function() {
-    frame.classList.toggle('mobile-mode');
-    mobileBtn.textContent = frame.classList.contains('mobile-mode') ? '🖥️ Full' : '📱 Mobile';
+    currentViewIdx = (currentViewIdx + 1) % viewModes.length;
+    window.applyCanvasViewport(viewModes[currentViewIdx]);
   };
   
   let isCanvasReloading = false;
