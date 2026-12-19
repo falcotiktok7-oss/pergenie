@@ -2800,6 +2800,9 @@ function openFullImageViewer(src) {
 
   window.applyCanvasViewport = function(mode) {
     const bodyBox = frame.parentElement;
+    frame.style.position = '';
+    frame.style.left = '';
+    frame.style.top = '';
     frame.style.transform = '';
     frame.style.transformOrigin = '';
     frame.style.borderRadius = '';
@@ -2826,13 +2829,24 @@ function openFullImageViewer(src) {
       const availW = bodyBox.clientWidth || window.innerWidth;
       const availH = bodyBox.clientHeight || window.innerHeight;
       const scale = Math.min(1, availW / desktopW);
+      frame.style.position = 'absolute';
+      frame.style.left = '0';
+      frame.style.top = '0';
       frame.style.width = desktopW + 'px';
       frame.style.height = Math.round(availH / scale) + 'px';
       frame.style.transformOrigin = 'top left';
       frame.style.transform = 'scale(' + scale + ')';
       mobileBtn.innerHTML = svgFull;
     }
+
+    if (activeHtmlCode) {
+      frame.srcdoc = '';
+      requestAnimationFrame(() => {
+        frame.srcdoc = activeHtmlCode;
+      });
+    }
   };
+
 
   mobileBtn.onclick = function() {
     currentViewIdx = (currentViewIdx + 1) % viewModes.length;
