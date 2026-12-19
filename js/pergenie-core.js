@@ -220,7 +220,8 @@
         inp.placeholder = 'Ask questions';
         syncModeIndicator();
       };
-      inp.parentNode.insertBefore(badge, inp);
+      badge.style.marginBottom = '6px';
+      pill.parentNode.insertBefore(badge, pill);
     }
 
     const cur = window._pgActiveMode || 'fast';
@@ -478,19 +479,25 @@
     }
   });
 
+  let lastMeasuredText = null;
   function syncChatInputHeight() {
     const inp = document.getElementById('chatInput');
     const pill = document.getElementById('inputPill');
     if (!inp) return;
-    if (!inp.value || !inp.value.trim()) {
+    const val = inp.value || '';
+    if (val === lastMeasuredText) return;
+    lastMeasuredText = val;
+
+    if (!val.trim()) {
       inp.style.height = '24px';
       if (pill) pill.classList.remove('expanded', 'multi-line');
       return;
     }
     inp.style.height = '24px';
-    inp.style.height = Math.min(132, Math.max(24, inp.scrollHeight)) + 'px';
-    inp.scrollTop = inp.scrollHeight;
+    const needed = Math.min(132, Math.max(24, inp.scrollHeight));
+    inp.style.height = needed + 'px';
   }
+
   document.addEventListener('input', e => { if (e.target && e.target.id === 'chatInput') syncChatInputHeight(); }, true);
   document.addEventListener('keyup', e => { if (e.target && e.target.id === 'chatInput') syncChatInputHeight(); }, true);
   setInterval(() => {
