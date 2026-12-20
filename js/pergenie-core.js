@@ -632,5 +632,190 @@
     }
   });
 
+  /* === VIRAL SHARE CHAT CARD ENGINE (WHATSAPP & SOCIAL GROWTH) === */
+  const shareStyle = document.createElement('style');
+  shareStyle.textContent = `
+    .pg-share-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    }
+    .pg-share-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(37, 99, 235, 0.28);
+      background: rgba(37, 99, 235, 0.08);
+      color: #2563eb;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .pg-share-pill-btn:active { transform: scale(0.94); }
+  `;
+  document.head.appendChild(shareStyle);
+
+  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+    const words = text.split(/\s+/);
+    let line = '';
+    let lineCount = 0;
+    for (let n = 0; n < words.length; n++) {
+      const testLine = line + words[n] + ' ';
+      if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+        lineCount++;
+        if (lineCount >= maxLines) {
+          ctx.fillText(line.trim() + '...', x, y);
+          return y + lineHeight;
+        }
+        ctx.fillText(line.trim(), x, y);
+        line = words[n] + ' ';
+        y += lineHeight;
+      } else {
+        line = testLine;
+      }
+    }
+    if (line.trim()) {
+      ctx.fillText(line.trim(), x, y);
+      y += lineHeight;
+    }
+    return y;
+  }
+
+  window.pgShareChatCard = async function(btn) {
+    const aiRow = btn.closest('.ai');
+    const aiBubble = aiRow ? aiRow.querySelector('.ai-bubble') : null;
+    if (!aiBubble) return;
+
+    let questionText = 'Asked PerGenie AI';
+    let prev = aiRow.previousElementSibling;
+    while (prev) {
+      if (prev.classList && prev.classList.contains('user')) {
+        const ub = prev.querySelector('.user-bubble');
+        if (ub && ub.textContent.trim()) questionText = ub.textContent.trim();
+        break;
+      }
+      prev = prev.previousElementSibling;
+    }
+
+    const clone = aiBubble.cloneNode(true);
+    clone.querySelectorAll('.pg-share-row, .pg-ad-card, .pg-ad-hr').forEach(el => el.remove());
+    const answerText = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!answerText) return;
+
+    const origLabel = btn.innerHTML;
+    btn.textContent = 'Preparing Card...';
+
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1350;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
+      grad.addColorStop(0, '#090d16');
+      grad.addColorStop(0.55, '#0f172a');
+      grad.addColorStop(1, '#172554');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1080, 1350);
+
+      const glow = ctx.createRadialGradient(540, 120, 40, 540, 120, 520);
+      glow.addColorStop(0, 'rgba(59, 130, 246, 0.28)');
+      glow.addColorStop(1, 'rgba(59, 130, 246, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, 1080, 700);
+
+      ctx.strokeStyle = 'rgba(96, 165, 250, 0.28)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(56, 56, 968, 1238, 42);
+      ctx.stroke();
+
+      ctx.fillStyle = '#3b82f6';
+      ctx.beginPath();
+      ctx.arc(130, 136, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('P', 120, 146);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText('PerGenie AI', 174, 147);
+
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = '600 22px sans-serif';
+      ctx.fillText('FREE SMART ASSISTANT', 710, 144);
+
+      ctx.fillStyle = 'rgba(37, 99, 235, 0.16)';
+      ctx.beginPath();
+      ctx.roundRect(96, 205, 888, 175, 26);
+      ctx.fill();
+
+      ctx.fillStyle = '#60a5fa';
+      ctx.font = 'bold 21px sans-serif';
+      ctx.fillText('QUESTION', 130, 250);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 32px sans-serif';
+      wrapCanvasText(ctx, questionText, 130, 298, 820, 42, 2);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 21px sans-serif';
+      ctx.fillText('PERGENIE ANSWER', 100, 440);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '500 32px sans-serif';
+      wrapCanvasText(ctx, answerText, 100, 495, 880, 48, 13);
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(96, 1145, 888, 110, 24);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(96, 165, 250, 0.32)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText('Try PerGenie Free — Smart AI & Deal Finder', 130, 1195);
+      ctx.fillStyle = '#60a5fa';
+      ctx.font = '600 23px sans-serif';
+      ctx.fillText('ai-life-os-nu.vercel.app', 130, 1230);
+
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      const file = new File([blob], 'pergenie-answer.png', { type: 'image/png' });
+      const shareText = questionText + '\n\nAnswered by PerGenie AI (100% Free):\nhttps://vercel.app';
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: 'PerGenie AI Answer', text: shareText, files: [file] });
+      } else if (navigator.share) {
+        await navigator.share({ title: 'PerGenie AI Answer', text: shareText, url: 'https://vercel.app' });
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'pergenie-answer.png';
+        a.click();
+      }
+    } catch (e) {}
+    btn.innerHTML = origLabel;
+  };
+
+  setInterval(function() {
+    document.querySelectorAll('#chatInner .ai .ai-bubble').forEach(bubble => {
+      if (bubble.querySelector('.pg-share-row') || bubble.querySelector('.pg-glass-lock-box')) return;
+      const txt = (bubble.textContent || '').trim();
+      if (txt.length < 18) return;
+      const row = document.createElement('div');
+      row.className = 'pg-share-row';
+      row.innerHTML = '<button type="button" class="pg-share-pill-btn" onclick="pgShareChatCard(this)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg><span>Share Card</span></button>';
+      bubble.appendChild(row);
+    });
+  }, 1200);
   setTimeout(syncModeIndicator, 250);
 })();
