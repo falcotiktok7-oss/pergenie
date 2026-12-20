@@ -10,18 +10,14 @@ export default async function handler(req, res) {
 
   const ratio = ['1:1', '16:9', '9:16'].includes(aspectRatio) ? aspectRatio : '1:1';
 
-  const aizaKeys = [...new Set(
+  const studioKeys = [...new Set(
     [process.env.GOOGLE_STUDIO_KEYS, process.env.GEMINI_API_KEYS, process.env.GEMINI_API_KEY]
-      .filter(v => typeof v === 'string' && v.includes('AIza'))
-      .flatMap(v => v.split(',').map(s => s.replace(/['"\s]/g, '').trim()).filter(s => s.startsWith('AIza')))
+      .filter(v => typeof v === 'string' && v.trim().length > 20)
+      .flatMap(v => v.split(',').map(s => s.replace(/['"\s]/g, '').trim()).filter(s => s.startsWith('AQ.') || s.startsWith('AIza')))
   )];
 
-    if (!aizaKeys.length) {
-    const allVars = Object.keys(process.env)
-      .filter(k => /KEY|GEMINI|GOOGLE|HF|TOGETHER/i.test(k))
-      .map(k => k + '="' + String(process.env[k] || '').trim().slice(0, 6) + '..."')
-      .join(' | ');
-    return res.status(500).json({ error: 'LIVE ENV X-RAY -> ' + (allVars || 'NO_KEYS_AT_ALL') });
+  if (!studioKeys.length) {
+    return res.status(500).json({ error: 'No Google Studio key found in Vercel.' });
   }
 
   const glHost = ['generativelanguage', 'googleapis', 'com'].join('.');
@@ -30,7 +26,7 @@ export default async function handler(req, res) {
   // Step 1: Gemini Prompt Architect (0.3s)
   if (prompt.trim().split(/\s+/).length <= 10) {
     try {
-      const exRes = await fetch(`https://${glHost}/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${aizaKeys[0]}`, {
+      const exRes = await fetch(`https://${glHost}/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${studioKeys[0]}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -51,11 +47,11 @@ export default async function handler(req, res) {
     } catch (e) {}
   }
 
-  // Step 2: Try Google Native Image Generation across all 4 AIza keys
+  // Step 2: Generate Image via Google AI Studio (googleapis.com)
   const models = ['gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation'];
   let lastError = '';
 
-  for (const key of aizaKeys) {
+  for (const key of studioKeys) {
     for (const model of models) {
       try {
         const gRes = await fetch(`https://${glHost}/v1beta/models/${model}:generateContent?key=${key}`, {
@@ -76,7 +72,7 @@ export default async function handler(req, res) {
             });
           }
         } else {
-          lastError = `[${model} ${gRes.status}] ` + (gData?.error?.message || 'Quota/Tier limit');
+          lastError = `[${model} ${gRes.status}] ` + (gData?.error?.message || 'Blocked');
         }
       } catch (e) {
         lastError = e.message;
@@ -84,5 +80,5 @@ export default async function handler(req, res) {
     }
   }
 
-  return res.status(502).json({ error: lastError || 'Google image quota reached. Please try again.' });
+  return res.status(502).json({ error: lastError || 'Google image generation failed. Please retry.' });
 }
