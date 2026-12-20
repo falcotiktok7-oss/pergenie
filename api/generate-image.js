@@ -16,8 +16,12 @@ export default async function handler(req, res) {
       .flatMap(v => v.split(',').map(s => s.replace(/['"\s]/g, '').trim()).filter(s => s.startsWith('AIza')))
   )];
 
-  if (!aizaKeys.length) {
-    return res.status(500).json({ error: 'Please paste your AIzaSy... keys in Vercel as GOOGLE_STUDIO_KEYS.' });
+    if (!aizaKeys.length) {
+    const allVars = Object.keys(process.env)
+      .filter(k => /KEY|GEMINI|GOOGLE|HF|TOGETHER/i.test(k))
+      .map(k => k + '="' + String(process.env[k] || '').trim().slice(0, 6) + '..."')
+      .join(' | ');
+    return res.status(500).json({ error: 'LIVE ENV X-RAY -> ' + (allVars || 'NO_KEYS_AT_ALL') });
   }
 
   const glHost = ['generativelanguage', 'googleapis', 'com'].join('.');
