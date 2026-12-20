@@ -110,20 +110,16 @@
     .pg-mode-tile-title { font-size: 13px; font-weight: 700; display: block; }
     .pg-mode-tile-sub { font-size: 11px; color: var(--text-secondary, #64748b); display: block; }
 
-    #pgActiveModeBadge {
-      display: none;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 11px;
-      border-radius: 999px;
-      background: rgba(37, 99, 235, 0.12);
-      color: #2563eb;
-      font-size: 11.5px;
-      font-weight: 700;
-      margin: 0 auto 6px auto;
-      max-width: 720px;
-      width: fit-content;
-      cursor: pointer;
+        #pgActiveModeBadge { display: none !important; }
+    #inputPill .plus-btn.pg-mode-on {
+      background: linear-gradient(135deg, #2563eb, #3b82f6) !important;
+      color: #ffffff !important;
+      border-radius: 50% !important;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.38);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+    }
+    #inputPill .plus-btn.pg-mode-on:active {
+      transform: scale(0.92);
     }
 
     /* Single 1:1 Deep-Midnight Glass Box + Animated Snap-Close Lock */
@@ -347,38 +343,38 @@
   }
   sheetBackdrop.onclick = closeActionSheet;
 
+    const MODE_ICONS = {
+    fast: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    deep: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    deals: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>',
+    action: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+    image: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>'
+  };
   const MODE_NAMES = { fast: '', deep: 'Deep Think', deals: 'Deal Finder', action: 'Action OS', image: 'Create Image' };
 
   function syncModeIndicator() {
     const inp = document.getElementById('chatInput');
-    const pill = document.getElementById('inputPill');
-    if (!inp || !pill) return;
-
-    let badge = document.getElementById('pgActiveModeBadge');
-    if (!badge) {
-      badge = document.createElement('div');
-      badge.id = 'pgActiveModeBadge';
-      badge.title = 'Tap to reset mode';
-      badge.onclick = function() {
-        window._pgActiveMode = 'fast';
-        localStorage.setItem('pergenie_mode', 'fast');
-        inp.placeholder = 'Ask questions';
-        syncModeIndicator();
-      };
-      pill.parentNode.insertBefore(badge, pill);
-    }
+    const plusBtn = document.querySelector('#inputPill .plus-btn');
+    if (!inp) return;
 
     const cur = window._pgActiveMode || 'fast';
     sheet.querySelectorAll('.pg-mode-tile[data-mode]').forEach(b => {
       b.classList.toggle('active-mode', b.getAttribute('data-mode') === cur);
     });
 
+    if (plusBtn) {
+      if (cur && cur !== 'fast' && MODE_ICONS[cur]) {
+        plusBtn.classList.add('pg-mode-on');
+        plusBtn.innerHTML = MODE_ICONS[cur];
+      } else {
+        plusBtn.classList.remove('pg-mode-on');
+        plusBtn.innerHTML = MODE_ICONS.fast;
+      }
+    }
+
     if (cur && cur !== 'fast' && MODE_NAMES[cur]) {
-      badge.textContent = MODE_NAMES[cur] + ' ×';
-      badge.style.display = 'flex';
       inp.placeholder = cur === 'image' ? 'Describe the image to create...' : 'Ask in ' + MODE_NAMES[cur] + '...';
     } else {
-      badge.style.display = 'none';
       inp.placeholder = 'Ask questions';
     }
   }
