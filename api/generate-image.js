@@ -9,9 +9,7 @@ export default async function handler(req, res) {
   }
 
   const ratio = ['1:1', '16:9', '9:16'].includes(aspectRatio) ? aspectRatio : '1:1';
-  const cleanPrompt = `Photorealistic studio photograph of ${prompt.trim()}, anatomically and structurally accurate natural shape, authentic proportions, crisp fine details, natural daylight, 8k DSLR photography`;
 
-  // Clean quotes/spaces and extract every AIza... key from ANY Vercel env variable
   const allGemKeys = Object.values(process.env)
     .filter(v => typeof v === 'string' && v.includes('AIza'))
     .flatMap(v =>
@@ -26,13 +24,39 @@ export default async function handler(req, res) {
     [uniqueKeys[i], uniqueKeys[j]] = [uniqueKeys[j], uniqueKeys[i]];
   }
 
-    if (!uniqueKeys.length) {
-    const envNames = Object.keys(process.env).filter(k => !k.startsWith('VERCEL') && !k.startsWith('NODE')).join(', ');
-    return res.status(500).json({ error: 'Found env names: [' + (envNames || 'NONE') + ']. Please check AIza value in Vercel.' });
+  if (!uniqueKeys.length) {
+    return res.status(500).json({
+      error: 'Vercel Environment Variables me AIza... key paste karke Redeploy karein.'
+    });
   }
 
-
   const domain = String.fromCharCode(103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109);
+  let cleanPrompt = prompt.trim();
+
+  // Step 1: Gemini 0.3s Visual Architect for exact real-world shape & details
+  if (cleanPrompt.split(/\s+/).length <= 8) {
+    try {
+      const expandUrl = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${uniqueKeys[0]}`;
+      const exRes = await fetch(expandUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            role: 'user',
+            parts: [{
+              text: `Write a 45-word ultra-realistic DSLR photography prompt for: "${cleanPrompt}". Explicitly describe its iconic real-world physical silhouette, exact shape (e.g. for mango: curved elongated kidney-oval Alphonso mango shape with pointed tip, golden-yellow blush skin, and green mango leaf, NEVER round like an orange), authentic texture, and natural studio lighting. Output ONLY the prompt.`
+            }]
+          }],
+          generationConfig: { temperature: 0.3, maxOutputTokens: 120 }
+        })
+      });
+      if (exRes.ok) {
+        const exData = await exRes.json();
+        const expanded = exData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (expanded) cleanPrompt = expanded;
+      }
+    } catch (e) {}
+  }
 
   for (const gKey of uniqueKeys) {
     // 1. Try Google Imagen 3 Official Model
@@ -78,5 +102,5 @@ export default async function handler(req, res) {
     }
   }
 
-  return res.status(502).json({ error: 'All keys reached daily image quota or image model busy. Please try again.' });
+  return res.status(502).json({ error: 'All keys reached daily quota or image model busy. Please try again.' });
 }
