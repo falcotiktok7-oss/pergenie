@@ -21,64 +21,76 @@ export default async function handler(req, res) {
   }
 
   const glHost = ['generativelanguage', 'googleapis', 'com'].join('.');
-  let finalPrompt = `Ultra-realistic commercial DSLR studio photograph of ${prompt.trim()}, shot on 85mm f/1.4 prime lens, exact authentic real-world physical shape and natural proportions, crisp micro-textures, soft natural studio lighting, clean editorial composition, 8k UHD`;
+  const key = studioKeys[0];
 
-  // Step 1: Gemini Prompt Architect (0.3s)
-  if (prompt.trim().split(/\s+/).length <= 10) {
-    try {
-      const exRes = await fetch(`https://${glHost}/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${studioKeys[0]}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            role: 'user',
-            parts: [{
-              text: `Act like ChatGPT's internal image prompt architect. Expand "${prompt.trim()}" into a 45-word ultra-realistic DSLR photography prompt. Explicitly specify exact real-world silhouette, natural proportions, authentic material texture, 85mm lens depth of field, and clean studio lighting. Output ONLY the prompt.`
-            }]
-          }],
-          generationConfig: { temperature: 0.25, maxOutputTokens: 120 }
-        })
-      });
-      if (exRes.ok) {
-        const exData = await exRes.json();
-        const expanded = exData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (expanded) finalPrompt = expanded;
-      }
-    } catch (e) {}
-  }
+  // Step 1: Auto-discover which image models are active on this Google key
+  let availableModels = [];
+  try {
+    const listRes = await fetch(`https://${glHost}/v1beta/models?key=${key}`);
+    if (listRes.ok) {
+      const listData = await listRes.json();
+      availableModels = (listData.models || []).map(m => m.name.replace('models/', ''));
+    }
+  } catch (e) {}
 
-  // Step 2: Generate Image via Google AI Studio (googleapis.com)
-  const models = ['gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation'];
-  let lastError = '';
+  const imageGenModels = availableModels.filter(m => /image|imagen/i.test(m));
+  const targetModels = imageGenModels.length
+    ? imageGenModels
+    : ['gemini-2.5-flash-image', 'gemini-3-pro-image-preview', 'imagen-3.0-generate-002', 'imagen-3.0-fast-generate-001'];
 
-  for (const key of studioKeys) {
-    for (const model of models) {
+  const finalPrompt = `Ultra-realistic commercial DSLR studio photograph of ${prompt.trim()}, shot on 85mm f/1.4 prime lens, exact authentic real-world physical shape and natural proportions, crisp micro-textures, soft natural studio lighting, clean editorial composition, 8k UHD`;
+
+  let errors = [];
+
+  for (const gKey of studioKeys) {
+    for (const model of targetModels) {
       try {
-        const gRes = await fetch(`https://${glHost}/v1beta/models/${model}:generateContent?key=${key}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: `Generate a ${ratio} ultra-realistic studio image: ${finalPrompt}` }] }],
-            generationConfig: { responseModalities: ['IMAGE', 'TEXT'] }
-          })
-        });
-        const gData = await gRes.json();
-        if (gRes.ok) {
-          const imgPart = (gData?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData && p.inlineData.data);
-          if (imgPart) {
+        if (model.startsWith('imagen')) {
+          const pRes = await fetch(`https://${glHost}/v1beta/models/${model}:predict?key=${gKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              instances: [{ prompt: finalPrompt }],
+              parameters: { sampleCount: 1, aspectRatio: ratio }
+            })
+          });
+          const pData = await pRes.json();
+          const b64 = pData?.predictions?.[0]?.bytesBase64Encoded;
+          if (pRes.ok && b64) {
             return res.status(200).json({
-              imageDataUrl: `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`,
+              imageDataUrl: `data:${pData?.predictions?.[0]?.mimeType || 'image/png'};base64,${b64}`,
               engine: model
             });
           }
+          errors.push(`${model}: ${pData?.error?.message || pRes.status}`);
         } else {
-          lastError = `[${model} ${gRes.status}] ` + (gData?.error?.message || 'Blocked');
+          const gRes = await fetch(`https://${glHost}/v1beta/models/${model}:generateContent?key=${gKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: `Generate a ${ratio} ultra-realistic studio photograph: ${finalPrompt}` }] }],
+              generationConfig: { responseModalities: ['IMAGE', 'TEXT'] }
+            })
+          });
+          const gData = await gRes.json();
+          if (gRes.ok) {
+            const imgPart = (gData?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData && p.inlineData.data);
+            if (imgPart) {
+              return res.status(200).json({
+                imageDataUrl: `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`,
+                engine: model
+              });
+            }
+          }
+          errors.push(`${model}: ${gData?.error?.message || gRes.status}`);
         }
       } catch (e) {
-        lastError = e.message;
+        errors.push(`${model}: ${e.message}`);
       }
     }
   }
 
-  return res.status(502).json({ error: lastError || 'Google image generation failed. Please retry.' });
+  return res.status(502).json({
+    error: `Active image models: [${imageGenModels.join(', ') || 'NONE'}]. Details: ${errors.slice(0, 2).join(' | ')}`
+  });
 }
