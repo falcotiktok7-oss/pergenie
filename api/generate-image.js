@@ -11,9 +11,9 @@ export default async function handler(req, res) {
   const ratio = ['1:1', '16:9', '9:16'].includes(aspectRatio) ? aspectRatio : '1:1';
   const cleanPrompt = `Photorealistic studio photograph of ${prompt.trim()}, anatomically and structurally accurate natural shape, authentic proportions, crisp fine details, natural daylight, 8k DSLR photography`;
 
-  const allGemKeys = Object.entries(process.env)
-    .filter(([k, v]) => /GEMINI|GOOGLE|G_/i.test(k) && v && v.includes('AIza'))
-    .flatMap(([, v]) => v.split(',').map(s => s.trim()).filter(s => s.startsWith('AIza')));
+    const allGemKeys = Object.values(process.env)
+    .filter(v => typeof v === 'string' && v.includes('AIza'))
+    .flatMap(v => v.split(',').map(s => s.trim()).filter(s => s.startsWith('AIza')));
 
   const uniqueKeys = [...new Set(allGemKeys)];
   for (let i = uniqueKeys.length - 1; i > 0; i--) {
