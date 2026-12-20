@@ -2039,8 +2039,8 @@
 
 <style>
 @keyframes pgGlassWave {
-  0% { transform: translateX(-120%) skewX(-18deg); }
-  100% { transform: translateX(220%) skewX(-18deg); }
+  0% { transform: translateX(-130%) skewX(-18deg); }
+  100% { transform: translateX(230%) skewX(-18deg); }
 }
 @keyframes pgShackleSnap {
   0% { transform: translateY(-5px) rotate(-15deg); transform-origin: 17px 11px; }
@@ -2055,27 +2055,29 @@
   100% { transform: scale(1); }
 }
 @keyframes pgPulseGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.5); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.55); }
   50% { box-shadow: 0 0 0 12px rgba(59, 130, 246, 0); }
+}
+@keyframes pgFadeUp {
+  0% { opacity: 0; transform: translateY(8px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 .pg-glass-lock-box {
   position: relative;
   width: 100%;
-  max-width: 310px;
+  max-width: 300px;
   aspect-ratio: 1 / 1;
-  border-radius: 22px;
-  background: radial-gradient(circle at 25% 20%, rgba(59, 130, 246, 0.22), rgba(15, 23, 42, 0.78) 65%),
-              linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  border-radius: 24px;
+  background: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.28), transparent 65%),
+              linear-gradient(160deg, #0b1120 0%, #111827 55%, #0f172a 100%);
+  border: 1px solid rgba(96, 165, 250, 0.28);
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 22px;
+  padding: 24px 20px;
   overflow: hidden;
   margin-top: 6px;
 }
@@ -2084,45 +2086,69 @@
   position: absolute;
   top: 0; left: 0;
   width: 55%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
-  animation: pgGlassWave 2.6s infinite ease-in-out;
+  background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.16), transparent);
+  animation: pgGlassWave 2.2s infinite ease-in-out;
   pointer-events: none;
 }
+.pg-lock-reveal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  animation: pgFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
 .pg-lock-circle {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb, #60a5fa);
+  width: 54px;
+  height: 54px;
+  min-width: 54px;
+  min-height: 54px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2563eb, #3b82f6);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
   animation: pgLockBodyBounce 0.85s ease-out forwards, pgPulseGlow 2.2s 0.85s infinite ease-in-out;
 }
 .pg-lock-shackle {
   animation: pgShackleSnap 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
+.pg-coming-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.24);
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  margin-bottom: 10px;
+}
 </style>
 
 <script>
 (function () {
+  const SHIMMER_ONLY_HTML = `<div class="pg-glass-lock-box"></div>`;
   const LOCK_CARD_HTML = `
     <div class="pg-glass-lock-box">
-      <div class="pg-lock-circle">
-        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="overflow:visible;">
-          <path class="pg-lock-shackle" d="M7 11V7a5 5 0 0 1 10 0v4"/>
-          <rect x="3" y="11" width="18" height="11" rx="2.5" ry="2.5" fill="rgba(255,255,255,0.16)"/>
-          <circle cx="12" cy="16.5" r="1.4" fill="#ffffff" stroke="none"/>
-        </svg>
-      </div>
-      <span style="font-size:11px;font-weight:700;letter-spacing:0.09em;color:#93c5fd;background:rgba(59,130,246,0.22);padding:4px 12px;border-radius:999px;border:1px solid rgba(147,197,253,0.38);margin-bottom:8px;">
-        COMING SOON
-      </span>
-      <div style="font-size:16px;font-weight:700;color:#ffffff;margin-bottom:5px;">
-        PerGenie Image Studio
-      </div>
-      <div style="font-size:12.5px;color:rgba(226,232,240,0.88);line-height:1.45;max-width:230px;">
-        HD AI Image Generation is locked and launching soon with PerGenie Pro.
+      <div class="pg-lock-reveal">
+        <div class="pg-lock-circle">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="overflow:visible;">
+            <path class="pg-lock-shackle" d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            <rect x="3" y="11" width="18" height="11" rx="2.5" ry="2.5" fill="rgba(255,255,255,0.16)"/>
+            <circle cx="12" cy="16.5" r="1.4" fill="#ffffff" stroke="none"/>
+          </svg>
+        </div>
+        <span class="pg-coming-pill">COMING SOON</span>
+        <div style="font-size:16.5px;font-weight:700;color:#ffffff;margin-bottom:6px;letter-spacing:-0.01em;">
+          PerGenie Image Studio
+        </div>
+        <div style="font-size:12.5px;color:#cbd5e1;line-height:1.45;max-width:225px;">
+          HD AI Image Generation is locked and launching soon with PerGenie Pro.
+        </div>
       </div>
     </div>`;
 
@@ -2130,22 +2156,33 @@
   window.fetch = async function (...args) {
     const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
     if (url.includes('/api/generate-image')) {
+      const findTargetBubble = () => {
+        const nodes = document.querySelectorAll('.ai-msg, .assistant-message, .message-content, [data-role="assistant"], .prose, div');
+        for (let i = nodes.length - 1; i >= 0; i--) {
+          const txt = (nodes[i].textContent || '').trim();
+          if (txt.includes('Generating') || txt.includes('Creating image') || txt.includes('Image Generation Error') || nodes[i].querySelector('.pg-glass-lock-box')) {
+            return nodes[i].closest('.ai-msg, .assistant-message, [data-role="assistant"]') || nodes[i];
+          }
+        }
+        return null;
+      };
+
+      // Step 1: Show clean midnight glass box immediately on click/send
+      setTimeout(() => {
+        const el = findTargetBubble();
+        if (el) el.innerHTML = SHIMMER_ONLY_HTML;
+      }, 40);
+
       const res = await origFetch.apply(this, args);
       const clone = res.clone();
       try {
         const data = await clone.json();
         if (data && data.locked) {
+          // Step 2: Reveal animated closing lock & Coming Soon message after 3 seconds
           setTimeout(() => {
-            const bubbles = document.querySelectorAll('.ai-msg, .assistant-message, .message-content, [data-role="assistant"], .prose, div');
-            for (let i = bubbles.length - 1; i >= 0; i--) {
-              const txt = (bubbles[i].textContent || '').trim();
-              if (txt.includes('Image Generation Error') || txt.includes('Generating') || txt.includes('Creating image')) {
-                const target = bubbles[i].closest('.ai-msg, .assistant-message, [data-role="assistant"]') || bubbles[i];
-                target.innerHTML = LOCK_CARD_HTML;
-                break;
-              }
-            }
-          }, 120);
+            const el = findTargetBubble();
+            if (el) el.innerHTML = LOCK_CARD_HTML;
+          }, 3000);
         }
       } catch (e) {}
       return res;
@@ -2154,7 +2191,7 @@
   };
 })();
 </script>
-  
+
   
 </body>
 </html>
