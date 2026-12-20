@@ -2064,30 +2064,32 @@
 }
 .pg-glass-lock-box {
   position: relative;
-  width: 100%;
-  max-width: 300px;
-  aspect-ratio: 1 / 1;
+  width: 280px !important;
+  height: 280px !important;
+  max-width: 100%;
+  aspect-ratio: 1 / 1 !important;
   border-radius: 24px;
-  background: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.28), transparent 65%),
+  background: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.3), transparent 65%),
               linear-gradient(160deg, #0b1120 0%, #111827 55%, #0f172a 100%);
-  border: 1px solid rgba(96, 165, 250, 0.28);
+  border: 1px solid rgba(96, 165, 250, 0.3);
   box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 24px 20px;
+  padding: 22px 18px;
   overflow: hidden;
   margin-top: 6px;
+  box-sizing: border-box;
 }
 .pg-glass-lock-box::before {
   content: "";
   position: absolute;
   top: 0; left: 0;
   width: 55%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.16), transparent);
-  animation: pgGlassWave 2.2s infinite ease-in-out;
+  background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.18), transparent);
+  animation: pgGlassWave 2s infinite ease-in-out;
   pointer-events: none;
 }
 .pg-lock-reveal {
@@ -2098,10 +2100,10 @@
   animation: pgFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .pg-lock-circle {
-  width: 54px;
-  height: 54px;
-  min-width: 54px;
-  min-height: 54px;
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  min-height: 52px;
   border-radius: 999px;
   background: linear-gradient(135deg, #2563eb, #3b82f6);
   display: flex;
@@ -2152,46 +2154,29 @@
       </div>
     </div>`;
 
-  const origFetch = window.fetch;
-  window.fetch = async function (...args) {
-    const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
-    if (url.includes('/api/generate-image')) {
-      const findTargetBubble = () => {
-        const nodes = document.querySelectorAll('.ai-msg, .assistant-message, .message-content, [data-role="assistant"], .prose, div');
-        for (let i = nodes.length - 1; i >= 0; i--) {
-          const txt = (nodes[i].textContent || '').trim();
-          if (txt.includes('Generating') || txt.includes('Creating image') || txt.includes('Image Generation Error') || nodes[i].querySelector('.pg-glass-lock-box')) {
-            return nodes[i].closest('.ai-msg, .assistant-message, [data-role="assistant"]') || nodes[i];
-          }
-        }
-        return null;
-      };
-
-      // Step 1: Show clean midnight glass box immediately on click/send
-      setTimeout(() => {
-        const el = findTargetBubble();
-        if (el) el.innerHTML = SHIMMER_ONLY_HTML;
-      }, 40);
-
-      const res = await origFetch.apply(this, args);
-      const clone = res.clone();
-      try {
-        const data = await clone.json();
-        if (data && data.locked) {
-          // Step 2: Reveal animated closing lock & Coming Soon message after 3 seconds
-          setTimeout(() => {
-            const el = findTargetBubble();
-            if (el) el.innerHTML = LOCK_CARD_HTML;
-          }, 3000);
-        }
-      } catch (e) {}
-      return res;
+  // Instantly intercept any "Creating ..." image spinner before it renders on screen
+  const observer = new MutationObserver(() => {
+    const candidates = document.querySelectorAll('div');
+    for (let i = candidates.length - 1; i >= 0; i--) {
+      const el = candidates[i];
+      if (el.dataset.pgIntercepted) continue;
+      const txt = (el.textContent || '').trim();
+      if (txt.startsWith('Creating "') && txt.length < 80 && el.children.length <= 2) {
+        el.dataset.pgIntercepted = '1';
+        el.outerHTML = SHIMMER_ONLY_HTML;
+        setTimeout(() => {
+          const boxes = document.querySelectorAll('.pg-glass-lock-box');
+          const latestBox = boxes[boxes.length - 1];
+          if (latestBox) latestBox.outerHTML = LOCK_CARD_HTML;
+        }, 3500);
+        break;
+      }
     }
-    return origFetch.apply(this, args);
-  };
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 
-  
 </body>
 </html>
