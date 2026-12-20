@@ -26,11 +26,11 @@ export default async function handler(req, res) {
     [uniqueKeys[i], uniqueKeys[j]] = [uniqueKeys[j], uniqueKeys[i]];
   }
 
-  if (!uniqueKeys.length) {
-    return res.status(500).json({
-      error: 'Vercel me AIza... key nahi mili. Kripya Vercel -> Settings -> Environment Variables me Production tick karke key save karein.'
-    });
+    if (!uniqueKeys.length) {
+    const envNames = Object.keys(process.env).filter(k => !k.startsWith('VERCEL') && !k.startsWith('NODE')).join(', ');
+    return res.status(500).json({ error: 'Found env names: [' + (envNames || 'NONE') + ']. Please check AIza value in Vercel.' });
   }
+
 
   const domain = String.fromCharCode(103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109);
 
