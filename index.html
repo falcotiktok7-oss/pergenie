@@ -2162,9 +2162,20 @@ div:has(> div > .pg-glass-lock-box) {
       </div>
     </div>`;
 
+  // Render the exact Glass Lock Card whenever reopened from chat history
+  const prevFmt = window.formatRichText;
+  if (typeof prevFmt === 'function') {
+    window.formatRichText = function (raw) {
+      if (typeof raw === 'string' && raw.includes('[PG_IMAGE_LOCK_CARD]')) {
+        return LOCK_CARD_HTML;
+      }
+      return prevFmt.apply(this, arguments);
+    };
+  }
+
   let lockStartedAt = 0;
 
-  function persistImageLockToSession() {
+  function persistImageLockImmediately() {
     try {
       if (typeof sessions === 'undefined' || !Array.isArray(sessions)) return;
       let s = sessions.find(x => x.id === currentSessionId);
@@ -2175,14 +2186,15 @@ div:has(> div > .pg-glass-lock-box) {
       }
       const userBubbles = document.querySelectorAll('.user-bubble');
       const lastUserText = userBubbles.length ? userBubbles[userBubbles.length - 1].textContent.trim() : 'Make an image';
-      const alreadyHasUser = s.messages.some(m => m.role === 'user' && m.parts && m.parts[0] && m.parts[0].text === lastUserText);
-      if (!alreadyHasUser && lastUserText) {
-        s.messages.push({ role: 'user', parts: [{ text: lastUserText }], image: '' });
-      }
-      const lockText = '🔒 **PerGenie Image Studio (Coming Soon)** — HD AI Image Generation is locked and launching soon with PerGenie Pro.';
-      const lastMsg = s.messages[s.messages.length - 1];
-      if (!lastMsg || lastMsg.role !== 'model') {
-        s.messages.push({ role: 'model', parts: [{ text: lockText }], image: '' });
+      const lastSaved = s.messages[s.messages.length - 1];
+      const alreadySaved = lastSaved && lastSaved.parts && lastSaved.parts[0] && lastSaved.parts[0].text === '[PG_IMAGE_LOCK_CARD]';
+
+      if (!alreadySaved) {
+        const hasThisUser = s.messages.some(m => m.role === 'user' && m.parts && m.parts[0] && m.parts[0].text === lastUserText);
+        if (!hasThisUser && lastUserText) {
+          s.messages.push({ role: 'user', parts: [{ text: lastUserText }], image: '' });
+        }
+        s.messages.push({ role: 'model', parts: [{ text: '[PG_IMAGE_LOCK_CARD]' }], image: '' });
       }
       if (!s.title || s.title === 'New chat' || s.title === 'New Chat') {
         s.title = lastUserText.slice(0, 32) || 'Image Studio';
@@ -2194,6 +2206,9 @@ div:has(> div > .pg-glass-lock-box) {
   }
 
   function applyGlassOrLock(el) {
+    // Save at 0ms immediately so closing the app right away never loses the chat!
+    persistImageLockImmediately();
+
     if (!lockStartedAt) lockStartedAt = Date.now();
     const elapsed = Date.now() - lockStartedAt;
     el.innerHTML = elapsed >= 3500 ? LOCK_CARD_HTML : SHIMMER_ONLY_HTML;
@@ -2201,12 +2216,9 @@ div:has(> div > .pg-glass-lock-box) {
       setTimeout(() => {
         if (document.body.contains(el)) {
           el.innerHTML = LOCK_CARD_HTML;
-          persistImageLockToSession();
         }
         lockStartedAt = 0;
       }, 3500 - elapsed);
-    } else {
-      persistImageLockToSession();
     }
   }
 
@@ -2231,8 +2243,6 @@ div:has(> div > .pg-glass-lock-box) {
   observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 </script>
-
-
 
 </body>
 </html>
