@@ -2142,8 +2142,9 @@ div:has(> div > .pg-glass-lock-box) {
 <script>
 (function () {
   const SHIMMER_ONLY_HTML = '<div class="pg-glass-lock-box" style="white-space:normal !important;"></div>';
-  const LOCK_CARD_HTML = '<div class="pg-glass-lock-box" style="white-space:normal !important;"><div class="pg-lock-reveal" style="white-space:normal !important;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;"><div class="pg-lock-circle"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="overflow:visible;"><path class="pg-lock-shackle" d="M7 11V7a5 5 0 0 1 10 0v4"/><rect x="3" y="11" width="18" height="11" rx="2.5" ry="2.5" fill="rgba(255,255,255,0.16)"/><circle cx="12" cy="16.5" r="1.4" fill="#ffffff" stroke="none"/></svg></div><span class="pg-coming-pill">COMING SOON</span><div style="font-size:16.5px;font-weight:700;color:#ffffff;margin:0 0 6px 0;text-align:center;width:100%;">PerGenie Image Studio</div><div style="font-size:12.5px;color:#cbd5e1;line-height:1.45;max-width:225px;margin:0 auto;text-align:center;">HD AI Image Generation is locked and launching soon with PerGenie Pro.</div></div></div>';
+  const LOCK_CARD_HTML = '<div class="pg-glass-lock-box" data-pg-locked="1" style="white-space:normal !important;"><div class="pg-lock-reveal" style="white-space:normal !important;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;"><div class="pg-lock-circle"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="overflow:visible;"><path class="pg-lock-shackle" d="M7 11V7a5 5 0 0 1 10 0v4"/><rect x="3" y="11" width="18" height="11" rx="2.5" ry="2.5" fill="rgba(255,255,255,0.16)"/><circle cx="12" cy="16.5" r="1.4" fill="#ffffff" stroke="none"/></svg></div><span class="pg-coming-pill">COMING SOON</span><div style="font-size:16.5px;font-weight:700;color:#ffffff;margin:0 0 6px 0;text-align:center;width:100%;">PerGenie Image Studio</div><div style="font-size:12.5px;color:#cbd5e1;line-height:1.45;max-width:225px;margin:0 auto;text-align:center;">HD AI Image Generation is locked and launching soon with PerGenie Pro.</div></div></div>';
 
+  // Render exact Glass Lock Card when reopened from chat history (Never triggers observer!)
   const prevFmt = window.formatRichText;
   if (typeof prevFmt === 'function') {
     window.formatRichText = function (raw) {
@@ -2158,10 +2159,11 @@ div:has(> div > .pg-glass-lock-box) {
     const nodes = document.querySelectorAll('div, p, span');
     for (let i = nodes.length - 1; i >= 0; i--) {
       const el = nodes[i];
-      if (el.dataset.pgHandled) continue;
+      if (el.dataset.pgHandled || el.closest('[data-pg-locked="1"]')) continue;
       const txt = (el.textContent || '').trim();
       if ((txt.startsWith('Creating "') && txt.length < 90) || txt.startsWith('Image Generation Error')) {
         const container = el.closest('.ai-bubble, .ai-msg-wrap') || el.parentElement || el;
+        if (container.dataset.pgHandled) continue;
         container.dataset.pgHandled = '1';
 
         const chatInner = document.getElementById('chatInner');
@@ -2195,8 +2197,18 @@ div:has(> div > .pg-glass-lock-box) {
                 }
                 const uBubbles = document.querySelectorAll('.user-bubble');
                 const uText = uBubbles.length ? uBubbles[uBubbles.length - 1].textContent.trim() : 'Image Request';
-                s.messages.push({ role: 'user', parts: [{ text: uText }], image: '' });
-                s.messages.push({ role: 'model', parts: [{ text: '[PG_IMAGE_LOCK_CARD]' }], image: '' });
+
+                // Strict duplicate guard: only save if last message is NOT already [PG_IMAGE_LOCK_CARD]
+                const lastMsg = s.messages[s.messages.length - 1];
+                const isAlreadySaved = lastMsg && lastMsg.parts && lastMsg.parts[0] && lastMsg.parts[0].text === '[PG_IMAGE_LOCK_CARD]';
+                if (!isAlreadySaved) {
+                  const lastUserInHistory = [...s.messages].reverse().find(m => m.role === 'user');
+                  if (!lastUserInHistory || !lastUserInHistory.parts || lastUserInHistory.parts[0].text !== uText) {
+                    s.messages.push({ role: 'user', parts: [{ text: uText }], image: '' });
+                  }
+                  s.messages.push({ role: 'model', parts: [{ text: '[PG_IMAGE_LOCK_CARD]' }], image: '' });
+                }
+
                 if (!s.title || s.title === 'New chat' || s.title === 'New Chat') s.title = uText.slice(0, 32);
                 s.updatedAt = Date.now();
                 if (typeof saveSessions === 'function') saveSessions();
@@ -2214,6 +2226,7 @@ div:has(> div > .pg-glass-lock-box) {
   observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 </script>
+
 
 </body>
 </html>
