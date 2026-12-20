@@ -297,25 +297,22 @@
     a.remove();
   };
 
-    function bakePerGenieWatermark(imgUrl, cb) {
+    function bakePerGenieWatermark(dataUrl, cb) {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
     img.onload = function() {
       try {
         const w = img.naturalWidth || 1024;
         const h = img.naturalHeight || 1024;
-        const cropH = Math.round(h * 0.955);
         const canvas = document.createElement('canvas');
         canvas.width = w;
-        canvas.height = cropH;
+        canvas.height = h;
         const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, cropH, 0, 0, w, cropH);
+        ctx.drawImage(img, 0, 0, w, h);
 
-        // Subtle, low-opacity PerGenie Blue Gemini Sparkle Icon ONLY (no box, no text)
         const pad = Math.round(w * 0.032);
         const sr = Math.round(w * 0.022);
         const cx = w - pad - sr;
-        const cy = cropH - pad - sr;
+        const cy = h - pad - sr;
 
         ctx.save();
         ctx.beginPath();
@@ -333,42 +330,25 @@
 
         cb(canvas.toDataURL('image/png', 0.94));
       } catch (err) {
-        cb(imgUrl);
+        cb(dataUrl);
       }
     };
-    img.onerror = function() {
-      if (!img.dataset.retried) {
-        img.dataset.retried = '1';
-        img.src = imgUrl.replace('model=flux&', '') + '&r=1';
-      } else {
-        cb(imgUrl);
-      }
-    };
-    img.src = imgUrl;
+    img.onerror = function() { cb(dataUrl); };
+    img.src = dataUrl;
   }
 
-    function renderGeneratedImageInChat(promptText) {
+  async function renderGeneratedImageInChat(promptText) {
     const cleanSubject = promptText
       .replace(/^(create|generate|draw|make|paint|bana|banao|ek)\s+(an?\s+)?/i, '')
       .replace(/\b(image|picture|photo|art|wallpaper|tasveer|chitra|banao|bana\s*do|generate|ka|ki|ke)\b/gi, '')
       .replace(/\s+/g, ' ').trim() || promptText;
 
-    let width = 1024, height = 1024;
+    let aspectRatio = '1:1';
     if (/\b(16:9|youtube|thumbnail|banner|landscape|wide)\b/i.test(promptText)) {
-      width = 1280; height = 720;
+      aspectRatio = '16:9';
     } else if (/\b(9:16|reel|story|vertical|portrait|mobile\s*wallpaper)\b/i.test(promptText)) {
-      width = 720; height = 1280;
+      aspectRatio = '9:16';
     }
-
-    const proPrompt = [
-      `Ultra-realistic high-definition photograph of ${cleanSubject}`,
-      'anatomically and structurally accurate natural shape, authentic real-world proportions, crisp fine details, natural colors and realistic surface texture',
-      'clean uncluttered background, balanced studio lighting, sharp focus on subject, shot on full-frame DSLR 50mm f/1.8 lens, zero distortion, raw photography'
-    ].join(', ');
-
-    const seed = Math.floor(Math.random() * 999999);
-    const imgHost = ['image', 'pollinations', 'ai'].join('.');
-    const rawImgUrl = 'https://' + imgHost + '/prompt/' + encodeURIComponent(proPrompt) + `?width=${width}&height=${height}&model=turbo&enhance=true&nologo=true&seed=${seed}`;
 
     let session = (typeof sessions !== 'undefined' && Array.isArray(sessions)) ? sessions.find(s => s.id === currentSessionId) : null;
     if (!session && typeof createNewChat === 'function') {
@@ -386,16 +366,31 @@
     }
     if (typeof renderMessages === 'function') renderMessages();
 
-    bakePerGenieWatermark(rawImgUrl, function(finalUrl) {
+    try {
+      const res = await fetch('/api/generate-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: cleanSubject, aspectRatio: aspectRatio })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.imageDataUrl) throw new Error(data.error || 'Generation failed');
+
+      bakePerGenieWatermark(data.imageDataUrl, function(finalUrl) {
+        const lastMsg = session.messages[session.messages.length - 1];
+        if (lastMsg && lastMsg.role === 'model') {
+          lastMsg.parts = [{ text: '[PG_GEN_IMG]' + finalUrl + '|' + cleanSubject + '[/PG_GEN_IMG]' }];
+        }
+        if (typeof saveSessions === 'function') saveSessions();
+        if (typeof renderMessages === 'function') renderMessages();
+      });
+    } catch (err) {
       const lastMsg = session.messages[session.messages.length - 1];
       if (lastMsg && lastMsg.role === 'model') {
-        lastMsg.parts = [{ text: '[PG_GEN_IMG]' + finalUrl + '|' + cleanSubject + '[/PG_GEN_IMG]' }];
+        lastMsg.parts = [{ text: 'Image Generation Error: ' + err.message }];
       }
-      if (typeof saveSessions === 'function') saveSessions();
       if (typeof renderMessages === 'function') renderMessages();
-    });
+    }
   }
-
 
   const origFmt = window.formatRichText;
   if (typeof origFmt === 'function') {
