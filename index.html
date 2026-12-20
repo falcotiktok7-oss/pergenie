@@ -2162,7 +2162,7 @@ div:has(> div > .pg-glass-lock-box) {
       </div>
     </div>`;
 
-  // Render the exact Glass Lock Card whenever reopened from chat history
+  // Render exact Glass Lock Card when reopened from chat history
   const prevFmt = window.formatRichText;
   if (typeof prevFmt === 'function') {
     window.formatRichText = function (raw) {
@@ -2173,15 +2173,15 @@ div:has(> div > .pg-glass-lock-box) {
     };
   }
 
-  // Block duplicate /api/generate-image calls within 1.5 seconds (Normal chat untouched!)
+  // Block duplicate /api/generate-image calls within 2 seconds
   let lastImgCallTs = 0;
   const origFetch = window.fetch;
   window.fetch = function (...args) {
     const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
     if (url.includes('/api/generate-image')) {
       const now = Date.now();
-      if (now - lastImgCallTs < 1500) {
-        return Promise.resolve(new Response(JSON.stringify({ locked: true, duplicateBlocked: true }), {
+      if (now - lastImgCallTs < 2000) {
+        return Promise.resolve(new Response(JSON.stringify({ locked: true }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' }
         }));
@@ -2191,6 +2191,7 @@ div:has(> div > .pg-glass-lock-box) {
     return origFetch.apply(this, args);
   };
 
+  let activeLockTimer = null;
   let lockStartedAt = 0;
 
   function persistImageLockOnce() {
@@ -2204,17 +2205,14 @@ div:has(> div > .pg-glass-lock-box) {
       }
       const userBubbles = document.querySelectorAll('.user-bubble');
       const lastUserText = userBubbles.length ? userBubbles[userBubbles.length - 1].textContent.trim() : 'Image Request';
-      const lastMsg = s.messages[s.messages.length - 1];
 
-      // Add user message only if not already present as the last user message
-      const hasUser = s.messages.some(m => m.role === 'user' && m.parts && m.parts[0] && m.parts[0].text === lastUserText);
-      if (!hasUser && lastUserText) {
+      // Ensure user message exists once at the end before model card
+      const lastMsg = s.messages[s.messages.length - 1];
+      if (!lastMsg || (lastMsg.role === 'model' && lastMsg.parts?.[0]?.text !== '[PG_IMAGE_LOCK_CARD]')) {
         s.messages.push({ role: 'user', parts: [{ text: lastUserText }], image: '' });
-      }
-      if (!lastMsg || lastMsg.role === 'user') {
         s.messages.push({ role: 'model', parts: [{ text: '[PG_IMAGE_LOCK_CARD]' }], image: '' });
-      } else if (lastMsg.role === 'model') {
-        lastMsg.parts = [{ text: '[PG_IMAGE_LOCK_CARD]' }];
+      } else if (lastMsg.role === 'user') {
+        s.messages.push({ role: 'model', parts: [{ text: '[PG_IMAGE_LOCK_CARD]' }], image: '' });
       }
 
       if (!s.title || s.title === 'New chat' || s.title === 'New Chat') {
@@ -2226,18 +2224,33 @@ div:has(> div > .pg-glass-lock-box) {
     } catch (e) {}
   }
 
-  function applyGlassOrLock(el) {
+  function showSingleLockCard(container) {
+    // Remove any extra duplicate AI rows created after the last user message
+    const chatInner = document.getElementById('chatInner');
+    if (chatInner) {
+      const rows = Array.from(chatInner.children);
+      let lastUserIdx = -1;
+      rows.forEach((r, idx) => { if (r.classList && r.classList.contains('user')) lastUserIdx = idx; });
+      if (lastUserIdx !== -1) {
+        const aiAfter = rows.slice(lastUserIdx + 1).filter(r => r.classList && r.classList.contains('ai'));
+        for (let k = 1; k < aiAfter.length; k++) aiAfter[k].remove();
+      }
+    }
+
     persistImageLockOnce();
 
     if (!lockStartedAt) lockStartedAt = Date.now();
     const elapsed = Date.now() - lockStartedAt;
-    el.innerHTML = elapsed >= 3500 ? LOCK_CARD_HTML : SHIMMER_ONLY_HTML;
+    container.innerHTML = elapsed >= 3500 ? LOCK_CARD_HTML : SHIMMER_ONLY_HTML;
+
     if (elapsed < 3500) {
-      setTimeout(() => {
-        if (document.body.contains(el)) {
-          el.innerHTML = LOCK_CARD_HTML;
+      if (activeLockTimer) clearTimeout(activeLockTimer);
+      activeLockTimer = setTimeout(() => {
+        if (document.body.contains(container)) {
+          container.innerHTML = LOCK_CARD_HTML;
         }
         lockStartedAt = 0;
+        activeLockTimer = null;
       }, 3500 - elapsed);
     }
   }
@@ -2254,7 +2267,7 @@ div:has(> div > .pg-glass-lock-box) {
       ) {
         const container = el.closest('.ai-bubble, .ai-msg-wrap') || el.parentElement || el;
         container.dataset.pgHandled = '1';
-        applyGlassOrLock(container);
+        showSingleLockCard(container);
         break;
       }
     }
@@ -2263,7 +2276,6 @@ div:has(> div > .pg-glass-lock-box) {
   observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 </script>
-
 
 </body>
 </html>
