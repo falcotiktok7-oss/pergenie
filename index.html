@@ -2034,9 +2034,127 @@
       }
     })();
 
-
-
   </script>
   <script src="/js/pergenie-core.js"></script>
+
+<style>
+@keyframes pgGlassWave {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  100% { transform: translateX(220%) skewX(-18deg); }
+}
+@keyframes pgShackleSnap {
+  0% { transform: translateY(-5px) rotate(-15deg); transform-origin: 17px 11px; }
+  65% { transform: translateY(0.8px) rotate(0deg); transform-origin: 17px 11px; }
+  85% { transform: translateY(-0.5px) rotate(0deg); transform-origin: 17px 11px; }
+  100% { transform: translateY(0px) rotate(0deg); transform-origin: 17px 11px; }
+}
+@keyframes pgLockBodyBounce {
+  0%, 55% { transform: scale(1); }
+  70% { transform: scale(0.92, 1.06); }
+  85% { transform: scale(1.04, 0.96); }
+  100% { transform: scale(1); }
+}
+@keyframes pgPulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.5); }
+  50% { box-shadow: 0 0 0 12px rgba(59, 130, 246, 0); }
+}
+.pg-glass-lock-box {
+  position: relative;
+  width: 100%;
+  max-width: 310px;
+  aspect-ratio: 1 / 1;
+  border-radius: 22px;
+  background: radial-gradient(circle at 25% 20%, rgba(59, 130, 246, 0.22), rgba(15, 23, 42, 0.78) 65%),
+              linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 22px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+.pg-glass-lock-box::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0;
+  width: 55%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+  animation: pgGlassWave 2.6s infinite ease-in-out;
+  pointer-events: none;
+}
+.pg-lock-circle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb, #60a5fa);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  animation: pgLockBodyBounce 0.85s ease-out forwards, pgPulseGlow 2.2s 0.85s infinite ease-in-out;
+}
+.pg-lock-shackle {
+  animation: pgShackleSnap 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+</style>
+
+<script>
+(function () {
+  const LOCK_CARD_HTML = `
+    <div class="pg-glass-lock-box">
+      <div class="pg-lock-circle">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="overflow:visible;">
+          <path class="pg-lock-shackle" d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          <rect x="3" y="11" width="18" height="11" rx="2.5" ry="2.5" fill="rgba(255,255,255,0.16)"/>
+          <circle cx="12" cy="16.5" r="1.4" fill="#ffffff" stroke="none"/>
+        </svg>
+      </div>
+      <span style="font-size:11px;font-weight:700;letter-spacing:0.09em;color:#93c5fd;background:rgba(59,130,246,0.22);padding:4px 12px;border-radius:999px;border:1px solid rgba(147,197,253,0.38);margin-bottom:8px;">
+        COMING SOON
+      </span>
+      <div style="font-size:16px;font-weight:700;color:#ffffff;margin-bottom:5px;">
+        PerGenie Image Studio
+      </div>
+      <div style="font-size:12.5px;color:rgba(226,232,240,0.88);line-height:1.45;max-width:230px;">
+        HD AI Image Generation is locked and launching soon with PerGenie Pro.
+      </div>
+    </div>`;
+
+  const origFetch = window.fetch;
+  window.fetch = async function (...args) {
+    const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+    if (url.includes('/api/generate-image')) {
+      const res = await origFetch.apply(this, args);
+      const clone = res.clone();
+      try {
+        const data = await clone.json();
+        if (data && data.locked) {
+          setTimeout(() => {
+            const bubbles = document.querySelectorAll('.ai-msg, .assistant-message, .message-content, [data-role="assistant"], .prose, div');
+            for (let i = bubbles.length - 1; i >= 0; i--) {
+              const txt = (bubbles[i].textContent || '').trim();
+              if (txt.includes('Image Generation Error') || txt.includes('Generating') || txt.includes('Creating image')) {
+                const target = bubbles[i].closest('.ai-msg, .assistant-message, [data-role="assistant"]') || bubbles[i];
+                target.innerHTML = LOCK_CARD_HTML;
+                break;
+              }
+            }
+          }, 120);
+        }
+      } catch (e) {}
+      return res;
+    }
+    return origFetch.apply(this, args);
+  };
+})();
+</script>
+  
+  
 </body>
 </html>
