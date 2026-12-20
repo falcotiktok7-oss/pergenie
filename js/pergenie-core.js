@@ -632,7 +632,7 @@
     }
   });
 
-  /* === VIRAL SHARE CHAT CARD ENGINE (WHATSAPP & SOCIAL GROWTH) === */
+  /* === VIRAL SHARE CHAT CARD STUDIO (ANIMATED PREVIEW + HIGH-CTR CTA) === */
   const shareStyle = document.createElement('style');
   shareStyle.textContent = `
     .pg-share-row {
@@ -647,19 +647,136 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 5px 11px;
+      padding: 5px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(37, 99, 235, 0.28);
+      border: 1px solid rgba(37, 99, 235, 0.3);
       background: rgba(37, 99, 235, 0.08);
       color: #2563eb;
       font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease;
+      transition: transform 0.15s ease;
     }
     .pg-share-pill-btn:active { transform: scale(0.94); }
+
+    @keyframes pgCardFloatIn {
+      0% { opacity: 0; transform: translateY(22px) scale(0.94); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes pgHoloSweep {
+      0% { transform: translateX(-140%) skewX(-20deg); }
+      100% { transform: translateX(240%) skewX(-20deg); }
+    }
+    @keyframes pgCtaPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+    }
+    #pgShareBackdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100005;
+      background: rgba(9, 13, 22, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    #pgShareBackdrop.open { display: flex; }
+    .pg-share-preview-card {
+      position: relative;
+      width: 100%;
+      max-width: 350px;
+      border-radius: 26px;
+      padding: 20px;
+      background: radial-gradient(circle at 85% 10%, rgba(56, 189, 248, 0.25), transparent 50%),
+                  radial-gradient(circle at 15% 90%, rgba(99, 102, 241, 0.28), transparent 55%),
+                  linear-gradient(160deg, #090d16 0%, #0f172a 55%, #172554 100%);
+      border: 1.5px solid rgba(96, 165, 250, 0.42);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+      overflow: hidden;
+      animation: pgCardFloatIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .pg-share-preview-card::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0;
+      width: 50%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+      animation: pgHoloSweep 2.6s infinite ease-in-out;
+      pointer-events: none;
+    }
+    .pg-sp-qbox {
+      background: rgba(37, 99, 235, 0.2);
+      border: 1px solid rgba(96, 165, 250, 0.32);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin: 12px 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .pg-sp-ans {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      max-height: 185px;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 7;
+      -webkit-box-orient: vertical;
+      margin-bottom: 14px;
+    }
+    .pg-sp-cta-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 13px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, #2563eb, #3b82f6);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      animation: pgCtaPulse 2s infinite;
+    }
+    .pg-share-actions {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 350px;
+      margin-top: 14px;
+    }
+    .pg-share-now-btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(22, 163, 74, 0.35);
+    }
+    .pg-share-close-btn {
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
   `;
   document.head.appendChild(shareStyle);
+
+  const shareBackdrop = document.createElement('div');
+  shareBackdrop.id = 'pgShareBackdrop';
+  document.body.appendChild(shareBackdrop);
 
   function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
     const words = text.split(/\s+/);
@@ -687,7 +804,118 @@
     return y;
   }
 
-  window.pgShareChatCard = async function(btn) {
+  async function buildAndTriggerNativeShare(questionText, answerText, shareBtn) {
+    const liveUrl = window.location.origin || 'https://vercel.app';
+    const cleanHost = liveUrl.replace(/^https?:\/\//, '');
+    if (shareBtn) shareBtn.textContent = 'Sharing...';
+
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1350;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
+      grad.addColorStop(0, '#070b14');
+      grad.addColorStop(0.5, '#0f172a');
+      grad.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1080, 1350);
+
+      const glow1 = ctx.createRadialGradient(880, 140, 30, 880, 140, 480);
+      glow1.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
+      glow1.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = glow1;
+      ctx.fillRect(0, 0, 1080, 700);
+
+      ctx.strokeStyle = 'rgba(96, 165, 250, 0.42)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(52, 52, 976, 1246, 44);
+      ctx.stroke();
+
+      // Sparkle Logo Icon
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.roundRect(96, 98, 64, 64, 18);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 36px sans-serif';
+      ctx.fillText('✦', 112, 142);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 38px sans-serif';
+      ctx.fillText('PerGenie AI', 180, 142);
+
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+      ctx.beginPath();
+      ctx.roundRect(710, 106, 274, 46, 23);
+      ctx.fill();
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('⚡ 100% FREE AI APP', 738, 136);
+
+      // Question Box
+      ctx.fillStyle = 'rgba(37, 99, 235, 0.22)';
+      ctx.beginPath();
+      ctx.roundRect(96, 200, 888, 170, 28);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(96, 165, 250, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#60a5fa';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('ASKED ON PERGENIE', 130, 244);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 33px sans-serif';
+      wrapCanvasText(ctx, questionText, 130, 294, 820, 44, 2);
+
+      // Answer Body
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('SMART AI RESPONSE', 100, 430);
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = '500 33px sans-serif';
+      wrapCanvasText(ctx, answerText, 100, 488, 880, 50, 12);
+
+      // High-CTR Glowing CTA Button Footer
+      const btnGrad = ctx.createLinearGradient(96, 1130, 984, 1250);
+      btnGrad.addColorStop(0, '#2563eb');
+      btnGrad.addColorStop(1, '#3b82f6');
+      ctx.fillStyle = btnGrad;
+      ctx.beginPath();
+      ctx.roundRect(96, 1130, 888, 122, 28);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText('✨ Ask Your Own Question Free  →', 134, 1184);
+      ctx.fillStyle = '#dbeafe';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText(cleanHost, 134, 1226);
+
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      const file = new File([blob], 'pergenie-ai.png', { type: 'image/png' });
+      const shareText = '🤯 Look what PerGenie AI answered:\n"' + questionText + '"\n\n✨ Try PerGenie Free (No Login Needed):\n' + liveUrl;
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: 'PerGenie AI', text: shareText, files: [file] });
+      } else if (navigator.share) {
+        await navigator.share({ title: 'PerGenie AI', text: shareText, url: liveUrl });
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'pergenie-ai.png';
+        a.click();
+      }
+    } catch (e) {}
+    shareBackdrop.classList.remove('open');
+  }
+
+  window.pgShareChatCard = function(btn) {
     const aiRow = btn.closest('.ai');
     const aiBubble = aiRow ? aiRow.querySelector('.ai-bubble') : null;
     if (!aiBubble) return;
@@ -704,106 +932,38 @@
     }
 
     const clone = aiBubble.cloneNode(true);
-    clone.querySelectorAll('.pg-share-row, .pg-ad-card, .pg-ad-hr').forEach(el => el.remove());
+    clone.querySelectorAll('.pg-share-row, .pg-ad-card, .pg-ad-hr, .pg-deal-box').forEach(el => el.remove());
     const answerText = (clone.textContent || '').replace(/\s+/g, ' ').trim();
     if (!answerText) return;
 
-    const origLabel = btn.innerHTML;
-    btn.textContent = 'Preparing Card...';
+    const cleanHost = (window.location.origin || 'https://vercel.app').replace(/^https?:\/\//, '');
 
-    try {
-      const canvas = document.createElement('canvas');
-      canvas.width = 1080;
-      canvas.height = 1350;
-      const ctx = canvas.getContext('2d');
+    shareBackdrop.innerHTML =
+      '<div class="pg-share-preview-card">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+          '<div style="display:flex;align-items:center;gap:8px;">' +
+            '<span style="width:28px;height:28px;border-radius:8px;background:#2563eb;display:inline-flex;align-items:center;justify-content:center;font-weight:800;">✦</span>' +
+            '<strong style="font-size:15px;">PerGenie AI</strong>' +
+          '</div>' +
+          '<span style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(56,189,248,0.18);color:#7dd3fc;">⚡ FREE AI</span>' +
+        '</div>' +
+        '<div class="pg-sp-qbox">' + questionText.replace(/</g, '&lt;') + '</div>' +
+        '<div class="pg-sp-ans">' + answerText.replace(/</g, '&lt;') + '</div>' +
+        '<div class="pg-sp-cta-banner">' +
+          '<span>✨ Try PerGenie Free</span>' +
+          '<span style="font-size:11px;opacity:0.95;">' + cleanHost + ' →</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pg-share-actions">' +
+        '<button type="button" class="pg-share-close-btn" id="pgCloseShareBtn">Cancel</button>' +
+        '<button type="button" class="pg-share-now-btn" id="pgDoShareBtn">Share on WhatsApp / Social ↗</button>' +
+      '</div>';
 
-      const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
-      grad.addColorStop(0, '#090d16');
-      grad.addColorStop(0.55, '#0f172a');
-      grad.addColorStop(1, '#172554');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 1080, 1350);
-
-      const glow = ctx.createRadialGradient(540, 120, 40, 540, 120, 520);
-      glow.addColorStop(0, 'rgba(59, 130, 246, 0.28)');
-      glow.addColorStop(1, 'rgba(59, 130, 246, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, 1080, 700);
-
-      ctx.strokeStyle = 'rgba(96, 165, 250, 0.28)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(56, 56, 968, 1238, 42);
-      ctx.stroke();
-
-      ctx.fillStyle = '#3b82f6';
-      ctx.beginPath();
-      ctx.arc(130, 136, 26, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 28px sans-serif';
-      ctx.fillText('P', 120, 146);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 34px sans-serif';
-      ctx.fillText('PerGenie AI', 174, 147);
-
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = '600 22px sans-serif';
-      ctx.fillText('FREE SMART ASSISTANT', 710, 144);
-
-      ctx.fillStyle = 'rgba(37, 99, 235, 0.16)';
-      ctx.beginPath();
-      ctx.roundRect(96, 205, 888, 175, 26);
-      ctx.fill();
-
-      ctx.fillStyle = '#60a5fa';
-      ctx.font = 'bold 21px sans-serif';
-      ctx.fillText('QUESTION', 130, 250);
-
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 32px sans-serif';
-      wrapCanvasText(ctx, questionText, 130, 298, 820, 42, 2);
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = 'bold 21px sans-serif';
-      ctx.fillText('PERGENIE ANSWER', 100, 440);
-
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '500 32px sans-serif';
-      wrapCanvasText(ctx, answerText, 100, 495, 880, 48, 13);
-
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.beginPath();
-      ctx.roundRect(96, 1145, 888, 110, 24);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(96, 165, 250, 0.32)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 26px sans-serif';
-      ctx.fillText('Try PerGenie Free — Smart AI & Deal Finder', 130, 1195);
-      ctx.fillStyle = '#60a5fa';
-      ctx.font = '600 23px sans-serif';
-      ctx.fillText('ai-life-os-nu.vercel.app', 130, 1230);
-
-      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-      const file = new File([blob], 'pergenie-answer.png', { type: 'image/png' });
-      const shareText = questionText + '\n\nAnswered by PerGenie AI (100% Free):\nhttps://vercel.app';
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ title: 'PerGenie AI Answer', text: shareText, files: [file] });
-      } else if (navigator.share) {
-        await navigator.share({ title: 'PerGenie AI Answer', text: shareText, url: 'https://vercel.app' });
-      } else {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'pergenie-answer.png';
-        a.click();
-      }
-    } catch (e) {}
-    btn.innerHTML = origLabel;
+    shareBackdrop.classList.add('open');
+    document.getElementById('pgCloseShareBtn').onclick = () => shareBackdrop.classList.remove('open');
+    document.getElementById('pgDoShareBtn').onclick = function() {
+      buildAndTriggerNativeShare(questionText, answerText, this);
+    };
   };
 
   setInterval(function() {
@@ -817,5 +977,7 @@
       bubble.appendChild(row);
     });
   }, 1200);
+  
+  
   setTimeout(syncModeIndicator, 250);
 })();
