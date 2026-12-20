@@ -24,11 +24,13 @@ export default async function handler(req, res) {
     [uniqueKeys[i], uniqueKeys[j]] = [uniqueKeys[j], uniqueKeys[i]];
   }
 
-  if (!uniqueKeys.length) {
-    return res.status(500).json({
-      error: 'Vercel Environment Variables me AIza... key paste karke Redeploy karein.'
-    });
+   if (!uniqueKeys.length) {
+    const preview = ['GEMINI_API_KEYS', 'GEMINI_API_KEY']
+      .map(k => k + '=' + (process.env[k] ? '"' + process.env[k].trim().slice(0, 6) + '..."(len:' + process.env[k].trim().length + ')' : 'NONE'))
+      .join(' | ');
+    return res.status(500).json({ error: 'Key format check: ' + preview });
   }
+
 
   const domain = String.fromCharCode(103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109);
   let cleanPrompt = prompt.trim();
