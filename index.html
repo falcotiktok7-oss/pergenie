@@ -2173,9 +2173,27 @@ div:has(> div > .pg-glass-lock-box) {
     };
   }
 
+  // Block duplicate /api/generate-image calls within 1.5 seconds (Normal chat untouched!)
+  let lastImgCallTs = 0;
+  const origFetch = window.fetch;
+  window.fetch = function (...args) {
+    const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+    if (url.includes('/api/generate-image')) {
+      const now = Date.now();
+      if (now - lastImgCallTs < 1500) {
+        return Promise.resolve(new Response(JSON.stringify({ locked: true, duplicateBlocked: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        }));
+      }
+      lastImgCallTs = now;
+    }
+    return origFetch.apply(this, args);
+  };
+
   let lockStartedAt = 0;
 
-  function persistImageLockImmediately() {
+  function persistImageLockOnce() {
     try {
       if (typeof sessions === 'undefined' || !Array.isArray(sessions)) return;
       let s = sessions.find(x => x.id === currentSessionId);
@@ -2185,17 +2203,20 @@ div:has(> div > .pg-glass-lock-box) {
         sessions.unshift(s);
       }
       const userBubbles = document.querySelectorAll('.user-bubble');
-      const lastUserText = userBubbles.length ? userBubbles[userBubbles.length - 1].textContent.trim() : 'Make an image';
-      const lastSaved = s.messages[s.messages.length - 1];
-      const alreadySaved = lastSaved && lastSaved.parts && lastSaved.parts[0] && lastSaved.parts[0].text === '[PG_IMAGE_LOCK_CARD]';
+      const lastUserText = userBubbles.length ? userBubbles[userBubbles.length - 1].textContent.trim() : 'Image Request';
+      const lastMsg = s.messages[s.messages.length - 1];
 
-      if (!alreadySaved) {
-        const hasThisUser = s.messages.some(m => m.role === 'user' && m.parts && m.parts[0] && m.parts[0].text === lastUserText);
-        if (!hasThisUser && lastUserText) {
-          s.messages.push({ role: 'user', parts: [{ text: lastUserText }], image: '' });
-        }
-        s.messages.push({ role: 'model', parts: [{ text: '[PG_IMAGE_LOCK_CARD]' }], image: '' });
+      // Add user message only if not already present as the last user message
+      const hasUser = s.messages.some(m => m.role === 'user' && m.parts && m.parts[0] && m.parts[0].text === lastUserText);
+      if (!hasUser && lastUserText) {
+        s.messages.push({ role: 'user', parts: [{ text: lastUserText }], image: '' });
       }
+      if (!lastMsg || lastMsg.role === 'user') {
+        s.messages.push({ role: 'model', parts: [{ text: '[PG_IMAGE_LOCK_CARD]' }], image: '' });
+      } else if (lastMsg.role === 'model') {
+        lastMsg.parts = [{ text: '[PG_IMAGE_LOCK_CARD]' }];
+      }
+
       if (!s.title || s.title === 'New chat' || s.title === 'New Chat') {
         s.title = lastUserText.slice(0, 32) || 'Image Studio';
       }
@@ -2206,8 +2227,7 @@ div:has(> div > .pg-glass-lock-box) {
   }
 
   function applyGlassOrLock(el) {
-    // Save at 0ms immediately so closing the app right away never loses the chat!
-    persistImageLockImmediately();
+    persistImageLockOnce();
 
     if (!lockStartedAt) lockStartedAt = Date.now();
     const elapsed = Date.now() - lockStartedAt;
@@ -2243,6 +2263,7 @@ div:has(> div > .pg-glass-lock-box) {
   observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 </script>
+
 
 </body>
 </html>
