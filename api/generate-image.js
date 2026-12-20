@@ -11,9 +11,14 @@ export default async function handler(req, res) {
   const ratio = ['1:1', '16:9', '9:16'].includes(aspectRatio) ? aspectRatio : '1:1';
   const cleanPrompt = `Photorealistic studio photograph of ${prompt.trim()}, anatomically and structurally accurate natural shape, authentic proportions, crisp fine details, natural daylight, 8k DSLR photography`;
 
-    const allGemKeys = Object.values(process.env)
+  // Clean quotes/spaces and extract every AIza... key from ANY Vercel env variable
+  const allGemKeys = Object.values(process.env)
     .filter(v => typeof v === 'string' && v.includes('AIza'))
-    .flatMap(v => v.split(',').map(s => s.trim()).filter(s => s.startsWith('AIza')));
+    .flatMap(v =>
+      v.split(',')
+        .map(s => s.replace(/['"\s]/g, '').trim())
+        .filter(s => s.startsWith('AIza'))
+    );
 
   const uniqueKeys = [...new Set(allGemKeys)];
   for (let i = uniqueKeys.length - 1; i > 0; i--) {
@@ -22,12 +27,15 @@ export default async function handler(req, res) {
   }
 
   if (!uniqueKeys.length) {
-    return res.status(500).json({ error: 'No Gemini API keys found in Vercel Environment Variables.' });
+    return res.status(500).json({
+      error: 'Vercel me AIza... key nahi mili. Kripya Vercel -> Settings -> Environment Variables me Production tick karke key save karein.'
+    });
   }
 
   const domain = String.fromCharCode(103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109);
 
   for (const gKey of uniqueKeys) {
+    // 1. Try Google Imagen 3 Official Model
     try {
       const imagenUrl = `https://${domain}/v1beta/models/imagen-3.0-generate-002:predict?key=${gKey}`;
       const imgRes = await fetch(imagenUrl, {
@@ -47,6 +55,7 @@ export default async function handler(req, res) {
       }
     } catch (e) {}
 
+    // 2. Try Google Gemini Native Image Models
     for (const model of ['gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation']) {
       try {
         const gemUrl = `https://${domain}/v1beta/models/${model}:generateContent?key=${gKey}`;
@@ -69,5 +78,5 @@ export default async function handler(req, res) {
     }
   }
 
-  return res.status(502).json({ error: 'All keys reached quota or image model busy. Please try again.' });
+  return res.status(502).json({ error: 'All keys reached daily image quota or image model busy. Please try again.' });
 }
