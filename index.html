@@ -2164,6 +2164,35 @@ div:has(> div > .pg-glass-lock-box) {
 
   let lockStartedAt = 0;
 
+  function persistImageLockToSession() {
+    try {
+      if (typeof sessions === 'undefined' || !Array.isArray(sessions)) return;
+      let s = sessions.find(x => x.id === currentSessionId);
+      if (!s) {
+        currentSessionId = 'chat_' + Date.now();
+        s = { id: currentSessionId, title: 'Image Studio', messages: [], updatedAt: Date.now() };
+        sessions.unshift(s);
+      }
+      const userBubbles = document.querySelectorAll('.user-bubble');
+      const lastUserText = userBubbles.length ? userBubbles[userBubbles.length - 1].textContent.trim() : 'Make an image';
+      const alreadyHasUser = s.messages.some(m => m.role === 'user' && m.parts && m.parts[0] && m.parts[0].text === lastUserText);
+      if (!alreadyHasUser && lastUserText) {
+        s.messages.push({ role: 'user', parts: [{ text: lastUserText }], image: '' });
+      }
+      const lockText = '🔒 **PerGenie Image Studio (Coming Soon)** — HD AI Image Generation is locked and launching soon with PerGenie Pro.';
+      const lastMsg = s.messages[s.messages.length - 1];
+      if (!lastMsg || lastMsg.role !== 'model') {
+        s.messages.push({ role: 'model', parts: [{ text: lockText }], image: '' });
+      }
+      if (!s.title || s.title === 'New chat' || s.title === 'New Chat') {
+        s.title = lastUserText.slice(0, 32) || 'Image Studio';
+      }
+      s.updatedAt = Date.now();
+      if (typeof saveSessions === 'function') saveSessions();
+      if (typeof renderHistory === 'function') renderHistory();
+    } catch (e) {}
+  }
+
   function applyGlassOrLock(el) {
     if (!lockStartedAt) lockStartedAt = Date.now();
     const elapsed = Date.now() - lockStartedAt;
@@ -2172,9 +2201,12 @@ div:has(> div > .pg-glass-lock-box) {
       setTimeout(() => {
         if (document.body.contains(el)) {
           el.innerHTML = LOCK_CARD_HTML;
+          persistImageLockToSession();
         }
         lockStartedAt = 0;
       }, 3500 - elapsed);
+    } else {
+      persistImageLockToSession();
     }
   }
 
@@ -2188,7 +2220,7 @@ div:has(> div > .pg-glass-lock-box) {
         (txt.startsWith('Creating "') && txt.length < 90) ||
         txt.startsWith('Image Generation Error')
       ) {
-        const container = el.closest('.ai-msg, .assistant-message, .message-content, [data-role="assistant"]') || el.parentElement || el;
+        const container = el.closest('.ai-bubble, .ai-msg-wrap') || el.parentElement || el;
         container.dataset.pgHandled = '1';
         applyGlassOrLock(container);
         break;
@@ -2199,6 +2231,7 @@ div:has(> div > .pg-glass-lock-box) {
   observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 </script>
+
 
 
 </body>
