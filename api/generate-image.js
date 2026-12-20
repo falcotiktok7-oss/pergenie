@@ -10,12 +10,13 @@ export default async function handler(req, res) {
 
   const ratio = ['1:1', '16:9', '9:16'].includes(aspectRatio) ? aspectRatio : '1:1';
 
-  const allGemKeys = Object.values(process.env)
-    .filter(v => typeof v === 'string' && v.includes('AIza'))
+    const rawKeySources = [process.env.GEMINI_API_KEYS, process.env.GEMINI_API_KEY];
+  const allGemKeys = rawKeySources
+    .filter(v => typeof v === 'string' && v.trim().length > 20)
     .flatMap(v =>
       v.split(',')
         .map(s => s.replace(/['"\s]/g, '').trim())
-        .filter(s => s.startsWith('AIza'))
+        .filter(s => s.startsWith('AQ.') || s.startsWith('AIza'))
     );
 
   const uniqueKeys = [...new Set(allGemKeys)];
