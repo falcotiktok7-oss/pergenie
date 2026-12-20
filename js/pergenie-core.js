@@ -805,103 +805,152 @@
   }
 
     function drawAnimatedCardFrame(ctx, questionText, answerText, cleanHost, progress) {
-    // 1. Deep Midnight-Indigo Gradient Base
-    const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
-    grad.addColorStop(0, '#070b14');
-    grad.addColorStop(0.5, '#0f172a');
-    grad.addColorStop(1, '#1e1b4b');
-    ctx.fillStyle = grad;
+    // 1. Pitch-Black OLED Dark Mode Base + Cyber Grid
+    ctx.fillStyle = '#04060b';
     ctx.fillRect(0, 0, 1080, 1350);
 
-    // 2. Animated Breathing Aura Glow
-    const pulse = 0.5 + 0.5 * Math.sin(progress * Math.PI * 2);
-    const glow1 = ctx.createRadialGradient(860 - pulse * 120, 150 + pulse * 60, 30, 860, 150, 520);
-    glow1.addColorStop(0, `rgba(56, 189, 248, ${0.24 + pulse * 0.16})`);
-    glow1.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.fillStyle = glow1;
-    ctx.fillRect(0, 0, 1080, 760);
+    ctx.strokeStyle = 'rgba(59, 130, 246, 0.08)';
+    ctx.lineWidth = 1.5;
+    for (let gx = 60; gx < 1080; gx += 60) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 1350); ctx.stroke();
+    }
+    for (let gy = 60; gy < 1350; gy += 60) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(1080, gy); ctx.stroke();
+    }
 
-    // 3. Outer Glowing Frame
-    ctx.strokeStyle = `rgba(96, 165, 250, ${0.35 + pulse * 0.35})`;
+    // 2. Electric Blue & Crimson Ambient Glow
+    const pulse = 0.5 + 0.5 * Math.sin(progress * Math.PI * 4);
+    const topGlow = ctx.createRadialGradient(540, 180, 30, 540, 180, 560);
+    topGlow.addColorStop(0, `rgba(37, 99, 235, ${0.28 + pulse * 0.14})`);
+    topGlow.addColorStop(1, 'rgba(37, 99, 235, 0)');
+    ctx.fillStyle = topGlow;
+    ctx.fillRect(0, 0, 1080, 750);
+
+    // 3. Outer Neon Card Border
+    ctx.strokeStyle = `rgba(96, 165, 250, ${0.42 + pulse * 0.35})`;
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.roundRect(52, 52, 976, 1246, 44);
+    ctx.roundRect(44, 44, 992, 1262, 42);
     ctx.stroke();
 
-    // 4. Header Logo & Animated Badge
-    ctx.fillStyle = '#2563eb';
-    ctx.beginPath();
-    ctx.roundRect(96, 98, 64, 64, 18);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 36px sans-serif';
-    ctx.fillText('✦', 112, 142);
+    // 4. Top Roast Battle Header Strip (ChatGPT vs Gemini vs Perplexity -> ROASTED)
+    const rivals = [
+      { name: 'ChatGPT', tag: '₹1,999/mo 💸', x: 84, hitAt: 0.15 },
+      { name: 'Gemini', tag: 'Limits & Login 🔒', x: 396, hitAt: 0.28 },
+      { name: 'Perplexity', tag: 'Pro Paywall 🚫', x: 708, hitAt: 0.41 }
+    ];
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 38px sans-serif';
-    ctx.fillText('PerGenie AI', 180, 142);
-
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
-    ctx.beginPath();
-    ctx.roundRect(710, 106, 274, 46, 23);
-    ctx.fill();
-    ctx.fillStyle = '#7dd3fc';
+    ctx.fillStyle = '#94a3b8';
     ctx.font = 'bold 20px sans-serif';
-    ctx.fillText('⚡ 100% FREE AI APP', 738, 136);
+    ctx.fillText('AI ROAST BATTLE • WHY PAY WHEN IT\'S FREE?', 86, 104);
 
-    // 5. Question Box
-    ctx.fillStyle = 'rgba(37, 99, 235, 0.22)';
+    rivals.forEach(r => {
+      const isStruck = progress >= r.hitAt;
+      const shake = (isStruck && progress < r.hitAt + 0.12) ? Math.sin(progress * 180) * 6 : 0;
+      ctx.save();
+      ctx.translate(r.x + shake, 124);
+
+      ctx.fillStyle = isStruck ? 'rgba(239, 68, 68, 0.14)' : 'rgba(30, 41, 59, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 288, 86, 18);
+      ctx.fill();
+      ctx.strokeStyle = isStruck ? 'rgba(248, 113, 113, 0.55)' : 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = isStruck ? '#fca5a5' : '#e2e8f0';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText(r.name, 18, 36);
+
+      ctx.fillStyle = isStruck ? '#f87171' : '#94a3b8';
+      ctx.font = '600 19px sans-serif';
+      ctx.fillText(r.tag, 18, 66);
+
+      if (isStruck) {
+        const lineProg = Math.min(1, (progress - r.hitAt) / 0.1);
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(14, 44);
+        ctx.lineTo(14 + 260 * lineProg, 44);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    // 5. PerGenie Winner Crown Banner (Animates in after 0.45)
+    const pgScale = progress < 0.45 ? 0.92 : Math.min(1, 0.92 + (progress - 0.45) * 0.6);
+    ctx.save();
+    ctx.translate(540, 285);
+    ctx.scale(pgScale, pgScale);
+    ctx.translate(-540, -285);
+
+    const winGrad = ctx.createLinearGradient(84, 232, 996, 338);
+    winGrad.addColorStop(0, '#1d4ed8');
+    winGrad.addColorStop(1, '#2563eb');
+    ctx.fillStyle = winGrad;
     ctx.beginPath();
-    ctx.roundRect(96, 200, 888, 170, 28);
+    ctx.roundRect(84, 232, 912, 102, 24);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(96, 165, 250, 0.38)';
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.fillText('✦ PerGenie AI — 100% FREE • ZERO PAYWALL', 118, 294);
+    ctx.restore();
+
+    // 6. Question Pill
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.beginPath();
+    ctx.roundRect(84, 362, 912, 155, 24);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(96, 165, 250, 0.35)';
     ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.fillStyle = '#60a5fa';
-    ctx.font = 'bold 20px sans-serif';
-    ctx.fillText('ASKED ON PERGENIE', 130, 244);
+    ctx.font = 'bold 19px sans-serif';
+    ctx.fillText('USER PROMPT', 116, 402);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 33px sans-serif';
-    wrapCanvasText(ctx, questionText, 130, 294, 820, 44, 2);
+    ctx.font = 'bold 31px sans-serif';
+    wrapCanvasText(ctx, questionText, 116, 448, 848, 42, 2);
 
-    // 6. Answer Body
+    // 7. Crisp Answer Box
     ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 20px sans-serif';
-    ctx.fillText('SMART AI RESPONSE', 100, 430);
+    ctx.font = 'bold 19px sans-serif';
+    ctx.fillText('PERGENIE LIVE OUTPUT', 88, 566);
 
-    ctx.fillStyle = '#f1f5f9';
-    ctx.font = '500 33px sans-serif';
-    wrapCanvasText(ctx, answerText, 100, 488, 880, 50, 12);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '500 32px sans-serif';
+    wrapCanvasText(ctx, answerText, 88, 620, 904, 48, 10);
 
-    // 7. Pulsing High-CTR CTA Button Footer
-    const btnExpand = pulse * 8;
-    const btnGrad = ctx.createLinearGradient(96, 1130, 984, 1250);
-    btnGrad.addColorStop(0, '#1d4ed8');
-    btnGrad.addColorStop(0.5, '#3b82f6');
-    btnGrad.addColorStop(1, '#2563eb');
-    ctx.fillStyle = btnGrad;
+    // 8. Pulsing High-CTR Viral CTA Footer
+    const btnExpand = pulse * 10;
+    const ctaGrad = ctx.createLinearGradient(84, 1140, 996, 1265);
+    ctaGrad.addColorStop(0, '#2563eb');
+    ctaGrad.addColorStop(0.5, '#3b82f6');
+    ctaGrad.addColorStop(1, '#1d4ed8');
+    ctx.fillStyle = ctaGrad;
     ctx.beginPath();
-    ctx.roundRect(96 - btnExpand / 2, 1130 - btnExpand / 2, 888 + btnExpand, 122 + btnExpand, 28);
+    ctx.roundRect(84 - btnExpand / 2, 1140 - btnExpand / 2, 912 + btnExpand, 124 + btnExpand, 26);
     ctx.fill();
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 30px sans-serif';
-    ctx.fillText('✨ Ask Your Own Question Free  →', 134, 1184);
+    ctx.fillText('🔥 Stop Paying for AI — Try PerGenie Free →', 120, 1194);
     ctx.fillStyle = '#dbeafe';
     ctx.font = 'bold 24px sans-serif';
-    ctx.fillText(cleanHost, 134, 1226);
+    ctx.fillText(cleanHost, 120, 1236);
 
-    // 8. Diagonal Holographic Light Sweep across the entire card
+    // 9. Diagonal Holographic Light Sweep
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(52, 52, 976, 1246, 44);
+    ctx.roundRect(44, 44, 992, 1262, 42);
     ctx.clip();
-    const sweepX = -450 + progress * 2000;
-    const sweepGrad = ctx.createLinearGradient(sweepX, 0, sweepX + 380, 450);
+    const sweepX = -500 + progress * 2200;
+    const sweepGrad = ctx.createLinearGradient(sweepX, 0, sweepX + 360, 460);
     sweepGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    sweepGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.14)');
+    sweepGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.16)');
     sweepGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = sweepGrad;
     ctx.fillRect(0, 0, 1080, 1350);
@@ -911,7 +960,7 @@
   async function buildAndTriggerNativeShare(questionText, answerText, shareBtn) {
     const liveUrl = window.location.origin || 'https://vercel.app';
     const cleanHost = liveUrl.replace(/^https?:\/\//, '');
-    const shareText = '🤯 Look what PerGenie AI answered:\n"' + questionText + '"\n\n✨ Try PerGenie Free (No Login Needed):\n' + liveUrl;
+    const shareText = '🔥 ChatGPT & Gemini Roast Battle!\n"' + questionText + '"\n\n⚡ Try PerGenie 100% Free (No Paywall):\n' + liveUrl;
 
     try {
       const canvas = document.createElement('canvas');
@@ -921,23 +970,22 @@
 
       let file = null;
 
-      // Record a 2.4-second smooth 30fps animated motion card video (.mp4 / .webm)
       if (typeof MediaRecorder !== 'undefined' && canvas.captureStream) {
-        if (shareBtn) shareBtn.textContent = 'Creating Motion Card (2s)...';
+        if (shareBtn) shareBtn.textContent = 'Rendering HD Roast Video (3s)...';
         const mimeType = MediaRecorder.isTypeSupported('video/mp4')
           ? 'video/mp4'
           : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm');
         const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
 
         const stream = canvas.captureStream(30);
-        const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3500000 });
+        const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5000000 });
         const chunks = [];
         recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
 
         const recDone = new Promise(resolve => { recorder.onstop = resolve; });
         recorder.start();
 
-        const duration = 2400;
+        const duration = 3200;
         const start = performance.now();
         await new Promise(resolve => {
           function step(now) {
@@ -957,21 +1005,20 @@
         await recDone;
         const videoBlob = new Blob(chunks, { type: mimeType.split(';')[0] });
         if (videoBlob.size > 5000) {
-          file = new File([videoBlob], 'pergenie-ai.' + ext, { type: mimeType.split(';')[0] });
+          file = new File([videoBlob], 'pergenie-roast.' + ext, { type: mimeType.split(';')[0] });
         }
       }
 
-      // Fallback to static HD PNG if video capture is unavailable
       if (!file) {
-        drawAnimatedCardFrame(ctx, questionText, answerText, cleanHost, 0.35);
+        drawAnimatedCardFrame(ctx, questionText, answerText, cleanHost, 0.75);
         const pngBlob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-        file = new File([pngBlob], 'pergenie-ai.png', { type: 'image/png' });
+        file = new File([pngBlob], 'pergenie-roast.png', { type: 'image/png' });
       }
 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ title: 'PerGenie AI', text: shareText, files: [file] });
+        await navigator.share({ title: 'PerGenie AI Roast Battle', text: shareText, files: [file] });
       } else if (navigator.share) {
-        await navigator.share({ title: 'PerGenie AI', text: shareText, url: liveUrl });
+        await navigator.share({ title: 'PerGenie AI Roast Battle', text: shareText, url: liveUrl });
       } else {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(file);
@@ -981,8 +1028,7 @@
     } catch (e) {}
     shareBackdrop.classList.remove('open');
   }
-
-
+  
   window.pgShareChatCard = function(btn) {
     const aiRow = btn.closest('.ai');
     const aiBubble = aiRow ? aiRow.querySelector('.ai-bubble') : null;
