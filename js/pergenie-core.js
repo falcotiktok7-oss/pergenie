@@ -110,17 +110,28 @@
     .pg-mode-tile-title { font-size: 13px; font-weight: 700; display: block; }
     .pg-mode-tile-sub { font-size: 11px; color: var(--text-secondary, #64748b); display: block; }
 
-        #pgActiveModeBadge { display: none !important; }
+     #pgActiveModeBadge { display: none !important; }
     #inputPill .plus-btn.pg-mode-on {
+      width: 24px !important;
+      height: 24px !important;
+      min-width: 24px !important;
+      min-height: 24px !important;
+      margin: 0 6px !important;
+      padding: 0 !important;
       background: linear-gradient(135deg, #2563eb, #3b82f6) !important;
       color: #ffffff !important;
       border-radius: 50% !important;
-      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.38);
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
       transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
     }
-    #inputPill .plus-btn.pg-mode-on:active {
-      transform: scale(0.92);
+    #inputPill .plus-btn.pg-mode-on svg {
+      width: 13px !important;
+      height: 13px !important;
     }
+    #inputPill .plus-btn.pg-mode-on:active {
+      transform: scale(0.9);
+    }
+
 
     /* Single 1:1 Deep-Midnight Glass Box + Animated Snap-Close Lock */
     @keyframes pgGlassWave {
