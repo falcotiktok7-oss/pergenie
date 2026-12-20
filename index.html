@@ -2154,29 +2154,44 @@
       </div>
     </div>`;
 
-  // Instantly intercept any "Creating ..." image spinner before it renders on screen
+  let lockStartedAt = 0;
+
+  function applyGlassOrLock(el) {
+    if (!lockStartedAt) lockStartedAt = Date.now();
+    const elapsed = Date.now() - lockStartedAt;
+    el.innerHTML = elapsed >= 3500 ? LOCK_CARD_HTML : SHIMMER_ONLY_HTML;
+    if (elapsed < 3500) {
+      setTimeout(() => {
+        if (document.body.contains(el)) {
+          el.innerHTML = LOCK_CARD_HTML;
+        }
+        lockStartedAt = 0;
+      }, 3500 - elapsed);
+    }
+  }
+
   const observer = new MutationObserver(() => {
-    const candidates = document.querySelectorAll('div');
-    for (let i = candidates.length - 1; i >= 0; i--) {
-      const el = candidates[i];
-      if (el.dataset.pgIntercepted) continue;
+    const nodes = document.querySelectorAll('div, p, span');
+    for (let i = nodes.length - 1; i >= 0; i--) {
+      const el = nodes[i];
+      if (el.dataset.pgHandled) continue;
       const txt = (el.textContent || '').trim();
-      if (txt.startsWith('Creating "') && txt.length < 80 && el.children.length <= 2) {
-        el.dataset.pgIntercepted = '1';
-        el.outerHTML = SHIMMER_ONLY_HTML;
-        setTimeout(() => {
-          const boxes = document.querySelectorAll('.pg-glass-lock-box');
-          const latestBox = boxes[boxes.length - 1];
-          if (latestBox) latestBox.outerHTML = LOCK_CARD_HTML;
-        }, 3500);
+      if (
+        (txt.startsWith('Creating "') && txt.length < 90) ||
+        txt.startsWith('Image Generation Error')
+      ) {
+        const container = el.closest('.ai-msg, .assistant-message, .message-content, [data-role="assistant"]') || el.parentElement || el;
+        container.dataset.pgHandled = '1';
+        applyGlassOrLock(container);
         break;
       }
     }
   });
 
-  observer.observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 </script>
+
 
 </body>
 </html>
