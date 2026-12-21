@@ -754,19 +754,57 @@
     setTimeout(() => { if (!ringInterval) dynNotif.classList.remove('show'); }, 4200);
   }
 
-  // Trigger both In-App Dynamic Island AND Android System Notification Bar (works even when Chrome is minimized!)
-  async function fireSystemNotification(title, body, isAlarm) {
+    const PG_NOTIF_PNG = (function() {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 192; c.height = 192;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 192, 192);
+      g.addColorStop(0, '#1d4ed8');
+      g.addColorStop(1, '#3b82f6');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 192, 192, 46);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 108px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('P', 96, 104);
+      return c.toDataURL('image/png');
+    } catch (e) { return ''; }
+  })();
+
+  function cleanAlarmReason(raw) {
+    const cleaned = (raw || '')
+      .replace(/\b(bhai|please|plz|abhi|ke|ka|ki|ko|pe|per|par|utha|dena|de|alarm|laga|do|set|kar|reminder|yaad|dila|jagana|jagna)\b/gi, '')
+      .replace(/(\d{1,2})\s*(?:bajke|bjke|baj\s*kar|bajkar|baje|:)\s*(\d{1,2})?/gi, '')
+      .replace(/(\d+)\s*(?:sec|second|seconds|min|minute|minutes|ghante|hour|hours)\s*(?:baad|bad|mein|me)?/gi, '')
+      .replace(/[!?.]+/g, '')
+      .replace(/\s+/g, ' ').trim();
+    return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : 'Tap Stop or Snooze below';
+  }
+
+  async function fireSystemNotification(title, body, isAlarm, rawLabel) {
+    if (!isAlarm) return;
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const opts = {
       body: body,
-      tag: isAlarm ? 'pergenie-alarm' : 'pergenie-info',
+      icon: PG_NOTIF_PNG,
+      badge: PG_NOTIF_PNG,
+      tag: 'pergenie-alarm',
       renotify: true,
-      requireInteraction: isAlarm,
-      vibrate: [300, 120, 300]
+      requireInteraction: true,
+      vibrate: [350, 150, 350, 150, 400],
+      data: { label: rawLabel || body },
+      actions: [
+        { action: 'stop', title: '🔕 Stop Alarm' },
+        { action: 'snooze', title: '💤 Snooze 5m' }
+      ]
     };
     try {
       if (navigator.serviceWorker) {
-        const reg = await navigator.serviceWorker.getRegistration();
+        const reg = await navigator.serviceWorker.ready;
         if (reg && reg.showNotification) {
           await reg.showNotification(title, opts);
           return;
@@ -776,22 +814,38 @@
     } catch (e) {}
   }
 
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.addEventListener('message', function(event) {
+      if (event.data && event.data.type === 'PG_ALARM_ACTION') {
+        if (event.data.action === 'snooze') {
+          window.snoozePgAlarm(event.data.label || 'PerGenie Alarm');
+        } else {
+          window.stopPgAlarm();
+        }
+      }
+    });
+  }
+
   function triggerRingingAlarm(label) {
-    fireSystemNotification('⏰ PerGenie Alarm', label, true);
+    const smartBody = cleanAlarmReason(label);
+    const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    fireSystemNotification('⏰ ' + timeNow + ' • PerGenie Alarm', smartBody, true, smartBody);
+
     dynNotif.className = 'show ringing';
     dynNotif.innerHTML =
       '<div style="display:flex;align-items:center;gap:10px;">' +
-        '<span style="font-size:22px;">⏰</span>' +
-        '<div><div style="font-size:13.5px;font-weight:800;color:#fff;">PerGenie Alarm</div><div style="font-size:11.5px;color:#93c5fd;">' + label + '</div></div>' +
+        '<span style="width:34px;height:34px;min-width:34px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:17px;">⏰</span>' +
+        '<div><div style="font-size:13.5px;font-weight:800;color:#fff;">' + timeNow + ' • PerGenie Alarm</div><div style="font-size:11.5px;color:#93c5fd;">' + smartBody + '</div></div>' +
       '</div>' +
       '<div style="display:flex;gap:6px;">' +
-        '<button type="button" class="pg-notif-btn" style="background:rgba(255,255,255,0.14);color:#fff;" onclick="snoozePgAlarm(\'' + label.replace(/'/g, '') + '\')">+5m</button>' +
+        '<button type="button" class="pg-notif-btn" style="background:rgba(255,255,255,0.14);color:#fff;" onclick="snoozePgAlarm(\'' + smartBody.replace(/'/g, '') + '\')">+5m</button>' +
         '<button type="button" class="pg-notif-btn" style="background:#ef4444;color:#fff;" onclick="stopPgAlarm()">Stop</button>' +
       '</div>';
     playAlarmChime();
     if (ringInterval) clearInterval(ringInterval);
     ringInterval = setInterval(playAlarmChime, 1800);
   }
+
 
   function schedulePgAlarm(targetMs, label) {
     const list = JSON.parse(localStorage.getItem('pg_alarms') || '[]');
