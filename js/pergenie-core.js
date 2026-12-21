@@ -1250,11 +1250,17 @@
       const bar = document.createElement('div');
       bar.className = 'pg-ring-bar';
       bar.style.width = '100%';
+      const svgMusic = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+      const svgReset = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>';
+      const svgBell = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+
       bar.innerHTML =
-        '<button type="button" class="pg-ring-chip" onclick="pickCustomRingtone()">🎵 Set Phone Song / Ringtone</button>' +
-        '<span class="pg-ring-name-lbl" style="font-size:11px;color:#93c5fd;">' +
-          (savedName ? ('🎵 ' + savedName.slice(0, 20)) : '🔔 Jarvis Chime') +
+        '<button type="button" class="pg-ring-chip" style="display:inline-flex;align-items:center;" onclick="pickCustomRingtone()">' + svgMusic + 'Set Phone Song / Ringtone</button>' +
+        '<button type="button" class="pg-ring-chip" style="display:inline-flex;align-items:center;background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.2);color:#e2e8f0;" onclick="resetDefaultRingtone()">' + svgReset + 'Reset</button>' +
+        '<span class="pg-ring-name-lbl" style="display:inline-flex;align-items:center;font-size:11px;color:#93c5fd;">' +
+          svgBell + (savedName ? savedName.slice(0, 20) : 'Jarvis Chime') +
         '</span>';
+
       card.style.flexWrap = 'wrap';
       card.appendChild(bar);
     });
