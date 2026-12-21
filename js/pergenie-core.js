@@ -785,21 +785,22 @@
     return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : 'Tap Stop or Snooze below';
   }
 
-  async function fireSystemNotification(title, body, isAlarm, rawLabel) {
+    async function fireSystemNotification(title, body, isAlarm, rawLabel) {
     if (!isAlarm) return;
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const iconUrl = (window.location.origin || 'https://vercel.app') + '/api/og?v=3';
     const opts = {
       body: body,
-      icon: PG_NOTIF_PNG,
-      badge: PG_NOTIF_PNG,
-      tag: 'pergenie-alarm',
-      renotify: true,
+      icon: iconUrl,
+      badge: iconUrl,
+      tag: 'pergenie-alarm-' + Math.floor(Date.now() / 60000),
       requireInteraction: true,
-      vibrate: [350, 150, 350, 150, 400],
+      silent: false,
+      vibrate: [400, 150, 400, 150, 400],
       data: { label: rawLabel || body },
       actions: [
-        { action: 'stop', title: '🔕 Stop Alarm' },
-        { action: 'snooze', title: '💤 Snooze 5m' }
+        { action: 'stop', title: 'Stop Alarm' },
+        { action: 'snooze', title: 'Snooze 5m' }
       ]
     };
     try {
@@ -846,14 +847,13 @@
     ringInterval = setInterval(playAlarmChime, 1800);
   }
 
-
   function schedulePgAlarm(targetMs, label) {
     const list = JSON.parse(localStorage.getItem('pg_alarms') || '[]');
     list.push({ id: Date.now(), time: targetMs, label: label, active: true });
     localStorage.setItem('pg_alarms', JSON.stringify(list));
   }
 
-    setInterval(function() {
+  function checkDueAlarms() {
     const list = JSON.parse(localStorage.getItem('pg_alarms') || '[]');
     let changed = false;
     const now = Date.now();
@@ -861,14 +861,23 @@
       if (a.active && now >= a.time) {
         a.active = false;
         changed = true;
-        // Only ring if triggered within 25 seconds of target time (never ring stale alarms on reopen!)
-        if (now - a.time <= 25000) {
+        if (now - a.time <= 45000) {
           triggerRingingAlarm(a.label || 'Time is up!');
         }
       }
     });
     if (changed) localStorage.setItem('pg_alarms', JSON.stringify(list.filter(x => x.active)));
-  }, 500);
+  }
+
+  // Background Web Worker Ticker (Prevents Android Chrome from throttling timer when minimized!)
+  try {
+    const workerBlob = new Blob(['setInterval(() => postMessage(1), 500);'], { type: 'application/javascript' });
+    const bgWorker = new Worker(URL.createObjectURL(workerBlob));
+    bgWorker.onmessage = checkDueAlarms;
+  } catch (e) {
+    setInterval(checkDueAlarms, 500);
+  }
+
 
 
   // Human-like Hinglish Time Parser ("9 bajke 56", "saade 7", "sawa 8", "paune 6", "10 min baad")
