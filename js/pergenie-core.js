@@ -754,26 +754,38 @@
     setTimeout(() => { if (!ringInterval) dynNotif.classList.remove('show'); }, 4200);
   }
 
-    const PG_NOTIF_PNG = (function() {
+      // Crisp White SVG-drawn PNG Icon for Android Notification Shade (Zero Emojis)
+  const PG_NOTIF_PNG = (function() {
     try {
       const c = document.createElement('canvas');
       c.width = 192; c.height = 192;
       const ctx = c.getContext('2d');
       const g = ctx.createLinearGradient(0, 0, 192, 192);
-      g.addColorStop(0, '#1d4ed8');
-      g.addColorStop(1, '#3b82f6');
+      g.addColorStop(0, '#0f172a');
+      g.addColorStop(1, '#2563eb');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.roundRect(0, 0, 192, 192, 46);
+      ctx.roundRect(0, 0, 192, 192, 48);
       ctx.fill();
+      ctx.strokeStyle = 'rgba(147, 197, 253, 0.5)';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      // Draw crisp white geometric sparkle star
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 108px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('P', 96, 104);
+      ctx.beginPath();
+      ctx.moveTo(96, 36);
+      ctx.quadraticCurveTo(96, 96, 156, 96);
+      ctx.quadraticCurveTo(96, 96, 96, 156);
+      ctx.quadraticCurveTo(96, 96, 36, 96);
+      ctx.quadraticCurveTo(96, 96, 96, 36);
+      ctx.closePath();
+      ctx.fill();
       return c.toDataURL('image/png');
     } catch (e) { return ''; }
   })();
+
+  const PG_SVG_ALARM = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/></svg>';
+  const PG_SVG_SPARK = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>';
 
   function cleanAlarmReason(raw) {
     const cleaned = (raw || '')
@@ -782,11 +794,10 @@
       .replace(/(\d+)\s*(?:sec|second|seconds|min|minute|minutes|ghante|hour|hours)\s*(?:baad|bad|mein|me)?/gi, '')
       .replace(/[!?.]+/g, '')
       .replace(/\s+/g, ' ').trim();
-    return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : 'Tap Stop or Snooze below';
+    return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : 'Scheduled Jarvis Alert';
   }
 
-    
-    async function fireSystemNotification(title, body, isAlarm, rawLabel) {
+  async function fireSystemNotification(title, body, isAlarm, rawLabel) {
     if (!isAlarm) return;
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const opts = {
@@ -798,8 +809,8 @@
       vibrate: [400, 150, 400, 150, 400],
       data: { label: rawLabel || body },
       actions: [
-        { action: 'stop', title: '🔕 Stop Alarm' },
-        { action: 'snooze', title: '💤 Snooze 5m' }
+        { action: 'stop', title: 'Stop' },
+        { action: 'snooze', title: 'Snooze 5m' }
       ]
     };
     try {
@@ -812,7 +823,6 @@
       }
       new Notification(title, opts);
     } catch (e) {}
-      
   }
 
   if (navigator.serviceWorker) {
@@ -830,22 +840,27 @@
   function triggerRingingAlarm(label) {
     const smartBody = cleanAlarmReason(label);
     const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    fireSystemNotification('⏰ ' + timeNow + ' • PerGenie Alarm', smartBody, true, smartBody);
+    fireSystemNotification(timeNow + ' • PerGenie Alarm', smartBody, true, smartBody);
 
     dynNotif.className = 'show ringing';
+    dynNotif.style.background = 'linear-gradient(145deg, rgba(15, 23, 42, 0.82), rgba(30, 58, 138, 0.78))';
+    dynNotif.style.backdropFilter = 'blur(24px) saturate(180%)';
+    dynNotif.style.webkitBackdropFilter = 'blur(24px) saturate(180%)';
+    dynNotif.style.border = '1.5px solid rgba(147, 197, 253, 0.45)';
     dynNotif.innerHTML =
       '<div style="display:flex;align-items:center;gap:10px;">' +
-        '<span style="width:34px;height:34px;min-width:34px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:17px;">⏰</span>' +
-        '<div><div style="font-size:13.5px;font-weight:800;color:#fff;">' + timeNow + ' • PerGenie Alarm</div><div style="font-size:11.5px;color:#93c5fd;">' + smartBody + '</div></div>' +
+        '<span style="width:36px;height:36px;min-width:36px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#3b82f6);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(37,99,235,0.5);">' + PG_SVG_ALARM + '</span>' +
+        '<div><div style="font-size:13.5px;font-weight:800;color:#ffffff;">' + timeNow + ' • PerGenie Alarm</div><div style="font-size:11.5px;color:#bfdbfe;">' + smartBody + '</div></div>' +
       '</div>' +
       '<div style="display:flex;gap:6px;">' +
-        '<button type="button" class="pg-notif-btn" style="background:rgba(255,255,255,0.14);color:#fff;" onclick="snoozePgAlarm(\'' + smartBody.replace(/'/g, '') + '\')">+5m</button>' +
-        '<button type="button" class="pg-notif-btn" style="background:#ef4444;color:#fff;" onclick="stopPgAlarm()">Stop</button>' +
+        '<button type="button" class="pg-notif-btn" style="background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.22);color:#ffffff;" onclick="snoozePgAlarm(\'' + smartBody.replace(/'/g, '') + '\')">+5m</button>' +
+        '<button type="button" class="pg-notif-btn" style="background:#ef4444;color:#ffffff;" onclick="stopPgAlarm()">Stop</button>' +
       '</div>';
     playAlarmChime();
     if (ringInterval) clearInterval(ringInterval);
     ringInterval = setInterval(playAlarmChime, 1800);
   }
+
 
   function schedulePgAlarm(targetMs, label) {
     const list = JSON.parse(localStorage.getItem('pg_alarms') || '[]');
