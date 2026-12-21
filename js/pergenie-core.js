@@ -700,25 +700,33 @@
   let ringInterval = null;
   let audioCtx = null;
 
-  function playAlarmChime() {
+    function unlockPgAudio() {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+
+  function playAlarmChime() {
+    try {
+      unlockPgAudio();
+      if (!audioCtx) return;
       const now = audioCtx.currentTime;
-      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      [587.33, 783.99, 987.77, 1174.66].forEach((freq, i) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + i * 0.14);
-        gain.gain.setValueAtTime(0.18, now + i * 0.14);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.45);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.13);
+        gain.gain.setValueAtTime(0.32, now + i * 0.13);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.13 + 0.45);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
-        osc.start(now + i * 0.14);
-        osc.stop(now + i * 0.14 + 0.46);
+        osc.start(now + i * 0.13);
+        osc.stop(now + i * 0.13 + 0.46);
       });
-      if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+      if (navigator.vibrate) navigator.vibrate([300, 120, 300]);
     } catch (e) {}
   }
 
@@ -738,7 +746,7 @@
     dynNotif.className = 'show';
     dynNotif.innerHTML =
       '<div style="display:flex;align-items:center;gap:10px;">' +
-        '<span style="width:30px;height:30px;border-radius:10px;background:#2563eb;display:flex;align-items:center;justify-content:center;font-weight:800;">✦</span>' +
+        '<span style="width:30px;height:30px;min-width:30px;border-radius:10px;background:#2563eb;display:flex;align-items:center;justify-content:center;font-weight:800;">✦</span>' +
         '<div><div style="font-size:13px;font-weight:800;">' + title + '</div><div style="font-size:11px;color:#93c5fd;">' + sub + '</div></div>' +
       '</div>' +
       '<button type="button" class="pg-notif-btn" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="document.getElementById(\'pgDynamicNotif\').classList.remove(\'show\')">OK</button>';
@@ -761,7 +769,7 @@
       '</div>';
     playAlarmChime();
     if (ringInterval) clearInterval(ringInterval);
-    ringInterval = setInterval(playAlarmChime, 2200);
+    ringInterval = setInterval(playAlarmChime, 1800);
   }
 
   function schedulePgAlarm(targetMs, label) {
@@ -782,20 +790,34 @@
       }
     });
     if (changed) localStorage.setItem('pg_alarms', JSON.stringify(list));
-  }, 1000);
+  }, 500);
 
   function parseAlarmCommand(txt) {
     const t = txt.trim();
-    const minMatch = t.match(/(\d+)\s*(min|minute|minutes|mint)\s*(baad|bad|mein|me|later)?/i);
-    if (minMatch && /alarm|utha|reminder|yaad|jagana|jagna/i.test(t)) {
-      const mins = Math.max(1, parseInt(minMatch[1], 10));
-      const target = Date.now() + mins * 60 * 1000;
-      const d = new Date(target);
-      const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const hasAlarmWord = /alarm|utha|reminder|yaad|jagana|jagna/i.test(t);
+    if (!hasAlarmWord) return null;
+
+    // 1. Seconds match (e.g., "5 second baad")
+    const secMatch = t.match(/(\d+)\s*(sec|second|seconds|sekand)\b/i);
+    if (secMatch) {
+      const secs = Math.max(2, parseInt(secMatch[1], 10));
+      const target = Date.now() + secs * 1000;
+      const timeStr = new Date(target).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       return { targetMs: target, timeStr, label: t };
     }
+
+    // 2. Minutes match (e.g., "10 minute baad")
+    const minMatch = t.match(/(\d+)\s*(min|minute|minutes|mint)\b/i);
+    if (minMatch) {
+      const mins = Math.max(1, parseInt(minMatch[1], 10));
+      const target = Date.now() + mins * 60 * 1000;
+      const timeStr = new Date(target).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return { targetMs: target, timeStr, label: t };
+    }
+
+    // 3. Exact clock time (e.g., "7 baje", "7:30 am")
     const clockMatch = t.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|baje)?/i);
-    if (clockMatch && /alarm|utha|reminder|yaad|jagana|jagna/i.test(t)) {
+    if (clockMatch) {
       let hr = parseInt(clockMatch[1], 10);
       const min = clockMatch[2] ? parseInt(clockMatch[2], 10) : 0;
       const mer = (clockMatch[3] || '').toLowerCase();
@@ -815,6 +837,7 @@
     const parsed = parseAlarmCommand(val);
     if (!parsed) return false;
 
+    unlockPgAudio();
     if ('Notification' in window && Notification.permission === 'default') {
       Notification.requestPermission().catch(() => {});
     }
@@ -836,10 +859,10 @@
           '<div style="font-size:14px;font-weight:600;margin-bottom:6px;">Done! Maine aapka alarm set kar diya hai:</div>' +
           '<div class="pg-alarm-card">' +
             '<div>' +
-              '<div style="font-size:22px;font-weight:800;color:#60a5fa;line-height:1.1;">' + parsed.timeStr + '</div>' +
+              '<div style="font-size:21px;font-weight:800;color:#60a5fa;line-height:1.1;">' + parsed.timeStr + '</div>' +
               '<div style="font-size:12px;color:#cbd5e1;margin-top:3px;">' + parsed.label.replace(/</g, '&lt;') + '</div>' +
             '</div>' +
-            '<span style="padding:5px 12px;border-radius:999px;background:rgba(34,197,94,0.18);color:#4ade80;font-size:11px;font-weight:800;">● ACTIVE</span>' +
+            '<span style="white-space:nowrap;padding:5px 12px;border-radius:999px;background:rgba(34,197,94,0.18);color:#4ade80;font-size:11px;font-weight:800;">● ACTIVE</span>' +
           '</div>';
       }
       s.messages.push({ role: 'user', parts: [{ text: val }], image: '' });
