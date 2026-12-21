@@ -714,19 +714,20 @@
       unlockPgAudio();
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
-      [587.33, 783.99, 987.77, 1174.66].forEach((freq, i) => {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + i * 0.13);
-        gain.gain.setValueAtTime(0.32, now + i * 0.13);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.13 + 0.45);
+        osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.14);
+        gain.gain.setValueAtTime(0.35, now + i * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.42);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
-        osc.start(now + i * 0.13);
-        osc.stop(now + i * 0.13 + 0.46);
+        osc.start(now + i * 0.14);
+        osc.stop(now + i * 0.14 + 0.44);
       });
-      if (navigator.vibrate) navigator.vibrate([300, 120, 300]);
+      if (navigator.vibrate) navigator.vibrate([350, 150, 350, 150, 400]);
     } catch (e) {}
   }
 
@@ -753,10 +754,30 @@
     setTimeout(() => { if (!ringInterval) dynNotif.classList.remove('show'); }, 4200);
   }
 
+  // Trigger both In-App Dynamic Island AND Android System Notification Bar (works even when Chrome is minimized!)
+  async function fireSystemNotification(title, body, isAlarm) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const opts = {
+      body: body,
+      tag: isAlarm ? 'pergenie-alarm' : 'pergenie-info',
+      renotify: true,
+      requireInteraction: isAlarm,
+      vibrate: [300, 120, 300]
+    };
+    try {
+      if (navigator.serviceWorker) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, opts);
+          return;
+        }
+      }
+      new Notification(title, opts);
+    } catch (e) {}
+  }
+
   function triggerRingingAlarm(label) {
-    if ('Notification' in window && Notification.permission === 'granted') {
-      try { new Notification('⏰ PerGenie Alarm', { body: label }); } catch (e) {}
-    }
+    fireSystemNotification('⏰ PerGenie Alarm', label, true);
     dynNotif.className = 'show ringing';
     dynNotif.innerHTML =
       '<div style="display:flex;align-items:center;gap:10px;">' +
@@ -792,12 +813,13 @@
     if (changed) localStorage.setItem('pg_alarms', JSON.stringify(list));
   }, 500);
 
+  // Human-like Hinglish Time Parser ("9 bajke 56", "saade 7", "sawa 8", "paune 6", "10 min baad")
   function parseAlarmCommand(txt) {
     const t = txt.trim();
-    const hasAlarmWord = /alarm|utha|reminder|yaad|jagana|jagna/i.test(t);
+    const hasAlarmWord = /alarm|utha|reminder|yaad|jagana|jagna|bajke|bjke|baje/i.test(t);
     if (!hasAlarmWord) return null;
 
-    // 1. Seconds match (e.g., "5 second baad")
+    // 1. Relative Seconds ("5 second baad")
     const secMatch = t.match(/(\d+)\s*(sec|second|seconds|sekand)\b/i);
     if (secMatch) {
       const secs = Math.max(2, parseInt(secMatch[1], 10));
@@ -806,7 +828,7 @@
       return { targetMs: target, timeStr, label: t };
     }
 
-    // 2. Minutes match (e.g., "10 minute baad")
+    // 2. Relative Minutes ("10 minute baad")
     const minMatch = t.match(/(\d+)\s*(min|minute|minutes|mint)\b/i);
     if (minMatch) {
       const mins = Math.max(1, parseInt(minMatch[1], 10));
@@ -815,21 +837,61 @@
       return { targetMs: target, timeStr, label: t };
     }
 
-    // 3. Exact clock time (e.g., "7 baje", "7:30 am")
-    const clockMatch = t.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|baje)?/i);
-    if (clockMatch) {
-      let hr = parseInt(clockMatch[1], 10);
-      const min = clockMatch[2] ? parseInt(clockMatch[2], 10) : 0;
-      const mer = (clockMatch[3] || '').toLowerCase();
-      if (mer === 'pm' && hr < 12) hr += 12;
-      if (mer === 'am' && hr === 12) hr = 0;
-      if (!mer && /sham|raat|evening|night/i.test(t) && hr < 12) hr += 12;
+    // 3. Relative Hours ("2 ghante baad")
+    const hrRelMatch = t.match(/(\d+)\s*(ghante|ghanta|hour|hours|hr)\b/i);
+    if (hrRelMatch) {
+      const hrs = Math.max(1, parseInt(hrRelMatch[1], 10));
+      const target = Date.now() + hrs * 3600 * 1000;
+      const timeStr = new Date(target).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return { targetMs: target, timeStr, label: t };
+    }
+
+    // 4. Natural Hinglish Clock ("9 bajke 56", "9 bjke 54", "9 baj kar 30", "7:30 pm", "saade 7", "sawa 8", "paune 9")
+    let hr = null;
+    let min = 0;
+
+    const hindiFraction = t.match(/\b(saade|sade|sawa|paune|pone)\s*(\d{1,2})\b/i);
+    const bajkeMatch = t.match(/(\d{1,2})\s*(?:bajke|bjke|baj\s*kar|bajkar|baje|:)\s*(\d{1,2})?/i);
+    const simpleClock = t.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|baje)?/i);
+
+    if (hindiFraction) {
+      const word = hindiFraction[1].toLowerCase();
+      hr = parseInt(hindiFraction[2], 10);
+      if (word.startsWith('sa')) min = word.includes('w') ? 15 : 30;
+      if (word.startsWith('p')) { hr = hr - 1; min = 45; }
+    } else if (bajkeMatch) {
+      hr = parseInt(bajkeMatch[1], 10);
+      min = bajkeMatch[2] ? parseInt(bajkeMatch[2], 10) : 0;
+    } else if (simpleClock) {
+      hr = parseInt(simpleClock[1], 10);
+      min = simpleClock[2] ? parseInt(simpleClock[2], 10) : 0;
+    }
+
+    if (hr !== null && hr >= 0 && hr <= 23 && min >= 0 && min <= 59) {
+      const hasPm = /\bpm\b|sham|shaam|raat|evening|night|dopahar/i.test(t);
+      const hasAm = /\bam\b|subah|morning/i.test(t);
+      const now = new Date();
+
+      if (hasPm && hr < 12) hr += 12;
+      else if (hasAm && hr === 12) hr = 0;
+      else if (!hasPm && !hasAm && hr < 12) {
+        // Smart human inference: if "9 bajke 56" is said at 9:54 AM, pick 9:56 AM (today), else next occurrence
+        const candToday = new Date();
+        candToday.setHours(hr, min, 0, 0);
+        if (candToday.getTime() <= now.getTime()) {
+          const candPm = new Date();
+          candPm.setHours(hr + 12, min, 0, 0);
+          if (candPm.getTime() > now.getTime()) hr += 12;
+        }
+      }
+
       const d = new Date();
       d.setHours(hr, min, 0, 0);
-      if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+      if (d.getTime() <= now.getTime()) d.setDate(d.getDate() + 1);
       const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       return { targetMs: d.getTime(), timeStr, label: t };
     }
+
     return null;
   }
 
@@ -839,10 +901,15 @@
 
     unlockPgAudio();
     if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission().catch(() => {});
+      Notification.requestPermission().then(p => {
+        if (p === 'granted') fireSystemNotification('⏰ Alarm Set • ' + parsed.timeStr, parsed.label, false);
+      }).catch(() => {});
+    } else {
+      fireSystemNotification('⏰ Alarm Set • ' + parsed.timeStr, parsed.label, false);
     }
+
     schedulePgAlarm(parsed.targetMs, parsed.label);
-    showPgToast('⏰ Alarm Set • ' + parsed.timeStr, 'PerGenie will alert you with sound');
+    showPgToast('⏰ Alarm Set • ' + parsed.timeStr, 'Alert active in app & notification bar');
 
     let s = (typeof sessions !== 'undefined' && Array.isArray(sessions)) ? sessions.find(x => x.id === currentSessionId) : null;
     if (!s && typeof createNewChat === 'function') {
@@ -874,6 +941,8 @@
     }
     return true;
   }
+  
+
 
   document.addEventListener('click', function(e) {
     if (e.target && e.target.closest('#actionBtn')) {
