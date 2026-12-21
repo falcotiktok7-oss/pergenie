@@ -3,7 +3,7 @@ self.addEventListener('activate', () => self.clients.claim());
 self.addEventListener('fetch', () => {});
 self.addEventListener('notificationclick', function(event) {
   event.notification.close();
-  const action = event.action;
+  const isSnooze = event.action === 'snooze';
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientList) {
@@ -11,14 +11,14 @@ self.addEventListener('notificationclick', function(event) {
         const client = clientList[i];
         client.postMessage({
           type: 'PG_ALARM_ACTION',
-          action: action || 'stop',
+          action: isSnooze ? 'snooze' : 'stop',
           label: event.notification.data?.label || 'PerGenie Alarm'
         });
-        if (action !== 'stop' && 'focus' in client) {
+        if (isSnooze && 'focus' in client) {
           return client.focus();
         }
       }
-      if (clients.openWindow && action !== 'stop') {
+      if (isSnooze && clients.openWindow) {
         return clients.openWindow('/');
       }
     })
