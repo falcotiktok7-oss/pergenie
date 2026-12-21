@@ -1242,14 +1242,94 @@
     origStopAll();
   };
 
-  // Inject Custom Ringtone Picker bar inside every Alarm Card
+    // Center Blurred-Backdrop Glass Modal for Editing Alarm Time & Label
+  window.editPgAlarmTime = function(cardEl) {
+    const timeEl = cardEl.querySelector('div[style*="font-size:21px"]');
+    const labelEl = cardEl.querySelector('div[style*="font-size:12px"]');
+    const badgeEl = cardEl.querySelector('span[style*="ACTIVE"]');
+
+    const now = new Date();
+    const defHr = String(now.getHours()).padStart(2, '0');
+    const defMin = String(now.getMinutes()).padStart(2, '0');
+    const curLabel = labelEl ? labelEl.textContent.trim() : 'Scheduled Jarvis Alert';
+
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:100030;background:rgba(6,10,19,0.68);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;padding:18px;';
+
+    overlay.innerHTML =
+      '<div onclick="event.stopPropagation()" style="width:100%;max-width:340px;border-radius:26px;padding:22px 20px;background:linear-gradient(160deg,rgba(15,23,42,0.92),rgba(9,13,22,0.96));border:1.5px solid rgba(96,165,250,0.38);box-shadow:0 24px 60px rgba(0,0,0,0.65),inset 0 1px 0 rgba(255,255,255,0.18);color:#fff;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">' +
+          '<div style="display:flex;align-items:center;gap:8px;">' +
+            '<span style="width:30px;height:30px;border-radius:10px;background:#2563eb;display:inline-flex;align-items:center;justify-content:center;">' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/></svg>' +
+            '</span>' +
+            '<strong style="font-size:15px;">Edit Alarm Time</strong>' +
+          '</div>' +
+          '<button type="button" id="pgCloseEditModal" style="width:28px;height:28px;border-radius:50%;border:none;background:rgba(255,255,255,0.1);color:#cbd5e1;cursor:pointer;font-size:13px;">✕</button>' +
+        '</div>' +
+        '<div style="margin-bottom:12px;">' +
+          '<label style="display:block;font-size:11px;font-weight:700;color:#93c5fd;margin-bottom:6px;letter-spacing:0.05em;">SELECT NEW TIME</label>' +
+          '<input type="time" id="pgModalTimeInput" value="' + defHr + ':' + defMin + '" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1.5px solid rgba(96,165,250,0.4);background:rgba(30,41,59,0.85);color:#ffffff;font-size:22px;font-weight:800;outline:none;"/>' +
+        '</div>' +
+        '<div style="margin-bottom:16px;">' +
+          '<label style="display:block;font-size:11px;font-weight:700;color:#93c5fd;margin-bottom:6px;letter-spacing:0.05em;">ALARM LABEL</label>' +
+          '<input type="text" id="pgModalLabelInput" value="' + curLabel.replace(/"/g, '&quot;') + '" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.28);background:rgba(30,41,59,0.7);color:#f8fafc;font-size:13px;outline:none;"/>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<button type="button" id="pgCancelEditBtn" style="flex:1;padding:11px;border-radius:13px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:#e2e8f0;font-size:13px;font-weight:700;cursor:pointer;">Cancel</button>' +
+          '<button type="button" id="pgSaveEditBtn" style="flex:1.4;padding:11px;border-radius:13px;border:none;background:linear-gradient(135deg,#2563eb,#3b82f6);color:#ffffff;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(37,99,235,0.4);">Save Alarm</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(overlay);
+    overlay.onclick = () => overlay.remove();
+    document.getElementById('pgCloseEditModal').onclick = () => overlay.remove();
+    document.getElementById('pgCancelEditBtn').onclick = () => overlay.remove();
+
+    document.getElementById('pgSaveEditBtn').onclick = function() {
+      const tVal = document.getElementById('pgModalTimeInput').value;
+      const newLbl = document.getElementById('pgModalLabelInput').value.trim() || curLabel;
+      if (!tVal) return;
+
+      const [hh, mm] = tVal.split(':').map(Number);
+      const d = new Date();
+      d.setHours(hh, mm, 0, 0);
+      if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+
+      const newTimeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      localStorage.setItem('pg_alarms', JSON.stringify([]));
+      schedulePgAlarm(d.getTime(), newLbl);
+
+      if (timeEl && timeEl.firstChild) timeEl.firstChild.textContent = newTimeStr + ' ';
+      if (labelEl) labelEl.textContent = newLbl;
+      if (badgeEl) badgeEl.textContent = '● ACTIVE';
+
+      showPgToast('Alarm Updated • ' + newTimeStr, newLbl);
+      overlay.remove();
+    };
+  };
+
   setInterval(function() {
     document.querySelectorAll('.pg-alarm-card').forEach(card => {
       if (card.querySelector('.pg-ring-bar')) return;
+
+      const timeEl = card.querySelector('div[style*="font-size:21px"]');
+      if (timeEl && !timeEl.querySelector('.pg-edit-time-btn')) {
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'pg-edit-time-btn';
+        editBtn.title = 'Change alarm time';
+        editBtn.style.cssText = 'margin-left:8px;padding:4px 8px;border-radius:8px;border:1px solid rgba(96,165,250,0.35);background:rgba(37,99,235,0.18);color:#93c5fd;font-size:11px;font-weight:700;cursor:pointer;vertical-align:middle;display:inline-flex;align-items:center;gap:4px;';
+        editBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg><span>Edit</span>';
+        editBtn.onclick = function() { window.editPgAlarmTime(card); };
+        timeEl.appendChild(editBtn);
+      }
+
       const savedName = localStorage.getItem('pg_ringtone_name');
       const bar = document.createElement('div');
       bar.className = 'pg-ring-bar';
       bar.style.width = '100%';
+
       const svgMusic = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
       const svgReset = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>';
       const svgBell = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
@@ -1260,11 +1340,10 @@
         '<span class="pg-ring-name-lbl" style="display:inline-flex;align-items:center;font-size:11px;color:#93c5fd;">' +
           svgBell + (savedName ? savedName.slice(0, 20) : 'Jarvis Chime') +
         '</span>';
-
       card.style.flexWrap = 'wrap';
       card.appendChild(bar);
     });
   }, 800);
-  
+
   setTimeout(syncModeIndicator, 250);
 })();
