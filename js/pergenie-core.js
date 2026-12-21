@@ -1347,8 +1347,7 @@
     });
   }, 800);
 
-  
-  /* === PERGENIE NATIVE MUSIC STUDIO (ZERO YOUTUBE — BUILT-IN BEATS + PHONE MP3 PLAYLIST) === */
+    /* === PERGENIE MUSIC STUDIO (LOCATION-AWARE ONLINE SONG SEARCH + PHONE MP3 PLAYER) === */
   const pgMusicBar = document.createElement('div');
   pgMusicBar.id = 'pgMiniPlayer';
   pgMusicBar.innerHTML =
@@ -1358,7 +1357,7 @@
       '</div>' +
       '<div style="min-width:0;flex:1;">' +
         '<div id="pgMpTitle" style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">PerGenie Music</div>' +
-        '<div id="pgMpSub" style="font-size:11px;color:#93c5fd;">Native Audio Engine</div>' +
+        '<div id="pgMpSub" style="font-size:11px;color:#93c5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Ready to Play</div>' +
       '</div>' +
     '</div>' +
     '<div style="display:flex;align-items:center;gap:6px;">' +
@@ -1366,7 +1365,7 @@
         '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2.5"/></svg>' +
       '</button>' +
       '<button type="button" class="pg-mp-ctrl play" id="pgMpPlayBtn" aria-label="Play or Pause">' +
-        '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>' +
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>' +
       '</button>' +
       '<button type="button" class="pg-mp-ctrl" id="pgMpNextBtn" aria-label="Next">' +
         '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.5"/></svg>' +
@@ -1379,53 +1378,65 @@
 
   const SVG_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
   const SVG_PAUSE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+  const SVG_NOTE = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
 
-  const BUILTIN_TRACKS = [
-    { name: 'Midnight Focus', artist: 'PerGenie Studio', chords: [[220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66], [164.81, 196, 246.94]] },
-    { name: 'Deep Study Pulse', artist: 'PerGenie Studio', chords: [[261.63, 329.63, 392], [220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 392]] },
-    { name: 'Calm Horizon', artist: 'PerGenie Studio', chords: [[196, 246.94, 293.66], [164.81, 207.65, 246.94], [146.83, 174.61, 220], [196, 246.94, 329.63]] }
-  ];
-
-  let pgPlaylist = BUILTIN_TRACKS.map(t => ({ ...t, isLocal: false }));
+  let pgPlaylist = [];
   let pgTrackIdx = 0;
   let pgPlaying = false;
-  let pgSynthTimer = null;
-  let pgChordStep = 0;
-  let pgLocalAudio = new Audio();
+  let pgAudioEl = new Audio();
+  pgAudioEl.crossOrigin = 'anonymous';
+  pgAudioEl.onended = () => window.pgNextTrack();
 
-  pgLocalAudio.onended = () => window.pgNextTrack();
-
-  function stopSynthLoop() {
-    if (pgSynthTimer) { clearInterval(pgSynthTimer); pgSynthTimer = null; }
-  }
-
-  function playSynthChord(freqs) {
+  function getUserMusicRegion() {
     try {
-      unlockPgAudio();
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      freqs.forEach(f => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, now);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.06, now + 0.35);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.85);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 1.9);
-      });
-    } catch (e) {}
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      const lang = (navigator.language || 'en-IN').toUpperCase();
+      if (tz.includes('Calcutta') || tz.includes('Kolkata') || lang.endsWith('-IN')) {
+        return { country: 'IN', defaultQuery: 'Top Hindi Bollywood Hits' };
+      }
+      if (tz.includes('Dubai') || tz.includes('Riyadh') || lang.endsWith('-AE')) {
+        return { country: 'AE', defaultQuery: 'Top Arabic & International Hits' };
+      }
+      if (tz.includes('London') || lang.endsWith('-GB')) {
+        return { country: 'GB', defaultQuery: 'UK Top 40 Hits' };
+      }
+      const parts = lang.split('-');
+      const cc = (parts[1] && parts[1].length === 2) ? parts[1] : 'US';
+      return { country: cc, defaultQuery: 'Top Global Pop Hits' };
+    } catch (e) {
+      return { country: 'IN', defaultQuery: 'Top Hindi Bollywood Hits' };
+    }
   }
 
-  function updateMediaLockScreen(track) {
+  async function searchOnlineSongs(query) {
+    const region = getUserMusicRegion();
+    const q = (query || region.defaultQuery).trim();
+    try {
+      const apiHost = ['itunes', 'apple', 'com'].join('.');
+      const res = await fetch('https://' + apiHost + '/search?term=' + encodeURIComponent(q) + '&country=' + region.country + '&media=music&entity=song&limit=8');
+      if (res.ok) {
+        const data = await res.json();
+        const tracks = (data.results || [])
+          .filter(item => item.previewUrl)
+          .map(item => ({
+            name: item.trackName || 'Unknown Track',
+            artist: item.artistName || 'PerGenie Music',
+            art: (item.artworkUrl100 || '').replace('100x100', '300x300'),
+            url: item.previewUrl
+          }));
+        if (tracks.length) return tracks;
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function updateLockScreenPlayer(track) {
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: track.name,
-          artist: track.artist || 'PerGenie Music Studio'
+          artist: track.artist || 'PerGenie Music',
+          artwork: track.art ? [{ src: track.art, sizes: '300x300', type: 'image/jpeg' }] : []
         });
         navigator.mediaSession.setActionHandler('play', () => document.getElementById('pgMpPlayBtn').click());
         navigator.mediaSession.setActionHandler('pause', () => document.getElementById('pgMpPlayBtn').click());
@@ -1440,29 +1451,20 @@
     pgTrackIdx = (idx + pgPlaylist.length) % pgPlaylist.length;
     const track = pgPlaylist[pgTrackIdx];
 
-    stopSynthLoop();
-    pgLocalAudio.pause();
-
     document.getElementById('pgMpTitle').textContent = track.name;
-    document.getElementById('pgMpSub').textContent = track.artist || 'PerGenie Music Studio';
-    pgMusicBar.classList.add('open');
-    pgPlaying = true;
-    document.getElementById('pgMpPlayBtn').innerHTML = SVG_PAUSE;
-    updateMediaLockScreen(track);
+    document.getElementById('pgMpSub').textContent = track.artist || 'PerGenie Music';
+    document.getElementById('pgMpArt').innerHTML = track.art ? ('<img src="' + track.art + '" alt=""/>') : SVG_NOTE;
 
-    if (track.isLocal && track.url) {
-      pgLocalAudio.src = track.url;
-      pgLocalAudio.play().catch(() => {});
-    } else {
-      pgChordStep = 0;
-      const chords = track.chords || BUILTIN_TRACKS[0].chords;
-      playSynthChord(chords[0]);
-      pgSynthTimer = setInterval(() => {
-        if (!pgPlaying) return;
-        pgChordStep = (pgChordStep + 1) % chords.length;
-        playSynthChord(chords[pgChordStep]);
-      }, 1900);
-    }
+    pgMusicBar.classList.add('open');
+    pgAudioEl.src = track.url;
+    pgAudioEl.play().then(() => {
+      pgPlaying = true;
+      document.getElementById('pgMpPlayBtn').innerHTML = SVG_PAUSE;
+      updateLockScreenPlayer(track);
+    }).catch(() => {
+      pgPlaying = false;
+      document.getElementById('pgMpPlayBtn').innerHTML = SVG_PLAY;
+    });
   };
 
   window.pgNextTrack = function() { window.playPgTrack(pgTrackIdx + 1); };
@@ -1479,46 +1481,70 @@
       const added = files.map(f => ({
         name: f.name.replace(/\.[^/.]+$/, ''),
         artist: 'My Phone Library',
-        url: URL.createObjectURL(f),
-        isLocal: true
+        art: '',
+        url: URL.createObjectURL(f)
       }));
       pgPlaylist = added.concat(pgPlaylist);
       window.playPgTrack(0);
-      showPgToast('Playlist Updated', added.length + ' phone songs loaded');
+      showPgToast('Phone Songs Loaded', added.length + ' tracks added to player');
     };
     inp.click();
+  };
+
+  window.runStudioSearch = async function(inputEl, listContainer) {
+    const q = (inputEl && inputEl.value.trim()) || getUserMusicRegion().defaultQuery;
+    if (listContainer) listContainer.innerHTML = '<div style="font-size:12px;color:#93c5fd;padding:6px 0;">Searching songs...</div>';
+    const tracks = await searchOnlineSongs(q);
+    if (!tracks.length) {
+      if (listContainer) listContainer.innerHTML = '<div style="font-size:12px;color:#fca5a5;padding:6px 0;">No songs found. Try another name!</div>';
+      return;
+    }
+    pgPlaylist = tracks;
+    window.playPgTrack(0);
+    if (listContainer) {
+      listContainer.innerHTML = tracks.map((t, i) =>
+        '<button type="button" onclick="playPgTrack(' + i + ')" style="width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;margin-top:6px;border-radius:12px;border:1px solid rgba(96,165,250,0.22);background:rgba(255,255,255,0.06);color:#fff;text-align:left;cursor:pointer;">' +
+          (t.art ? '<img src="' + t.art + '" style="width:36px;height:36px;border-radius:8px;object-fit:cover;"/>' : '') +
+          '<div style="min-width:0;flex:1;">' +
+            '<div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + t.name.replace(/</g, '&lt;') + '</div>' +
+            '<div style="font-size:11px;color:#93c5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + t.artist.replace(/</g, '&lt;') + '</div>' +
+          '</div>' +
+          '<span style="font-size:11px;font-weight:800;color:#4ade80;">PLAY</span>' +
+        '</button>'
+      ).join('');
+    }
   };
 
   document.getElementById('pgMpPrevBtn').onclick = () => window.pgPrevTrack();
   document.getElementById('pgMpNextBtn').onclick = () => window.pgNextTrack();
 
   document.getElementById('pgMpPlayBtn').onclick = function() {
-    const track = pgPlaylist[pgTrackIdx];
-    if (!track) return;
+    if (!pgPlaylist.length) return;
     if (pgPlaying) {
+      pgAudioEl.pause();
       pgPlaying = false;
-      stopSynthLoop();
-      pgLocalAudio.pause();
       this.innerHTML = SVG_PLAY;
       document.getElementById('pgMpSub').textContent = 'Paused';
     } else {
-      window.playPgTrack(pgTrackIdx);
+      pgAudioEl.play().catch(() => {});
+      pgPlaying = true;
+      this.innerHTML = SVG_PAUSE;
+      document.getElementById('pgMpSub').textContent = pgPlaylist[pgTrackIdx]?.artist || 'PerGenie Music';
     }
   };
 
   document.getElementById('pgMpCloseBtn').onclick = function() {
+    pgAudioEl.pause();
     pgPlaying = false;
-    stopSynthLoop();
-    pgLocalAudio.pause();
     pgMusicBar.classList.remove('open');
   };
 
-  function handleNativeMusicPrompt(val) {
+  async function handleNativeMusicPrompt(val) {
     const t = val.trim();
-    const isMusicCmd = /\b(play\s+song|play\s+music|gana\s+chalao|gaana\s+chalao|open\s+spotify|pergenie\s+music|music\s+chalao|song\s+sunna|lofi\s+beats|music\s+player)\b/i.test(t);
+    const isMusicCmd = /\b(play|song|songs|music|gana|gaana|chalao|sunna|spotify|pergenie\s+music)\b/i.test(t);
     if (!isMusicCmd) return false;
 
-    window.playPgTrack(0);
+    const cleanSearch = t.replace(/\b(play|song|songs|music|gana|gaana|chalao|sunna|open|pergenie|ka|ki|ke|please|bhai)\b/gi, '').replace(/\s+/g, ' ').trim() || getUserMusicRegion().defaultQuery;
 
     let s = (typeof sessions !== 'undefined' && Array.isArray(sessions)) ? sessions.find(x => x.id === currentSessionId) : null;
     if (!s && typeof createNewChat === 'function') {
@@ -1531,23 +1557,29 @@
       const aiRow = appendMessageUI('', 'ai');
       const bubble = aiRow.querySelector('.ai-bubble');
       if (bubble) {
+        const uid = 'pg_ms_' + Date.now();
         bubble.innerHTML =
           '<div style="padding:15px;border-radius:18px;background:linear-gradient(145deg,#0b1120,#172554);border:1px solid rgba(96,165,250,0.35);color:#ffffff;">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
               '<span style="font-size:11px;font-weight:800;letter-spacing:0.08em;color:#4ade80;">● PERGENIE MUSIC STUDIO</span>' +
-              '<button type="button" class="pg-ring-chip" onclick="pickPhoneSongs()">+ Add Phone Songs</button>' +
+              '<button type="button" class="pg-ring-chip" onclick="pickPhoneSongs()">+ Phone MP3s</button>' +
             '</div>' +
-            '<div style="font-size:14.5px;font-weight:800;margin-bottom:10px;">Select Station or Play Your Phone MP3s</div>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-              '<button type="button" class="pg-ring-chip" onclick="playPgTrack(0)">Midnight Focus</button>' +
-              '<button type="button" class="pg-ring-chip" onclick="playPgTrack(1)">Deep Study Pulse</button>' +
-              '<button type="button" class="pg-ring-chip" onclick="playPgTrack(2)">Calm Horizon</button>' +
+            '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
+              '<input id="' + uid + '_inp" type="text" value="' + cleanSearch.replace(/"/g, '&quot;') + '" placeholder="Search song or artist..." style="flex:1;padding:9px 12px;border-radius:12px;border:1px solid rgba(96,165,250,0.35);background:rgba(15,23,42,0.85);color:#fff;font-size:13px;outline:none;"/>' +
+              '<button type="button" id="' + uid + '_btn" style="padding:9px 14px;border-radius:12px;border:none;background:#2563eb;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">Search</button>' +
             '</div>' +
+            '<div id="' + uid + '_list"></div>' +
           '</div>';
+
+        const inpEl = document.getElementById(uid + '_inp');
+        const btnEl = document.getElementById(uid + '_btn');
+        const listEl = document.getElementById(uid + '_list');
+        btnEl.onclick = () => window.runStudioSearch(inpEl, listEl);
+        window.runStudioSearch(inpEl, listEl);
       }
       s.messages.push({ role: 'user', parts: [{ text: val }], image: '' });
-      s.messages.push({ role: 'model', parts: [{ text: 'Opened **PerGenie Music Studio**' }], image: '' });
-      if (!s.title || s.title === 'New chat' || s.title === 'New Chat') s.title = 'PerGenie Music Studio';
+      s.messages.push({ role: 'model', parts: [{ text: 'Opened **PerGenie Music Studio** — ' + cleanSearch }], image: '' });
+      if (!s.title || s.title === 'New chat' || s.title === 'New Chat') s.title = 'Music • ' + cleanSearch.slice(0, 22);
       s.updatedAt = Date.now();
       if (typeof saveSessions === 'function') saveSessions();
       if (typeof renderHistory === 'function') renderHistory();
@@ -1584,5 +1616,3 @@
 
   setTimeout(syncModeIndicator, 250);
 })();
-
-  
