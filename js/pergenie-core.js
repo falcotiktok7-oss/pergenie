@@ -863,17 +863,17 @@
       document.getElementById('pgTriggerShareBtn').onclick = async function() {
         this.textContent = 'Creating Short Link...';
         const shareUrl = await createShortShareLink(q, a);
-        const shareText = '"' + q.slice(0, 80) + '"\n\nSee PerGenie AI\'s answer:\n' + shareUrl;
-
+        const shareText = '✨ ' + q.slice(0, 75) + '\n👉 ' + shareUrl;
         try {
           if (navigator.share) {
-            await navigator.share({ title: q.slice(0, 60), text: shareText, url: shareUrl });
+            await navigator.share({ title: q.slice(0, 60), text: shareText });
           } else {
-            await navigator.clipboard.writeText(shareUrl);
+            await navigator.clipboard.writeText(shareText);
             this.textContent = '✓ Short Link Copied!';
             setTimeout(() => shareOverlay.classList.remove('open'), 1000);
             return;
           }
+
         } catch (e) {}
         shareOverlay.classList.remove('open');
       };
