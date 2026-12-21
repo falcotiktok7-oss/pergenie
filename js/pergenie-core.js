@@ -736,10 +736,11 @@
     dynNotif.classList.remove('show', 'ringing');
   };
 
-  window.snoozePgAlarm = function(label) {
+    window.snoozePgAlarm = function(label) {
     window.stopPgAlarm();
-    schedulePgAlarm(Date.now() + 5 * 60 * 1000, label + ' (Snoozed)');
-    showPgToast('💤 Snoozed for 5 minutes', label);
+    const cleanLbl = (label || 'Scheduled Jarvis Alert').replace(/\s*\(Snoozed\)/gi, '');
+    schedulePgAlarm(Date.now() + 5 * 60 * 1000, cleanLbl + ' (Snoozed)');
+    showPgToast('Snoozed for 5 minutes', cleanLbl);
   };
 
   function showPgToast(title, sub) {
