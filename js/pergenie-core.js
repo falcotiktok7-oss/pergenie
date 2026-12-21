@@ -1757,7 +1757,7 @@
     fullMusicApp.classList.remove('open');
   };
 
-  async function handleNativeMusicPrompt(val) {
+  function handleNativeMusicPrompt(val) {
     const t = val.trim();
     const isMusicCmd = /\b(play|song|songs|music|gana|gaana|chalao|sunna|spotify|pergenie\s+music)\b/i.test(t);
     if (!isMusicCmd) return false;
