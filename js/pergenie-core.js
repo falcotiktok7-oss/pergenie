@@ -787,7 +787,32 @@
 
     
     async function fireSystemNotification(title, body, isAlarm, rawLabel) {
-    return;
+    if (!isAlarm) return;
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const opts = {
+      body: body,
+      icon: PG_NOTIF_PNG,
+      badge: PG_NOTIF_PNG,
+      tag: 'pergenie-alarm',
+      requireInteraction: true,
+      vibrate: [400, 150, 400, 150, 400],
+      data: { label: rawLabel || body },
+      actions: [
+        { action: 'stop', title: '🔕 Stop Alarm' },
+        { action: 'snooze', title: '💤 Snooze 5m' }
+      ]
+    };
+    try {
+      if (navigator.serviceWorker) {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, opts);
+          return;
+        }
+      }
+      new Notification(title, opts);
+    } catch (e) {}
+      
   }
 
   if (navigator.serviceWorker) {
@@ -942,7 +967,9 @@
     if (!parsed) return false;
 
     unlockPgAudio();
-    
+      if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+        }
 
     schedulePgAlarm(parsed.targetMs, parsed.label);
     showPgToast('⏰ Alarm Set • ' + parsed.timeStr, 'Alert active in app & notification bar');
