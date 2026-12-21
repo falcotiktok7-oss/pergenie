@@ -1408,6 +1408,34 @@
       color: #60a5fa;
       background: rgba(37, 99, 235, 0.22);
     }
+    .pg-song-skeleton {
+      position: relative;
+      height: 54px;
+      border-radius: 13px;
+      margin-bottom: 7px;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.88), rgba(30, 58, 138, 0.35));
+      border: 1px solid rgba(96, 165, 250, 0.25);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 12px;
+    }
+    .pg-song-skeleton::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0;
+      width: 55%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(147, 197, 253, 0.24), transparent);
+      animation: pgGlassWave 1.4s infinite ease-in-out;
+    }
+    .pg-skel-box {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: rgba(96, 165, 250, 0.16);
+    }
+    .pg-skel-lines { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .pg-skel-line { height: 10px; border-radius: 999px; background: rgba(148, 163, 184, 0.22); }
+    
   `;
   document.head.appendChild(pgMusicAppStyle);
 
@@ -1773,20 +1801,31 @@
     inp.click();
   };
 
-  window.runStudioSearch = async function(inputEl, listContainer) {
-    const q = (inputEl && inputEl.value.trim()) || getUserMusicRegion().defaultQuery;
+    window.runStudioSearch = async function(inputOrQuery, listContainer) {
+    const q = typeof inputOrQuery === 'string'
+      ? inputOrQuery.trim()
+      : ((inputOrQuery && inputOrQuery.value.trim()) || getUserMusicRegion().defaultQuery);
+
     pgCurrentSearchQuery = q;
     pgCurrentSearchPage = 1;
     pgHasMoreSongs = true;
-    if (listContainer) listContainer.innerHTML = '<div style="font-size:12px;color:#93c5fd;padding:6px 0;">Searching songs...</div>';
+
+    const qBox = document.getElementById('pgFmaQueue');
+    if (qBox) qBox.innerHTML = PG_SONG_SKELETON_HTML;
+    if (listContainer) listContainer.innerHTML = PG_SONG_SKELETON_HTML;
+
     const tracks = await searchOnlineSongs(q, 1);
 
     if (!tracks.length) {
-      if (listContainer) listContainer.innerHTML = '<div style="font-size:12px;color:#fca5a5;padding:6px 0;">No songs found. Try another name!</div>';
+      const emptyMsg = '<div style="font-size:12px;color:#fca5a5;padding:10px 0;text-align:center;">No songs found. Try another search!</div>';
+      if (qBox) qBox.innerHTML = emptyMsg;
+      if (listContainer) listContainer.innerHTML = emptyMsg;
       return;
     }
+
     pgPlaylist = tracks;
     window.playPgTrack(0);
+
     if (listContainer) {
       listContainer.innerHTML = tracks.map((t, i) =>
         '<button type="button" onclick="playPgTrack(' + i + ')" style="width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;margin-top:6px;border-radius:12px;border:1px solid rgba(96,165,250,0.22);background:rgba(255,255,255,0.06);color:#fff;text-align:left;cursor:pointer;">' +
