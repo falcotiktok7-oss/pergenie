@@ -785,34 +785,9 @@
     return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : 'Tap Stop or Snooze below';
   }
 
+    
     async function fireSystemNotification(title, body, isAlarm, rawLabel) {
-    if (!isAlarm) return;
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    const iconUrl = (window.location.origin || 'https://vercel.app') + '/api/og?v=3';
-    const opts = {
-      body: body,
-      icon: iconUrl,
-      badge: iconUrl,
-      tag: 'pergenie-alarm-' + Math.floor(Date.now() / 60000),
-      requireInteraction: true,
-      silent: false,
-      vibrate: [400, 150, 400, 150, 400],
-      data: { label: rawLabel || body },
-      actions: [
-        { action: 'stop', title: 'Stop Alarm' },
-        { action: 'snooze', title: 'Snooze 5m' }
-      ]
-    };
-    try {
-      if (navigator.serviceWorker) {
-        const reg = await navigator.serviceWorker.ready;
-        if (reg && reg.showNotification) {
-          await reg.showNotification(title, opts);
-          return;
-        }
-      }
-      new Notification(title, opts);
-    } catch (e) {}
+    return;
   }
 
   if (navigator.serviceWorker) {
@@ -967,13 +942,7 @@
     if (!parsed) return false;
 
     unlockPgAudio();
-    if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission().then(p => {
-        if (p === 'granted') fireSystemNotification('⏰ Alarm Set • ' + parsed.timeStr, parsed.label, false);
-      }).catch(() => {});
-    } else {
-      fireSystemNotification('⏰ Alarm Set • ' + parsed.timeStr, parsed.label, false);
-    }
+    
 
     schedulePgAlarm(parsed.targetMs, parsed.label);
     showPgToast('⏰ Alarm Set • ' + parsed.timeStr, 'Alert active in app & notification bar');
@@ -1248,42 +1217,6 @@
       card.appendChild(bar);
     });
   }, 800);
-
-  /* === 1-TAP NOTIFICATION PERMISSION HELPER ON ALARM CARD === */
-  window.enablePgNotifications = async function(btn) {
-    if (!('Notification' in window)) {
-      showPgToast('⚠️ Not Supported', 'Browser notifications not supported here');
-      return;
-    }
-    if (Notification.permission === 'denied') {
-      showPgToast('🔒 Blocked in Chrome', 'Tap Chrome ⋮ -> Settings -> Site settings -> Notifications -> Allow');
-      return;
-    }
-    const perm = await Notification.requestPermission();
-    if (perm === 'granted') {
-      showPgToast('✅ Notifications Enabled!', 'Ab alarm background mein bhi alert dega');
-      if (btn) btn.remove();
-    } else {
-      showPgToast('⚠️ Permission Needed', 'Please tap Allow when Chrome asks');
-    }
-  };
-
-  setInterval(function() {
-    if (!('Notification' in window) || Notification.permission === 'granted') return;
-    document.querySelectorAll('.pg-ring-bar').forEach(bar => {
-      if (bar.querySelector('.pg-notif-perm-btn')) return;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'pg-ring-chip pg-notif-perm-btn';
-      b.style.background = 'rgba(239, 68, 68, 0.2)';
-      b.style.borderColor = 'rgba(248, 113, 113, 0.45)';
-      b.style.color = '#fca5a5';
-      b.textContent = '🔔 Enable Notification';
-      b.onclick = function() { window.enablePgNotifications(b); };
-      bar.appendChild(b);
-    });
-  }, 900);
-  
   
   setTimeout(syncModeIndicator, 250);
 })();
