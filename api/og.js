@@ -1,36 +1,81 @@
+import zlib from 'zlib';
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k++) {
+      c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    }
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const t = Buffer.from(type, 'ascii');
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const crcBuf = Buffer.concat([t, data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(crcBuf), 0);
+  return Buffer.concat([len, t, data, crc]);
+}
+
 export default function handler(req, res) {
-  const qRaw = String(req.query.q || 'Ask anything — Get instant smart answers free').trim();
-  const q = qRaw.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
-  const line1 = q.slice(0, 44);
-  const line2 = q.length > 44 ? (q.slice(44, 86) + (q.length > 86 ? '...' : '')) : '';
+  const W = 600, H = 315;
+  const raw = Buffer.alloc((W * 3 + 1) * H);
 
-  const svg = `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://w3.org">
-    <defs>
-      <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#060913"/>
-        <stop offset="55%" stop-color="#0f172a"/>
-        <stop offset="100%" stop-color="#172554"/>
-      </linearGradient>
-      <linearGradient id="btn" x1="80" y1="465" x2="740" y2="543" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#2563eb"/>
-        <stop offset="100%" stop-color="#3b82f6"/>
-      </linearGradient>
-    </defs>
-    <rect width="1200" height="630" fill="url(#bg)"/>
-    <rect x="36" y="36" width="1128" height="558" rx="36" fill="none" stroke="#3b82f6" stroke-opacity="0.38" stroke-width="3"/>
-    <rect x="80" y="76" width="58" height="58" rx="16" fill="#2563eb"/>
-    <text x="109" y="116" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="34" font-weight="800">P</text>
-    <text x="158" y="115" fill="#ffffff" font-family="sans-serif" font-size="34" font-weight="800">PerGenie AI</text>
-    <rect x="850" y="80" width="270" height="48" rx="24" fill="#1e3a8a"/>
-    <text x="985" y="111" text-anchor="middle" fill="#93c5fd" font-family="sans-serif" font-size="20" font-weight="700">100% FREE AI APP</text>
-    <text x="82" y="205" fill="#60a5fa" font-family="sans-serif" font-size="22" font-weight="700" letter-spacing="2">ASKED ON PERGENIE</text>
-    <text x="82" y="275" fill="#ffffff" font-family="sans-serif" font-size="44" font-weight="800">${line1}</text>
-    <text x="82" y="335" fill="#e2e8f0" font-family="sans-serif" font-size="44" font-weight="800">${line2}</text>
-    <rect x="80" y="465" width="660" height="78" rx="22" fill="url(#btn)"/>
-    <text x="410" y="514" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="27" font-weight="800">✨ Tap to View Full Answer &amp; Chat Free →</text>
-  </svg>`;
+  for (let y = 0; y < H; y++) {
+    const rowStart = y * (W * 3 + 1);
+    raw[rowStart] = 0;
+    for (let x = 0; x < W; x++) {
+      const idx = rowStart + 1 + x * 3;
+      const t = (x / W) * 0.6 + (y / H) * 0.4;
+      let r = Math.round(7 + t * 18);
+      let g = Math.round(12 + t * 28);
+      let b = Math.round(28 + t * 68);
 
-  res.setHeader('Content-Type', 'image/svg+xml');
+      // Glowing Royal-Blue Card Border
+      const inOuter = x >= 18 && x <= W - 18 && y >= 18 && y <= H - 18;
+      const inInner = x >= 21 && x <= W - 21 && y >= 21 && y <= H - 21;
+      if (inOuter && !inInner) { r = 59; g = 130; b = 246; }
+
+      // Top-Left PerGenie 'P' Badge
+      if (x >= 44 && x <= 84 && y >= 42 && y <= 82) {
+        r = 37; g = 99; b = 235;
+        const lx = x - 44, ly = y - 42;
+        if ((lx >= 11 && lx <= 16 && ly >= 9 && ly <= 31) ||
+            (lx >= 11 && lx <= 27 && ((ly >= 9 && ly <= 13) || (ly >= 18 && ly <= 22))) ||
+            (lx >= 23 && lx <= 28 && ly >= 9 && ly <= 22)) {
+          r = 255; g = 255; b = 255;
+        }
+      }
+
+      // Bottom Royal-Blue CTA Pill
+      if (x >= 44 && x <= 380 && y >= 225 && y <= 270) {
+        r = 37; g = 99; b = 235;
+      }
+
+      raw[idx] = r;
+      raw[idx + 1] = g;
+      raw[idx + 2] = b;
+    }
+  }
+
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(W, 0);
+  ihdr.writeUInt32BE(H, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // RGB
+
+  const png = Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', zlib.deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0))
+  ]);
+
+  res.setHeader('Content-Type', 'image/png');
   res.setHeader('Cache-Control', 'public, max-age=86400');
-  return res.status(200).send(svg);
+  return res.status(200).send(png);
 }
