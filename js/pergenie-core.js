@@ -1024,6 +1024,166 @@
       }
     }
   }, true);
+
+    /* === PART A: CUSTOM RINGTONE STORAGE & PERGENIE MUSIC UI STYLES === */
+  const musicStyle = document.createElement('style');
+  musicStyle.textContent = `
+    #pgMiniPlayer {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 78px;
+      z-index: 99985;
+      max-width: 540px;
+      margin: 0 auto;
+      border-radius: 20px;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, rgba(9, 13, 22, 0.95), rgba(23, 37, 84, 0.94));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(96, 165, 250, 0.38);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      color: #ffffff;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    #pgMiniPlayer.open { display: flex; }
+    .pg-mp-art {
+      width: 42px;
+      height: 42px;
+      min-width: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 18px;
+    }
+    .pg-mp-art img { width: 100%; height: 100%; object-fit: cover; }
+    .pg-mp-ctrl {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pg-mp-ctrl.play { background: #22c55e; color: #052e16; font-weight: 800; }
+    .pg-ring-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .pg-ring-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      background: rgba(37, 99, 235, 0.16);
+      color: #93c5fd;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  `;
+  document.head.appendChild(musicStyle);
+
+  // IndexedDB helper for saving custom MP3 ringtone from phone storage
+  function saveRingtoneBlob(blob, name) {
+    return new Promise((resolve) => {
+      const req = indexedDB.open('PerGenieAudioDB', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('tones');
+      req.onsuccess = () => {
+        const tx = req.result.transaction('tones', 'readwrite');
+        tx.objectStore('tones').put({ blob, name }, 'custom_alarm');
+        tx.oncomplete = () => {
+          localStorage.setItem('pg_ringtone_name', name);
+          resolve(true);
+        };
+      };
+      req.onerror = () => resolve(false);
+    });
+  }
+
+  function loadRingtoneBlob() {
+    return new Promise((resolve) => {
+      const req = indexedDB.open('PerGenieAudioDB', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('tones');
+      req.onsuccess = () => {
+        const tx = req.result.transaction('tones', 'readonly');
+        const getReq = tx.objectStore('tones').get('custom_alarm');
+        getReq.onsuccess = () => resolve(getReq.result || null);
+        getReq.onerror = () => resolve(null);
+      };
+      req.onerror = () => resolve(null);
+    });
+  }
+
+  let customAlarmAudioEl = null;
+
+  window.pickCustomRingtone = function() {
+    const f = document.createElement('input');
+    f.type = 'file';
+    f.accept = 'audio/*';
+    f.onchange = async function() {
+      const file = f.files && f.files[0];
+      if (!file) return;
+      await saveRingtoneBlob(file, file.name);
+      showPgToast('🎵 Ringtone Saved!', file.name.slice(0, 32));
+      document.querySelectorAll('.pg-ring-name-lbl').forEach(el => {
+        el.textContent = '🎵 ' + file.name.slice(0, 22);
+      });
+    };
+    f.click();
+  };
+
+  window.resetDefaultRingtone = function() {
+    localStorage.removeItem('pg_ringtone_name');
+    showPgToast('🔔 Default Chime Active', 'Jarvis Polyphonic Tone');
+    document.querySelectorAll('.pg-ring-name-lbl').forEach(el => {
+      el.textContent = '🔔 Jarvis Chime';
+    });
+  };
+
+  // Override playAlarmChime & stopPgAlarm to support Custom Phone Ringtone!
+  const origChime = playAlarmChime;
+  playAlarmChime = async function() {
+    const customName = localStorage.getItem('pg_ringtone_name');
+    if (customName) {
+      const saved = await loadRingtoneBlob();
+      if (saved && saved.blob) {
+        try {
+          if (!customAlarmAudioEl) {
+            customAlarmAudioEl = new Audio(URL.createObjectURL(saved.blob));
+            customAlarmAudioEl.loop = true;
+          }
+          await customAlarmAudioEl.play();
+          if (navigator.vibrate) navigator.vibrate([350, 150, 350]);
+          return;
+        } catch (e) {}
+      }
+    }
+    origChime();
+  };
+
+  const origStopAlarm = window.stopPgAlarm;
+  window.stopPgAlarm = function() {
+    if (customAlarmAudioEl) {
+      customAlarmAudioEl.pause();
+      customAlarmAudioEl.currentTime = 0;
+      customAlarmAudioEl = null;
+    }
+    origStopAlarm();
+  };
   
   
   setTimeout(syncModeIndicator, 250);
