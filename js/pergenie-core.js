@@ -1248,5 +1248,42 @@
       card.appendChild(bar);
     });
   }, 800);
+
+  /* === 1-TAP NOTIFICATION PERMISSION HELPER ON ALARM CARD === */
+  window.enablePgNotifications = async function(btn) {
+    if (!('Notification' in window)) {
+      showPgToast('⚠️ Not Supported', 'Browser notifications not supported here');
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      showPgToast('🔒 Blocked in Chrome', 'Tap Chrome ⋮ -> Settings -> Site settings -> Notifications -> Allow');
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      showPgToast('✅ Notifications Enabled!', 'Ab alarm background mein bhi alert dega');
+      if (btn) btn.remove();
+    } else {
+      showPgToast('⚠️ Permission Needed', 'Please tap Allow when Chrome asks');
+    }
+  };
+
+  setInterval(function() {
+    if (!('Notification' in window) || Notification.permission === 'granted') return;
+    document.querySelectorAll('.pg-ring-bar').forEach(bar => {
+      if (bar.querySelector('.pg-notif-perm-btn')) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pg-ring-chip pg-notif-perm-btn';
+      b.style.background = 'rgba(239, 68, 68, 0.2)';
+      b.style.borderColor = 'rgba(248, 113, 113, 0.45)';
+      b.style.color = '#fca5a5';
+      b.textContent = '🔔 Enable Notification';
+      b.onclick = function() { window.enablePgNotifications(b); };
+      bar.appendChild(b);
+    });
+  }, 900);
+  
+  
   setTimeout(syncModeIndicator, 250);
 })();
