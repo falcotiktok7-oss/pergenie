@@ -42,15 +42,12 @@ export default async function handler(req, res) {
       const jData = await jr.json();
       const items = Array.isArray(jData?.results) ? jData.results : [];
       indiaTracks = items.map(item => {
-        const prev = item.media_preview_url || '';
-        const fullUrl = prev
-          ? prev.replace('saavncdn.com', 'saavncdn.com').replace('_96_p.mp4', '_160.mp4')
-          : '';
+        const streamUrl = item.media_preview_url || item.vlink || '';
         return {
           name: String(item.song || item.title || 'Unknown Track').replace(/&quot;/g, '"').replace(/&amp;/g, '&'),
           artist: String(item.primary_artists || item.singers || 'PerGenie Music').replace(/&quot;/g, '"').replace(/&amp;/g, '&'),
           art: String(item.image || '').replace('150x150', '500x500').replace('50x50', '500x500'),
-          url: fullUrl
+          url: streamUrl
         };
       }).filter(t => t.url);
     }
