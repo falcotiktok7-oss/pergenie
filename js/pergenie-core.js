@@ -860,6 +860,7 @@
     playAlarmChime();
     if (ringInterval) clearInterval(ringInterval);
     ringInterval = setInterval(playAlarmChime, 1800);
+    setTimeout(function() { if (ringInterval) window.stopPgAlarm(); }, 30000);
   }
 
 
