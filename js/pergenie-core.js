@@ -819,7 +819,7 @@
           }),
           new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2000))
         ]);
-        return baseUrl + '/?s=' + shortId;
+          return baseUrl + '/api/share?id=' + shortId + '&q=' + encodeURIComponent(q.slice(0, 80));
       }
     } catch (e) {}
     return baseUrl;
