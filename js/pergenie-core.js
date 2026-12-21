@@ -1347,17 +1347,80 @@
     });
   }, 800);
 
-    /* === PERGENIE MUSIC STUDIO (LOCATION-AWARE ONLINE SONG SEARCH + PHONE MP3 PLAYER) === */
+  /* === PERGENIE MUSIC STUDIO (CHAT CARD + FULL-SCREEN SPOTIFY-STYLE MUSIC APP) === */
+  const pgMusicAppStyle = document.createElement('style');
+  pgMusicAppStyle.textContent = `
+    #pgFullMusicApp {
+      position: fixed;
+      inset: 0;
+      z-index: 100025;
+      background: radial-gradient(circle at 50% 15%, rgba(37, 99, 235, 0.35), transparent 60%),
+                  linear-gradient(175deg, #050811 0%, #0b1120 55%, #090d16 100%);
+      color: #ffffff;
+      display: none;
+      flex-direction: column;
+      padding: 16px 18px 22px;
+      overflow-y: auto;
+    }
+    #pgFullMusicApp.open { display: flex; }
+    .pg-fma-art {
+      width: 215px;
+      height: 215px;
+      margin: 10px auto 14px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65), 0 0 0 1.5px rgba(96, 165, 250, 0.35);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pg-fma-art img { width: 100%; height: 100%; object-fit: cover; }
+    .pg-fma-range {
+      width: 100%;
+      accent-color: #3b82f6;
+      height: 5px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .pg-fma-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .pg-fma-btn.main {
+      width: 64px;
+      height: 64px;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #052e16;
+      box-shadow: 0 10px 28px rgba(34, 197, 94, 0.42);
+    }
+    .pg-fma-btn.active {
+      border-color: #60a5fa;
+      color: #60a5fa;
+      background: rgba(37, 99, 235, 0.22);
+    }
+  `;
+  document.head.appendChild(pgMusicAppStyle);
+
   const pgMusicBar = document.createElement('div');
   pgMusicBar.id = 'pgMiniPlayer';
   pgMusicBar.innerHTML =
-    '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">' +
+    '<div id="pgMpOpenFullArea" style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;cursor:pointer;">' +
       '<div class="pg-mp-art" id="pgMpArt">' +
         '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' +
       '</div>' +
       '<div style="min-width:0;flex:1;">' +
         '<div id="pgMpTitle" style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">PerGenie Music</div>' +
-        '<div id="pgMpSub" style="font-size:11px;color:#93c5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Ready to Play</div>' +
+        '<div id="pgMpSub" style="font-size:11px;color:#93c5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Tap to open Music App</div>' +
       '</div>' +
     '</div>' +
     '<div style="display:flex;align-items:center;gap:6px;">' +
@@ -1376,16 +1439,101 @@
     '</div>';
   document.body.appendChild(pgMusicBar);
 
-  const SVG_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
-  const SVG_PAUSE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
-  const SVG_NOTE = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+  // Full-Screen Spotify-Style PerGenie Music App Overlay
+  const fullMusicApp = document.createElement('div');
+  fullMusicApp.id = 'pgFullMusicApp';
+  fullMusicApp.innerHTML =
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">' +
+      '<button type="button" id="pgFmaDownBtn" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.08);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;">' +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' +
+      '</button>' +
+      '<div style="text-align:center;">' +
+        '<div style="font-size:10px;font-weight:800;letter-spacing:0.12em;color:#60a5fa;">NOW PLAYING</div>' +
+        '<div style="font-size:13px;font-weight:800;color:#fff;">PerGenie Music</div>' +
+      '</div>' +
+      '<button type="button" class="pg-ring-chip" onclick="pickPhoneSongs()">+ MP3s</button>' +
+    '</div>' +
+    '<div style="display:flex;gap:6px;margin:6px 0 10px;">' +
+      '<input id="pgFmaSearchInp" type="text" placeholder="Search any song, artist, mood..." style="flex:1;min-width:0;padding:10px 13px;border-radius:14px;border:1px solid rgba(96,165,250,0.35);background:rgba(15,23,42,0.85);color:#fff;font-size:13px;outline:none;"/>' +
+      '<button type="button" id="pgFmaSearchBtn" style="padding:10px 15px;border-radius:14px;border:none;background:#2563eb;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;">Search</button>' +
+    '</div>' +
+    '<div class="pg-fma-art" id="pgFmaArt">' +
+      '<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' +
+    '</div>' +
+    '<div style="text-align:center;margin-bottom:12px;">' +
+      '<div id="pgFmaTitle" style="font-size:18px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">PerGenie Music</div>' +
+      '<div id="pgFmaArtist" style="font-size:13px;color:#93c5fd;margin-top:2px;">Select a song to play</div>' +
+    '</div>' +
+    '<div style="margin-bottom:14px;">' +
+      '<input type="range" id="pgFmaSeek" class="pg-fma-range" min="0" max="100" value="0"/>' +
+      '<div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:4px;">' +
+        '<span id="pgFmaCurTime">0:00</span>' +
+        '<span id="pgFmaDurTime">0:00</span>' +
+      '</div>' +
+    '</div>' +
+    '<div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:18px;">' +
+      '<button type="button" class="pg-fma-btn" id="pgFmaRepeatBtn" title="Repeat">' +
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>' +
+      '</button>' +
+      '<button type="button" class="pg-fma-btn" id="pgFmaPrevBtn">' +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2.5"/></svg>' +
+      '</button>' +
+      '<button type="button" class="pg-fma-btn main" id="pgFmaPlayBtn">' +
+        '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>' +
+      '</button>' +
+      '<button type="button" class="pg-fma-btn" id="pgFmaNextBtn">' +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.5"/></svg>' +
+      '</button>' +
+      '<button type="button" class="pg-fma-btn" id="pgFmaShuffleBtn" title="Shuffle">' +
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>' +
+      '</button>' +
+    '</div>' +
+    '<div style="font-size:11px;font-weight:800;letter-spacing:0.08em;color:#93c5fd;margin-bottom:6px;">UP NEXT QUEUE</div>' +
+    '<div id="pgFmaQueue" style="flex:1;overflow-y:auto;"></div>';
+  document.body.appendChild(fullMusicApp);
+
+  const SVG_PLAY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+  const SVG_PAUSE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+  const SVG_BIG_PLAY = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+  const SVG_BIG_PAUSE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+  const SVG_NOTE = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
 
   let pgPlaylist = [];
   let pgTrackIdx = 0;
   let pgPlaying = false;
+  let pgRepeatOne = false;
+  let pgShuffle = false;
   let pgAudioEl = new Audio();
-  pgAudioEl.crossOrigin = 'anonymous';
-  pgAudioEl.onended = () => window.pgNextTrack();
+
+  function fmtSec(sec) {
+    if (!sec || isNaN(sec)) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return m + ':' + String(s).padStart(2, '0');
+  }
+
+  pgAudioEl.ontimeupdate = () => {
+    const cur = pgAudioEl.currentTime || 0;
+    const dur = pgAudioEl.duration || 0;
+    document.getElementById('pgFmaCurTime').textContent = fmtSec(cur);
+    document.getElementById('pgFmaDurTime').textContent = fmtSec(dur);
+    if (dur > 0) document.getElementById('pgFmaSeek').value = Math.round((cur / dur) * 100);
+  };
+
+  document.getElementById('pgFmaSeek').oninput = function() {
+    if (pgAudioEl.duration > 0) {
+      pgAudioEl.currentTime = (Number(this.value) / 100) * pgAudioEl.duration;
+    }
+  };
+
+  pgAudioEl.onended = () => {
+    if (pgRepeatOne) {
+      pgAudioEl.currentTime = 0;
+      pgAudioEl.play().catch(() => {});
+    } else {
+      window.pgNextTrack();
+    }
+  };
 
   function getUserMusicRegion() {
     try {
@@ -1393,12 +1541,6 @@
       const lang = (navigator.language || 'en-IN').toUpperCase();
       if (tz.includes('Calcutta') || tz.includes('Kolkata') || lang.endsWith('-IN')) {
         return { country: 'IN', defaultQuery: 'Top Hindi Bollywood Hits' };
-      }
-      if (tz.includes('Dubai') || tz.includes('Riyadh') || lang.endsWith('-AE')) {
-        return { country: 'AE', defaultQuery: 'Top Arabic & International Hits' };
-      }
-      if (tz.includes('London') || lang.endsWith('-GB')) {
-        return { country: 'GB', defaultQuery: 'UK Top 40 Hits' };
       }
       const parts = lang.split('-');
       const cc = (parts[1] && parts[1].length === 2) ? parts[1] : 'US';
@@ -1412,8 +1554,15 @@
     const region = getUserMusicRegion();
     const q = (query || region.defaultQuery).trim();
     try {
+      const pRes = await fetch('/api/music?q=' + encodeURIComponent(q));
+      if (pRes.ok) {
+        const pData = await pRes.json();
+        if (Array.isArray(pData.tracks) && pData.tracks.length) return pData.tracks;
+      }
+    } catch (e) {}
+    try {
       const apiHost = ['itunes', 'apple', 'com'].join('.');
-      const res = await fetch('https://' + apiHost + '/search?term=' + encodeURIComponent(q) + '&country=' + region.country + '&media=music&entity=song&limit=8');
+      const res = await fetch('https://' + apiHost + '/search?term=' + encodeURIComponent(q) + '&country=' + region.country + '&media=music&entity=song&limit=10');
       if (res.ok) {
         const data = await res.json();
         const tracks = (data.results || [])
@@ -1428,6 +1577,21 @@
       }
     } catch (e) {}
     return [];
+  }
+
+  function renderFullAppQueue() {
+    const qBox = document.getElementById('pgFmaQueue');
+    if (!qBox) return;
+    qBox.innerHTML = pgPlaylist.map((t, i) =>
+      '<button type="button" onclick="playPgTrack(' + i + ')" style="width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;margin-bottom:6px;border-radius:13px;border:1px solid ' + (i === pgTrackIdx ? 'rgba(59,130,246,0.65)' : 'rgba(255,255,255,0.08)') + ';background:' + (i === pgTrackIdx ? 'rgba(37,99,235,0.22)' : 'rgba(255,255,255,0.04)') + ';color:#fff;text-align:left;cursor:pointer;">' +
+        (t.art ? '<img src="' + t.art + '" style="width:38px;height:38px;border-radius:9px;object-fit:cover;"/>' : '') +
+        '<div style="min-width:0;flex:1;">' +
+          '<div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + t.name.replace(/</g, '&lt;') + '</div>' +
+          '<div style="font-size:11px;color:#93c5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + t.artist.replace(/</g, '&lt;') + '</div>' +
+        '</div>' +
+        '<span style="font-size:10.5px;font-weight:800;color:' + (i === pgTrackIdx ? '#4ade80' : '#94a3b8') + ';">' + (i === pgTrackIdx ? 'PLAYING' : 'PLAY') + '</span>' +
+      '</button>'
+    ).join('');
   }
 
   function updateLockScreenPlayer(track) {
@@ -1446,6 +1610,11 @@
     }
   }
 
+  window.openFullMusicApp = function() {
+    fullMusicApp.classList.add('open');
+    renderFullAppQueue();
+  };
+
   window.playPgTrack = function(idx) {
     if (!pgPlaylist.length) return;
     pgTrackIdx = (idx + pgPlaylist.length) % pgPlaylist.length;
@@ -1455,19 +1624,33 @@
     document.getElementById('pgMpSub').textContent = track.artist || 'PerGenie Music';
     document.getElementById('pgMpArt').innerHTML = track.art ? ('<img src="' + track.art + '" alt=""/>') : SVG_NOTE;
 
+    document.getElementById('pgFmaTitle').textContent = track.name;
+    document.getElementById('pgFmaArtist').textContent = track.artist || 'PerGenie Music';
+    document.getElementById('pgFmaArt').innerHTML = track.art ? ('<img src="' + track.art + '" alt=""/>') : SVG_NOTE;
+
     pgMusicBar.classList.add('open');
+    renderFullAppQueue();
+
     pgAudioEl.src = track.url;
     pgAudioEl.play().then(() => {
       pgPlaying = true;
       document.getElementById('pgMpPlayBtn').innerHTML = SVG_PAUSE;
+      document.getElementById('pgFmaPlayBtn').innerHTML = SVG_BIG_PAUSE;
       updateLockScreenPlayer(track);
     }).catch(() => {
       pgPlaying = false;
       document.getElementById('pgMpPlayBtn').innerHTML = SVG_PLAY;
+      document.getElementById('pgFmaPlayBtn').innerHTML = SVG_BIG_PLAY;
     });
   };
 
-  window.pgNextTrack = function() { window.playPgTrack(pgTrackIdx + 1); };
+  window.pgNextTrack = function() {
+    if (pgShuffle && pgPlaylist.length > 1) {
+      window.playPgTrack(Math.floor(Math.random() * pgPlaylist.length));
+    } else {
+      window.playPgTrack(pgTrackIdx + 1);
+    }
+  };
   window.pgPrevTrack = function() { window.playPgTrack(pgTrackIdx - 1); };
 
   window.pickPhoneSongs = function() {
@@ -1486,7 +1669,7 @@
       }));
       pgPlaylist = added.concat(pgPlaylist);
       window.playPgTrack(0);
-      showPgToast('Phone Songs Loaded', added.length + ' tracks added to player');
+      showPgToast('Phone Songs Loaded', added.length + ' tracks added');
     };
     inp.click();
   };
@@ -1515,28 +1698,50 @@
     }
   };
 
+  document.getElementById('pgMpOpenFullArea').onclick = () => window.openFullMusicApp();
+  document.getElementById('pgFmaDownBtn').onclick = () => fullMusicApp.classList.remove('open');
+  document.getElementById('pgFmaPrevBtn').onclick = () => window.pgPrevTrack();
+  document.getElementById('pgFmaNextBtn').onclick = () => window.pgNextTrack();
   document.getElementById('pgMpPrevBtn').onclick = () => window.pgPrevTrack();
   document.getElementById('pgMpNextBtn').onclick = () => window.pgNextTrack();
+  document.getElementById('pgFmaRepeatBtn').onclick = function() {
+    pgRepeatOne = !pgRepeatOne;
+    this.classList.toggle('active', pgRepeatOne);
+  };
+  document.getElementById('pgFmaShuffleBtn').onclick = function() {
+    pgShuffle = !pgShuffle;
+    this.classList.toggle('active', pgShuffle);
+  };
 
-  document.getElementById('pgMpPlayBtn').onclick = function() {
+  document.getElementById('pgFmaSearchBtn').onclick = () => {
+    window.runStudioSearch(document.getElementById('pgFmaSearchInp'), null);
+  };
+
+  function togglePgPlayPause() {
     if (!pgPlaylist.length) return;
     if (pgPlaying) {
       pgAudioEl.pause();
       pgPlaying = false;
-      this.innerHTML = SVG_PLAY;
+      document.getElementById('pgMpPlayBtn').innerHTML = SVG_PLAY;
+      document.getElementById('pgFmaPlayBtn').innerHTML = SVG_BIG_PLAY;
       document.getElementById('pgMpSub').textContent = 'Paused';
     } else {
       pgAudioEl.play().catch(() => {});
       pgPlaying = true;
-      this.innerHTML = SVG_PAUSE;
-      document.getElementById('pgMpSub').textContent = pgPlaylist[pgTrackIdx]?.artist || 'PerGenie Music';
+      document.getElementById('pgMpPlayBtn').innerHTML = SVG_PAUSE;
+      document.getElementById('pgFmaPlayBtn').innerHTML = SVG_BIG_PAUSE;
+            document.getElementById('pgMpSub').textContent = pgPlaylist[pgTrackIdx]?.artist || 'PerGenie Music';
     }
-  };
+  }
+
+  document.getElementById('pgMpPlayBtn').onclick = togglePgPlayPause;
+  document.getElementById('pgFmaPlayBtn').onclick = togglePgPlayPause;
 
   document.getElementById('pgMpCloseBtn').onclick = function() {
     pgAudioEl.pause();
     pgPlaying = false;
     pgMusicBar.classList.remove('open');
+    fullMusicApp.classList.remove('open');
   };
 
   async function handleNativeMusicPrompt(val) {
@@ -1560,13 +1765,16 @@
         const uid = 'pg_ms_' + Date.now();
         bubble.innerHTML =
           '<div style="padding:15px;border-radius:18px;background:linear-gradient(145deg,#0b1120,#172554);border:1px solid rgba(96,165,250,0.35);color:#ffffff;">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
-              '<span style="font-size:11px;font-weight:800;letter-spacing:0.08em;color:#4ade80;">● PERGENIE MUSIC STUDIO</span>' +
-              '<button type="button" class="pg-ring-chip" onclick="pickPhoneSongs()">+ Phone MP3s</button>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px;">' +
+              '<span style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:#4ade80;">● PERGENIE MUSIC</span>' +
+              '<div style="display:flex;gap:6px;">' +
+                '<button type="button" class="pg-ring-chip" onclick="openFullMusicApp()">Open App ↗</button>' +
+                '<button type="button" class="pg-ring-chip" onclick="pickPhoneSongs()">+ MP3s</button>' +
+              '</div>' +
             '</div>' +
             '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
-              '<input id="' + uid + '_inp" type="text" value="' + cleanSearch.replace(/"/g, '&quot;') + '" placeholder="Search song or artist..." style="flex:1;padding:9px 12px;border-radius:12px;border:1px solid rgba(96,165,250,0.35);background:rgba(15,23,42,0.85);color:#fff;font-size:13px;outline:none;"/>' +
-              '<button type="button" id="' + uid + '_btn" style="padding:9px 14px;border-radius:12px;border:none;background:#2563eb;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">Search</button>' +
+              '<input id="' + uid + '_inp" type="text" value="' + cleanSearch.replace(/"/g, '&quot;') + '" placeholder="Search song or artist..." style="flex:1;min-width:0;padding:9px 12px;border-radius:12px;border:1px solid rgba(96,165,250,0.35);background:rgba(15,23,42,0.85);color:#fff;font-size:13px;outline:none;"/>' +
+              '<button type="button" id="' + uid + '_btn" style="padding:9px 14px;border-radius:12px;border:none;background:#2563eb;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;">Search</button>' +
             '</div>' +
             '<div id="' + uid + '_list"></div>' +
           '</div>';
@@ -1578,7 +1786,7 @@
         window.runStudioSearch(inpEl, listEl);
       }
       s.messages.push({ role: 'user', parts: [{ text: val }], image: '' });
-      s.messages.push({ role: 'model', parts: [{ text: 'Opened **PerGenie Music Studio** — ' + cleanSearch }], image: '' });
+      s.messages.push({ role: 'model', parts: [{ text: 'Opened **PerGenie Music** — ' + cleanSearch }], image: '' });
       if (!s.title || s.title === 'New chat' || s.title === 'New Chat') s.title = 'Music • ' + cleanSearch.slice(0, 22);
       s.updatedAt = Date.now();
       if (typeof saveSessions === 'function') saveSessions();
