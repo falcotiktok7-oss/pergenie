@@ -1615,13 +1615,17 @@
     renderFullAppQueue();
   };
 
+    const pgPreloadAudio = new Audio();
+  pgPreloadAudio.preload = 'auto';
+  pgAudioEl.preload = 'auto';
+
   window.playPgTrack = function(idx) {
     if (!pgPlaylist.length) return;
     pgTrackIdx = (idx + pgPlaylist.length) % pgPlaylist.length;
     const track = pgPlaylist[pgTrackIdx];
 
     document.getElementById('pgMpTitle').textContent = track.name;
-    document.getElementById('pgMpSub').textContent = track.artist || 'PerGenie Music';
+    document.getElementById('pgMpSub').textContent = 'Buffering audio...';
     document.getElementById('pgMpArt').innerHTML = track.art ? ('<img src="' + track.art + '" alt=""/>') : SVG_NOTE;
 
     document.getElementById('pgFmaTitle').textContent = track.name;
@@ -1632,13 +1636,22 @@
     renderFullAppQueue();
 
     pgAudioEl.src = track.url;
+    pgAudioEl.load();
     pgAudioEl.play().then(() => {
       pgPlaying = true;
+      document.getElementById('pgMpSub').textContent = track.artist || 'PerGenie Music';
       document.getElementById('pgMpPlayBtn').innerHTML = SVG_PAUSE;
       document.getElementById('pgFmaPlayBtn').innerHTML = SVG_BIG_PAUSE;
       updateLockScreenPlayer(track);
+
+      // Preload next track in background so Next button plays in 0.1s!
+      const nextTrack = pgPlaylist[(pgTrackIdx + 1) % pgPlaylist.length];
+      if (nextTrack && nextTrack.url && nextTrack.url !== track.url) {
+        pgPreloadAudio.src = nextTrack.url;
+      }
     }).catch(() => {
       pgPlaying = false;
+      document.getElementById('pgMpSub').textContent = 'Tap Play to start';
       document.getElementById('pgMpPlayBtn').innerHTML = SVG_PLAY;
       document.getElementById('pgFmaPlayBtn').innerHTML = SVG_BIG_PLAY;
     });
