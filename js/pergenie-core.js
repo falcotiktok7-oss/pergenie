@@ -631,6 +631,254 @@
       window.openPgProModal();
     }
   });
+
+  /* === JARVIS MOBILE ALARM & DYNAMIC NOTIFICATION ENGINE === */
+  const alarmStyle = document.createElement('style');
+  alarmStyle.textContent = `
+    @keyframes pgNotifDrop {
+      0% { opacity: 0; transform: translate(-50%, -28px) scale(0.92); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    @keyframes pgAlarmPulse {
+      0%, 100% { box-shadow: 0 12px 35px rgba(37, 99, 235, 0.45), 0 0 0 0 rgba(59, 130, 246, 0.6); }
+      50% { box-shadow: 0 12px 40px rgba(37, 99, 235, 0.7), 0 0 0 12px rgba(59, 130, 246, 0); }
+    }
+    #pgDynamicNotif {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100020;
+      width: calc(100% - 28px);
+      max-width: 390px;
+      border-radius: 22px;
+      padding: 13px 16px;
+      background: rgba(9, 13, 22, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(96, 165, 250, 0.45);
+      color: #ffffff;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      animation: pgNotifDrop 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    #pgDynamicNotif.show { display: flex; }
+    #pgDynamicNotif.ringing {
+      border-color: #3b82f6;
+      animation: pgNotifDrop 0.32s ease forwards, pgAlarmPulse 1.4s infinite;
+    }
+    .pg-notif-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: none;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pg-alarm-card {
+      margin-top: 10px;
+      padding: 14px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #0b1120, #111827);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+  `;
+  document.head.appendChild(alarmStyle);
+
+  const dynNotif = document.createElement('div');
+  dynNotif.id = 'pgDynamicNotif';
+  document.body.appendChild(dynNotif);
+
+  let ringInterval = null;
+  let audioCtx = null;
+
+  function playAlarmChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      const now = audioCtx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.14);
+        gain.gain.setValueAtTime(0.18, now + i * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.14);
+        osc.stop(now + i * 0.14 + 0.46);
+      });
+      if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+    } catch (e) {}
+  }
+
+  window.stopPgAlarm = function() {
+    if (ringInterval) { clearInterval(ringInterval); ringInterval = null; }
+    dynNotif.classList.remove('show', 'ringing');
+  };
+
+  window.snoozePgAlarm = function(label) {
+    window.stopPgAlarm();
+    schedulePgAlarm(Date.now() + 5 * 60 * 1000, label + ' (Snoozed)');
+    showPgToast('💤 Snoozed for 5 minutes', label);
+  };
+
+  function showPgToast(title, sub) {
+    if (ringInterval) return;
+    dynNotif.className = 'show';
+    dynNotif.innerHTML =
+      '<div style="display:flex;align-items:center;gap:10px;">' +
+        '<span style="width:30px;height:30px;border-radius:10px;background:#2563eb;display:flex;align-items:center;justify-content:center;font-weight:800;">✦</span>' +
+        '<div><div style="font-size:13px;font-weight:800;">' + title + '</div><div style="font-size:11px;color:#93c5fd;">' + sub + '</div></div>' +
+      '</div>' +
+      '<button type="button" class="pg-notif-btn" style="background:rgba(255,255,255,0.12);color:#fff;" onclick="document.getElementById(\'pgDynamicNotif\').classList.remove(\'show\')">OK</button>';
+    setTimeout(() => { if (!ringInterval) dynNotif.classList.remove('show'); }, 4200);
+  }
+
+  function triggerRingingAlarm(label) {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try { new Notification('⏰ PerGenie Alarm', { body: label }); } catch (e) {}
+    }
+    dynNotif.className = 'show ringing';
+    dynNotif.innerHTML =
+      '<div style="display:flex;align-items:center;gap:10px;">' +
+        '<span style="font-size:22px;">⏰</span>' +
+        '<div><div style="font-size:13.5px;font-weight:800;color:#fff;">PerGenie Alarm</div><div style="font-size:11.5px;color:#93c5fd;">' + label + '</div></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;">' +
+        '<button type="button" class="pg-notif-btn" style="background:rgba(255,255,255,0.14);color:#fff;" onclick="snoozePgAlarm(\'' + label.replace(/'/g, '') + '\')">+5m</button>' +
+        '<button type="button" class="pg-notif-btn" style="background:#ef4444;color:#fff;" onclick="stopPgAlarm()">Stop</button>' +
+      '</div>';
+    playAlarmChime();
+    if (ringInterval) clearInterval(ringInterval);
+    ringInterval = setInterval(playAlarmChime, 2200);
+  }
+
+  function schedulePgAlarm(targetMs, label) {
+    const list = JSON.parse(localStorage.getItem('pg_alarms') || '[]');
+    list.push({ id: Date.now(), time: targetMs, label: label, active: true });
+    localStorage.setItem('pg_alarms', JSON.stringify(list));
+  }
+
+  setInterval(function() {
+    const list = JSON.parse(localStorage.getItem('pg_alarms') || '[]');
+    let changed = false;
+    const now = Date.now();
+    list.forEach(a => {
+      if (a.active && now >= a.time) {
+        a.active = false;
+        changed = true;
+        triggerRingingAlarm(a.label || 'Time is up!');
+      }
+    });
+    if (changed) localStorage.setItem('pg_alarms', JSON.stringify(list));
+  }, 1000);
+
+  function parseAlarmCommand(txt) {
+    const t = txt.trim();
+    const minMatch = t.match(/(\d+)\s*(min|minute|minutes|mint)\s*(baad|bad|mein|me|later)?/i);
+    if (minMatch && /alarm|utha|reminder|yaad|jagana|jagna/i.test(t)) {
+      const mins = Math.max(1, parseInt(minMatch[1], 10));
+      const target = Date.now() + mins * 60 * 1000;
+      const d = new Date(target);
+      const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return { targetMs: target, timeStr, label: t };
+    }
+    const clockMatch = t.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|baje)?/i);
+    if (clockMatch && /alarm|utha|reminder|yaad|jagana|jagna/i.test(t)) {
+      let hr = parseInt(clockMatch[1], 10);
+      const min = clockMatch[2] ? parseInt(clockMatch[2], 10) : 0;
+      const mer = (clockMatch[3] || '').toLowerCase();
+      if (mer === 'pm' && hr < 12) hr += 12;
+      if (mer === 'am' && hr === 12) hr = 0;
+      if (!mer && /sham|raat|evening|night/i.test(t) && hr < 12) hr += 12;
+      const d = new Date();
+      d.setHours(hr, min, 0, 0);
+      if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+      const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return { targetMs: d.getTime(), timeStr, label: t };
+    }
+    return null;
+  }
+
+  function handleAlarmPrompt(val) {
+    const parsed = parseAlarmCommand(val);
+    if (!parsed) return false;
+
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+    schedulePgAlarm(parsed.targetMs, parsed.label);
+    showPgToast('⏰ Alarm Set • ' + parsed.timeStr, 'PerGenie will alert you with sound');
+
+    let s = (typeof sessions !== 'undefined' && Array.isArray(sessions)) ? sessions.find(x => x.id === currentSessionId) : null;
+    if (!s && typeof createNewChat === 'function') {
+      createNewChat();
+      s = sessions.find(x => x.id === currentSessionId);
+    }
+    if (s && typeof appendMessageUI === 'function') {
+      const idx = s.messages.length;
+      appendMessageUI(val, 'user', null, idx);
+      const aiRow = appendMessageUI('', 'ai');
+      const bubble = aiRow.querySelector('.ai-bubble');
+      if (bubble) {
+        bubble.innerHTML =
+          '<div style="font-size:14px;font-weight:600;margin-bottom:6px;">Done! Maine aapka alarm set kar diya hai:</div>' +
+          '<div class="pg-alarm-card">' +
+            '<div>' +
+              '<div style="font-size:22px;font-weight:800;color:#60a5fa;line-height:1.1;">' + parsed.timeStr + '</div>' +
+              '<div style="font-size:12px;color:#cbd5e1;margin-top:3px;">' + parsed.label.replace(/</g, '&lt;') + '</div>' +
+            '</div>' +
+            '<span style="padding:5px 12px;border-radius:999px;background:rgba(34,197,94,0.18);color:#4ade80;font-size:11px;font-weight:800;">● ACTIVE</span>' +
+          '</div>';
+      }
+      s.messages.push({ role: 'user', parts: [{ text: val }], image: '' });
+      s.messages.push({ role: 'model', parts: [{ text: '⏰ Alarm set for **' + parsed.timeStr + '** — ' + parsed.label }], image: '' });
+      if (!s.title || s.title === 'New chat' || s.title === 'New Chat') s.title = 'Alarm ' + parsed.timeStr;
+      s.updatedAt = Date.now();
+      if (typeof saveSessions === 'function') saveSessions();
+      if (typeof renderHistory === 'function') renderHistory();
+    }
+    return true;
+  }
+
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.closest('#actionBtn')) {
+      const inp = document.getElementById('chatInput');
+      const val = inp ? inp.value.trim() : '';
+      if (val && handleAlarmPrompt(val)) {
+        inp.value = '';
+        if (typeof syncComposerLayout === 'function') syncComposerLayout();
+        if (typeof updateActionIcon === 'function') updateActionIcon();
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey && e.target && e.target.id === 'chatInput') {
+      const val = e.target.value.trim();
+      if (val && handleAlarmPrompt(val)) {
+        e.target.value = '';
+        if (typeof syncComposerLayout === 'function') syncComposerLayout();
+        if (typeof updateActionIcon === 'function') updateActionIcon();
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }
+  }, true);
+  
   
   setTimeout(syncModeIndicator, 250);
 })();
