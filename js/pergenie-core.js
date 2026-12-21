@@ -799,16 +799,30 @@
   shareOverlay.id = 'pgShareOverlay';
   document.body.appendChild(shareOverlay);
 
-  function encodeShareData(q, a) {
-    try {
-      return btoa(unescape(encodeURIComponent(JSON.stringify({ q: q.slice(0, 140), a: a.slice(0, 480) }))));
-    } catch (e) { return ''; }
+    function makeShortId() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    let id = '';
+    for (let i = 0; i < 6; i++) id += chars[Math.floor(Math.random() * chars.length)];
+    return id;
   }
 
-  function decodeShareData(str) {
+  async function createShortShareLink(q, a) {
+    const baseUrl = window.location.origin || 'https://vercel.app';
     try {
-      return JSON.parse(decodeURIComponent(escape(atob(str))));
-    } catch (e) { return null; }
+      if (typeof firebase !== 'undefined' && firebase.firestore) {
+        const shortId = makeShortId();
+        await Promise.race([
+          firebase.firestore().collection('shares').doc(shortId).set({
+            q: q.slice(0, 180),
+            a: a.slice(0, 900),
+            ts: Date.now()
+          }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2000))
+        ]);
+        return baseUrl + '/?s=' + shortId;
+      }
+    } catch (e) {}
+    return baseUrl;
   }
 
   function openCleanShareModal(q, a, isSender) {
@@ -832,7 +846,7 @@
           '</div>' +
         '</div>' +
         (isSender
-          ? '<button type="button" class="pg-phone-cta" id="pgTriggerShareBtn">Share Chat Link ↗</button>'
+          ? '<button type="button" class="pg-phone-cta" id="pgTriggerShareBtn">Share Short Link ↗</button>'
           : '<button type="button" class="pg-phone-cta" id="pgTryOwnBtn">Continue Chatting Free →</button>') +
       '</div>';
 
@@ -840,24 +854,23 @@
     shareOverlay.onclick = () => shareOverlay.classList.remove('open');
     document.getElementById('pgCloseShareX').onclick = () => {
       shareOverlay.classList.remove('open');
-      if (window.location.search.includes('share=')) {
+      if (window.location.search.includes('s=')) {
         window.history.replaceState({}, '', window.location.pathname);
       }
     };
 
     if (isSender) {
       document.getElementById('pgTriggerShareBtn').onclick = async function() {
-        const token = encodeShareData(q, a);
-        const baseUrl = window.location.origin || 'https://vercel.app';
-        const shareUrl = token ? (baseUrl + '/?share=' + encodeURIComponent(token)) : baseUrl;
-        const shareText = '"' + q.slice(0, 85) + '"\n\nSee PerGenie AI\'s answer & ask yours free:\n' + shareUrl;
+        this.textContent = 'Creating Short Link...';
+        const shareUrl = await createShortShareLink(q, a);
+        const shareText = '"' + q.slice(0, 80) + '"\n\nSee PerGenie AI\'s answer:\n' + shareUrl;
 
         try {
           if (navigator.share) {
             await navigator.share({ title: q.slice(0, 60), text: shareText, url: shareUrl });
           } else {
             await navigator.clipboard.writeText(shareUrl);
-            this.textContent = '✓ Chat Link Copied!';
+            this.textContent = '✓ Short Link Copied!';
             setTimeout(() => shareOverlay.classList.remove('open'), 1000);
             return;
           }
@@ -898,15 +911,19 @@
     openCleanShareModal(questionText, answerText, true);
   };
 
-  (function checkIncomingShareLink() {
+  (async function checkIncomingShortLink() {
     try {
-      const sToken = new URLSearchParams(window.location.search).get('share');
-      if (sToken) {
-        const data = decodeShareData(sToken);
-        if (data && data.a) setTimeout(() => openCleanShareModal(data.q, data.a, false), 200);
+      const shortId = new URLSearchParams(window.location.search).get('s');
+      if (shortId && typeof firebase !== 'undefined' && firebase.firestore) {
+        const doc = await firebase.firestore().collection('shares').doc(shortId).get();
+        if (doc.exists) {
+          const data = doc.data();
+          if (data && data.a) openCleanShareModal(data.q, data.a, false);
+        }
       }
     } catch (e) {}
   })();
+
 
   setInterval(function() {
     document.querySelectorAll('#chatInner .ai .ai-bubble').forEach(bubble => {
