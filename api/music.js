@@ -46,27 +46,33 @@ export default async function handler(req, res) {
     }
   } catch (e) {}
 
-  // 3. Global Catalog Fallback (Zero-Empty Guarantee — Never leaves the app!)
-  let fallbackTracks = [];
-  if (!ownTracks.length && !openFullTracks.length) {
-    try {
-      const iHost = ['itunes', 'apple', 'com'].join('.');
-      const ir = await fetch(`https://${iHost}/search?term=${encodeURIComponent(rawQ)}&country=IN&media=music&entity=song&limit=20&offset=${offset}`);
-      if (ir.ok) {
-        const iData = await ir.json();
-        fallbackTracks = (iData.results || [])
-          .filter(item => item.previewUrl)
-          .map(item => ({
-            name: item.trackName || 'Unknown Track',
-            artist: item.artistName || 'PerGenie Music',
-            art: (item.artworkUrl100 || '').replace('100x100', '500x500'),
-            url: item.previewUrl
-          }));
-      }
-    } catch (e) {}
-  }
+    // 3. Always Merge Full Indian & Global Song Catalog (25+ Songs per page, Infinite Scroll)
+  let catalogTracks = [];
+  try {
+    const iHost = ['itunes', 'apple', 'com'].join('.');
+    const ir = await fetch(`https://${iHost}/search?term=${encodeURIComponent(rawQ)}&country=IN&media=music&entity=song&limit=25&offset=${offset}`);
+    if (ir.ok) {
+      const iData = await ir.json();
+      catalogTracks = (iData.results || [])
+        .filter(item => item.previewUrl)
+        .map(item => ({
+          name: item.trackName || 'Unknown Track',
+          artist: item.artistName || 'PerGenie Music',
+          art: (item.artworkUrl100 || '').replace('100x100', '500x500'),
+          url: item.previewUrl
+        }));
+    }
+  } catch (e) {}
 
-  const tracks = [...ownTracks, ...openFullTracks, ...fallbackTracks];
+  // Merge without duplicates
+  const seen = new Set();
+  const tracks = [...ownTracks, ...openFullTracks, ...catalogTracks].filter(t => {
+    const k = (t.name + '|' + t.artist).toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+
   res.setHeader('Cache-Control', 'public, s-maxage=900');
-  return res.status(200).json({ tracks, page, hasMore: tracks.length >= 10 });
+  return res.status(200).json({ tracks, page, hasMore: catalogTracks.length >= 15 || openFullTracks.length >= 10 });
 }
