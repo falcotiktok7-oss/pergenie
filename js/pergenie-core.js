@@ -1347,5 +1347,163 @@
     });
   }, 800);
 
+  /* === PERGENIE MUSIC OS (SPOTIFY-STYLE MINI PLAYER & YOUTUBE BACKGROUND ENGINE) === */
+  const pgMusicBar = document.createElement('div');
+  pgMusicBar.id = 'pgMiniPlayer';
+  pgMusicBar.innerHTML =
+    '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">' +
+      '<div class="pg-mp-art" id="pgMpArt">' +
+        '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' +
+      '</div>' +
+      '<div style="min-width:0;flex:1;">' +
+        '<div id="pgMpTitle" style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">PerGenie Music</div>' +
+        '<div id="pgMpSub" style="font-size:11px;color:#93c5fd;">Background Audio Ready</div>' +
+      '</div>' +
+    '</div>' +
+    '<div style="display:flex;align-items:center;gap:7px;">' +
+      '<button type="button" class="pg-mp-ctrl play" id="pgMpPlayBtn" aria-label="Play or Pause">' +
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>' +
+      '</button>' +
+      '<button type="button" class="pg-mp-ctrl" id="pgMpCloseBtn" aria-label="Close Player">' +
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+      '</button>' +
+    '</div>' +
+    '<div id="pgYtHost" style="position:fixed;left:-9999px;width:240px;height:140px;opacity:0.01;pointer-events:none;"></div>';
+  document.body.appendChild(pgMusicBar);
+
+  const SVG_ICON_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+  const SVG_ICON_PAUSE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+
+  let pgMusicPlaying = false;
+  let pgCurrentVid = '';
+
+  function parseYouTubeVideoId(text) {
+    const m = (text || '').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    return m ? m[1] : '';
+  }
+
+  window.openPerGenieMusic = function(vidId, customTitle) {
+    pgCurrentVid = vidId || 'jfKfPfyJRdk';
+    const title = customTitle || (vidId ? 'YouTube Background Stream' : 'PerGenie Focus & Chill Beats');
+    const thumb = 'https://ytimg.com' + pgCurrentVid + '/hqdefault.jpg';
+    const embed = 'https://youtube.com' + pgCurrentVid + '?autoplay=1&enablejsapi=1&playsinline=1&rel=0';
+
+    document.getElementById('pgMpTitle').textContent = title;
+    document.getElementById('pgMpSub').textContent = 'Playing in PerGenie Music';
+    document.getElementById('pgMpArt').innerHTML = '<img src="' + thumb + '" alt=""/>';
+    document.getElementById('pgYtHost').innerHTML =
+      '<iframe id="pgYtFrame" width="240" height="140" src="' + embed + '" allow="autoplay; encrypted-media; picture-in-picture" frameborder="0"></iframe>';
+
+    pgMusicBar.classList.add('open');
+    pgMusicPlaying = true;
+    document.getElementById('pgMpPlayBtn').innerHTML = SVG_ICON_PAUSE;
+
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: title,
+          artist: 'PerGenie Music OS',
+          artwork: [{ src: thumb, sizes: '480x360', type: 'image/jpeg' }]
+        });
+        navigator.mediaSession.setActionHandler('play', () => document.getElementById('pgMpPlayBtn').click());
+        navigator.mediaSession.setActionHandler('pause', () => document.getElementById('pgMpPlayBtn').click());
+      } catch (e) {}
+    }
+  };
+
+  document.getElementById('pgMpPlayBtn').onclick = function() {
+    const frame = document.getElementById('pgYtFrame');
+    if (!frame || !frame.contentWindow) return;
+    if (pgMusicPlaying) {
+      frame.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
+      pgMusicPlaying = false;
+      this.innerHTML = SVG_ICON_PLAY;
+      document.getElementById('pgMpSub').textContent = 'Paused';
+    } else {
+      frame.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
+      pgMusicPlaying = true;
+      this.innerHTML = SVG_ICON_PAUSE;
+      document.getElementById('pgMpSub').textContent = 'Playing in PerGenie Music';
+    }
+  };
+
+  document.getElementById('pgMpCloseBtn').onclick = function() {
+    document.getElementById('pgYtHost').innerHTML = '';
+    pgMusicBar.classList.remove('open');
+    pgMusicPlaying = false;
+  };
+
+  function handleMusicPrompt(val) {
+    const t = val.trim();
+    const vidId = parseYouTubeVideoId(t);
+    const isMusicIntent = vidId || /\b(play\s+song|play\s+music|gana\s+chalao|gaana\s+chalao|open\s+spotify|pergenie\s+music|music\s+chalao|song\s+sunna|lofi\s+beats)\b/i.test(t);
+    if (!isMusicIntent) return false;
+
+    const cleanTitle = vidId
+      ? 'YouTube Audio Stream'
+      : (t.replace(/\b(play|song|music|gana|gaana|chalao|open|pergenie|sunna|hai|ka|ki|ke)\b/gi, '').replace(/\s+/g, ' ').trim() || 'PerGenie Chill & Focus Radio');
+
+    window.openPerGenieMusic(vidId, cleanTitle);
+
+    let s = (typeof sessions !== 'undefined' && Array.isArray(sessions)) ? sessions.find(x => x.id === currentSessionId) : null;
+    if (!s && typeof createNewChat === 'function') {
+      createNewChat();
+      s = sessions.find(x => x.id === currentSessionId);
+    }
+    if (s && typeof appendMessageUI === 'function') {
+      const idx = s.messages.length;
+      appendMessageUI(val, 'user', null, idx);
+      const aiRow = appendMessageUI('', 'ai');
+      const bubble = aiRow.querySelector('.ai-bubble');
+      if (bubble) {
+        bubble.innerHTML =
+          '<div style="padding:14px;border-radius:18px;background:linear-gradient(145deg,#0b1120,#172554);border:1px solid rgba(96,165,250,0.35);color:#ffffff;">' +
+            '<div style="font-size:11px;font-weight:800;letter-spacing:0.08em;color:#4ade80;margin-bottom:4px;">● PERGENIE MUSIC OS</div>' +
+            '<div style="font-size:15px;font-weight:800;margin-bottom:10px;">' + cleanTitle.replace(/</g, '&lt;') + '</div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<button type="button" class="pg-ring-chip" onclick="openPerGenieMusic(\'jfKfPfyJRdk\', \'Lofi Study & Focus Beats\')">Lofi Beats</button>' +
+              '<button type="button" class="pg-ring-chip" onclick="openPerGenieMusic(\'5qap5aO4i9A\', \'Chill Instrumental Radio\')">Chill Mix</button>' +
+              '<button type="button" class="pg-ring-chip" onclick="openPerGenieMusic(\'4xDzrJKXOOY\', \'Synthwave Coding Radio\')">Synthwave</button>' +
+            '</div>' +
+          '</div>';
+      }
+      s.messages.push({ role: 'user', parts: [{ text: val }], image: '' });
+      s.messages.push({ role: 'model', parts: [{ text: 'Playing **' + cleanTitle + '** in PerGenie Music OS' }], image: '' });
+      if (!s.title || s.title === 'New chat' || s.title === 'New Chat') s.title = 'Music • ' + cleanTitle.slice(0, 24);
+      s.updatedAt = Date.now();
+      if (typeof saveSessions === 'function') saveSessions();
+      if (typeof renderHistory === 'function') renderHistory();
+    }
+    return true;
+  }
+
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.closest('#actionBtn')) {
+      const inp = document.getElementById('chatInput');
+      const val = inp ? inp.value.trim() : '';
+      if (val && handleMusicPrompt(val)) {
+        inp.value = '';
+        if (typeof syncComposerLayout === 'function') syncComposerLayout();
+        if (typeof updateActionIcon === 'function') updateActionIcon();
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey && e.target && e.target.id === 'chatInput') {
+      const val = e.target.value.trim();
+      if (val && handleMusicPrompt(val)) {
+        e.target.value = '';
+        if (typeof syncComposerLayout === 'function') syncComposerLayout();
+        if (typeof updateActionIcon === 'function') updateActionIcon();
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }
+  }, true);
+  
+  
   setTimeout(syncModeIndicator, 250);
 })();
