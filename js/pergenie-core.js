@@ -853,7 +853,7 @@
     localStorage.setItem('pg_alarms', JSON.stringify(list));
   }
 
-  setInterval(function() {
+    setInterval(function() {
     const list = JSON.parse(localStorage.getItem('pg_alarms') || '[]');
     let changed = false;
     const now = Date.now();
@@ -861,11 +861,15 @@
       if (a.active && now >= a.time) {
         a.active = false;
         changed = true;
-        triggerRingingAlarm(a.label || 'Time is up!');
+        // Only ring if triggered within 25 seconds of target time (never ring stale alarms on reopen!)
+        if (now - a.time <= 25000) {
+          triggerRingingAlarm(a.label || 'Time is up!');
+        }
       }
     });
-    if (changed) localStorage.setItem('pg_alarms', JSON.stringify(list));
+    if (changed) localStorage.setItem('pg_alarms', JSON.stringify(list.filter(x => x.active)));
   }, 500);
+
 
   // Human-like Hinglish Time Parser ("9 bajke 56", "saade 7", "sawa 8", "paune 6", "10 min baad")
   function parseAlarmCommand(txt) {
