@@ -1,12 +1,24 @@
-export default function handler(req, res) {
+export default async function handler(req, res) {
   const id = String(req.query.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12);
-  const q = String(req.query.q || 'See PerGenie AI Answer').trim().slice(0, 110);
   const host = req.headers['x-forwarded-host'] || req.headers.host || 'ai-life-os-nu.vercel.app';
   const proto = host.includes('localhost') ? 'http' : 'https';
   const origin = `${proto}://${host}`;
-  const ogImg = `${origin}/api/og?q=${encodeURIComponent(q)}`;
   const targetUrl = id ? `${origin}/?s=${id}` : origin;
+
+  let q = 'Ask anything — Get instant smart answers free on PerGenie AI';
+  if (id) {
+    try {
+      const fbRes = await fetch(`https://googleapis.com{id}`);
+      if (fbRes.ok) {
+        const fbData = await fbRes.json();
+        const fetchedQ = fbData?.fields?.q?.stringValue;
+        if (fetchedQ) q = fetchedQ.slice(0, 110);
+      }
+    } catch (e) {}
+  }
+
   const safeQ = q.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ogImg = `${origin}/api/og?q=${encodeURIComponent(q)}`;
 
   const html = `<!doctype html>
 <html lang="en">
@@ -31,4 +43,3 @@ export default function handler(req, res) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   return res.status(200).send(html);
 }
-
