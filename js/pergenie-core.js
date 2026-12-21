@@ -1630,34 +1630,40 @@
     }
   }
 
-  async function searchOnlineSongs(query) {
+    let pgCurrentSearchQuery = '';
+  let pgCurrentSearchPage = 1;
+  let pgIsLoadingMore = false;
+  let pgHasMoreSongs = true;
+
+  async function searchOnlineSongs(query, page = 1) {
     const region = getUserMusicRegion();
     const q = (query || region.defaultQuery).trim();
     try {
-      const pRes = await fetch('/api/music?q=' + encodeURIComponent(q));
+      const pRes = await fetch('/api/music?q=' + encodeURIComponent(q) + '&page=' + page);
       if (pRes.ok) {
         const pData = await pRes.json();
+        pgHasMoreSongs = Boolean(pData.hasMore);
         if (Array.isArray(pData.tracks) && pData.tracks.length) return pData.tracks;
       }
     } catch (e) {}
-    try {
-      const apiHost = ['itunes', 'apple', 'com'].join('.');
-      const res = await fetch('https://' + apiHost + '/search?term=' + encodeURIComponent(q) + '&country=' + region.country + '&media=music&entity=song&limit=10');
-      if (res.ok) {
-        const data = await res.json();
-        const tracks = (data.results || [])
-          .filter(item => item.previewUrl)
-          .map(item => ({
-            name: item.trackName || 'Unknown Track',
-            artist: item.artistName || 'PerGenie Music',
-            art: (item.artworkUrl100 || '').replace('100x100', '300x300'),
-            url: item.previewUrl
-          }));
-        if (tracks.length) return tracks;
-      }
-    } catch (e) {}
+    pgHasMoreSongs = false;
     return [];
   }
+
+  document.getElementById('pgFmaQueue').addEventListener('scroll', async function() {
+    if (pgIsLoadingMore || !pgHasMoreSongs || !pgCurrentSearchQuery) return;
+    if (this.scrollTop + this.clientHeight >= this.scrollHeight - 80) {
+      pgIsLoadingMore = true;
+      pgCurrentSearchPage += 1;
+      const more = await searchOnlineSongs(pgCurrentSearchQuery, pgCurrentSearchPage);
+      if (more.length) {
+        pgPlaylist = pgPlaylist.concat(more);
+        renderFullAppQueue();
+      }
+      pgIsLoadingMore = false;
+    }
+  });
+
 
   function renderFullAppQueue() {
     const qBox = document.getElementById('pgFmaQueue');
@@ -1769,8 +1775,12 @@
 
   window.runStudioSearch = async function(inputEl, listContainer) {
     const q = (inputEl && inputEl.value.trim()) || getUserMusicRegion().defaultQuery;
+    pgCurrentSearchQuery = q;
+    pgCurrentSearchPage = 1;
+    pgHasMoreSongs = true;
     if (listContainer) listContainer.innerHTML = '<div style="font-size:12px;color:#93c5fd;padding:6px 0;">Searching songs...</div>';
-    const tracks = await searchOnlineSongs(q);
+    const tracks = await searchOnlineSongs(q, 1);
+
     if (!tracks.length) {
       if (listContainer) listContainer.innerHTML = '<div style="font-size:12px;color:#fca5a5;padding:6px 0;">No songs found. Try another name!</div>';
       return;
