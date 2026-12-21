@@ -1439,7 +1439,7 @@
     '</div>';
   document.body.appendChild(pgMusicBar);
 
-  // Full-Screen Spotify-Style PerGenie Music App Overlay
+    // Full-Screen Spotify-Style PerGenie Music App Overlay (Moods + Liked + Slowed/Reverb + Sleep Timer)
   const fullMusicApp = document.createElement('div');
   fullMusicApp.id = 'pgFullMusicApp';
   fullMusicApp.innerHTML =
@@ -1453,44 +1453,124 @@
       '</div>' +
       '<button type="button" class="pg-ring-chip" onclick="pickPhoneSongs()">+ MP3s</button>' +
     '</div>' +
-    '<div style="display:flex;gap:6px;margin:6px 0 10px;">' +
+    '<div style="display:flex;gap:6px;margin:4px 0 8px;">' +
       '<input id="pgFmaSearchInp" type="text" placeholder="Search any song, artist, mood..." style="flex:1;min-width:0;padding:10px 13px;border-radius:14px;border:1px solid rgba(96,165,250,0.35);background:rgba(15,23,42,0.85);color:#fff;font-size:13px;outline:none;"/>' +
       '<button type="button" id="pgFmaSearchBtn" style="padding:10px 15px;border-radius:14px;border:none;background:#2563eb;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;">Search</button>' +
     '</div>' +
-    '<div class="pg-fma-art" id="pgFmaArt">' +
-      '<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' +
+    '<div id="pgFmaMoodBar" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px;scrollbar-width:none;">' +
+      '<button type="button" class="pg-ring-chip" style="white-space:nowrap;" onclick="openLikedSongsQueue()">♥ Liked</button>' +
+      '<button type="button" class="pg-ring-chip" style="white-space:nowrap;" onclick="quickMoodPlay(\'Top Hindi Bollywood Hits\')">Bollywood</button>' +
+      '<button type="button" class="pg-ring-chip" style="white-space:nowrap;" onclick="quickMoodPlay(\'Latest Punjabi Hits\')">Punjabi</button>' +
+      '<button type="button" class="pg-ring-chip" style="white-space:nowrap;" onclick="quickMoodPlay(\'Hindi Lofi Chill Beats\')">Lofi Chill</button>' +
+      '<button type="button" class="pg-ring-chip" style="white-space:nowrap;" onclick="quickMoodPlay(\'90s Bollywood Romantic\')">90s Retro</button>' +
+      '<button type="button" class="pg-ring-chip" style="white-space:nowrap;" onclick="quickMoodPlay(\'Hindi Devotional Bhajan\')">Bhakti</button>' +
     '</div>' +
-    '<div style="text-align:center;margin-bottom:12px;">' +
-      '<div id="pgFmaTitle" style="font-size:18px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">PerGenie Music</div>' +
-      '<div id="pgFmaArtist" style="font-size:13px;color:#93c5fd;margin-top:2px;">Select a song to play</div>' +
+    '<div class="pg-fma-art" id="pgFmaArt" style="width:185px;height:185px;margin:6px auto 10px;">' +
+      '<svg width="58" height="58" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' +
     '</div>' +
-    '<div style="margin-bottom:14px;">' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">' +
+      '<div style="min-width:0;flex:1;">' +
+        '<div id="pgFmaTitle" style="font-size:17px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">PerGenie Music</div>' +
+        '<div id="pgFmaArtist" style="font-size:12.5px;color:#93c5fd;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Select a song to play</div>' +
+      '</div>' +
+      '<button type="button" id="pgFmaLikeBtn" title="Like Song" style="width:38px;height:38px;min-width:38px;border-radius:50%;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:#cbd5e1;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;">♥</button>' +
+    '</div>' +
+    '<div style="margin-bottom:10px;">' +
       '<input type="range" id="pgFmaSeek" class="pg-fma-range" min="0" max="100" value="0"/>' +
       '<div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:4px;">' +
         '<span id="pgFmaCurTime">0:00</span>' +
         '<span id="pgFmaDurTime">0:00</span>' +
       '</div>' +
     '</div>' +
-    '<div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:18px;">' +
+    '<div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px;">' +
       '<button type="button" class="pg-fma-btn" id="pgFmaRepeatBtn" title="Repeat">' +
-        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>' +
       '</button>' +
       '<button type="button" class="pg-fma-btn" id="pgFmaPrevBtn">' +
-        '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2.5"/></svg>' +
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2.5"/></svg>' +
       '</button>' +
       '<button type="button" class="pg-fma-btn main" id="pgFmaPlayBtn">' +
-        '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>' +
+        '<svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>' +
       '</button>' +
       '<button type="button" class="pg-fma-btn" id="pgFmaNextBtn">' +
-        '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.5"/></svg>' +
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.5"/></svg>' +
       '</button>' +
       '<button type="button" class="pg-fma-btn" id="pgFmaShuffleBtn" title="Shuffle">' +
-        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>' +
       '</button>' +
+    '</div>' +
+    '<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;">' +
+      '<button type="button" id="pgFmaSlowBtn" class="pg-ring-chip" style="font-size:11px;">Slowed Vibe (0.85x)</button>' +
+      '<button type="button" id="pgFmaSleepBtn" class="pg-ring-chip" style="font-size:11px;">Sleep Timer: Off</button>' +
     '</div>' +
     '<div style="font-size:11px;font-weight:800;letter-spacing:0.08em;color:#93c5fd;margin-bottom:6px;">UP NEXT QUEUE</div>' +
     '<div id="pgFmaQueue" style="flex:1;overflow-y:auto;"></div>';
   document.body.appendChild(fullMusicApp);
+
+  window.quickMoodPlay = function(q) {
+    const inp = document.getElementById('pgFmaSearchInp');
+    if (inp) inp.value = q;
+    window.runStudioSearch(inp, null);
+  };
+
+  window.openLikedSongsQueue = function() {
+    const liked = JSON.parse(localStorage.getItem('pg_liked_songs') || '[]');
+    if (!liked.length) {
+      showPgToast('No Liked Songs Yet', 'Tap ♥ next to any song to save it');
+      return;
+    }
+    pgPlaylist = liked;
+    window.playPgTrack(0);
+    showPgToast('Liked Songs', 'Playing ' + liked.length + ' saved songs');
+  };
+
+  document.getElementById('pgFmaLikeBtn').onclick = function() {
+    const cur = pgPlaylist[pgTrackIdx];
+    if (!cur) return;
+    let liked = JSON.parse(localStorage.getItem('pg_liked_songs') || '[]');
+    const exists = liked.findIndex(x => x.name === cur.name && x.artist === cur.artist);
+    if (exists >= 0) {
+      liked.splice(exists, 1);
+      this.style.color = '#cbd5e1';
+      this.style.borderColor = 'rgba(255,255,255,0.16)';
+      showPgToast('Removed from Liked', cur.name);
+    } else {
+      liked.unshift(cur);
+      this.style.color = '#ef4444';
+      this.style.borderColor = 'rgba(239,68,68,0.55)';
+      showPgToast('Saved to Liked Songs', cur.name);
+    }
+    localStorage.setItem('pg_liked_songs', JSON.stringify(liked.slice(0, 60)));
+  };
+
+  let pgSlowedMode = false;
+  document.getElementById('pgFmaSlowBtn').onclick = function() {
+    pgSlowedMode = !pgSlowedMode;
+    pgAudioEl.playbackRate = pgSlowedMode ? 0.86 : 1.0;
+    this.style.background = pgSlowedMode ? 'rgba(37, 99, 235, 0.35)' : 'rgba(37, 99, 235, 0.16)';
+    this.textContent = pgSlowedMode ? 'Slowed Vibe: ON' : 'Slowed Vibe (0.85x)';
+  };
+
+  let pgSleepTimeout = null;
+  let pgSleepMins = 0;
+  document.getElementById('pgFmaSleepBtn').onclick = function() {
+    const steps = [0, 15, 30, 60];
+    pgSleepMins = steps[(steps.indexOf(pgSleepMins) + 1) % steps.length];
+    if (pgSleepTimeout) { clearTimeout(pgSleepTimeout); pgSleepTimeout = null; }
+    if (pgSleepMins > 0) {
+      this.textContent = 'Sleep Timer: ' + pgSleepMins + 'm';
+      pgSleepTimeout = setTimeout(() => {
+        pgAudioEl.pause();
+        pgPlaying = false;
+        document.getElementById('pgMpPlayBtn').innerHTML = SVG_PLAY;
+        document.getElementById('pgFmaPlayBtn').innerHTML = SVG_BIG_PLAY;
+        showPgToast('Sleep Timer Ended', 'Music paused automatically');
+      }, pgSleepMins * 60 * 1000);
+    } else {
+      this.textContent = 'Sleep Timer: Off';
+    }
+  };
+
 
   const SVG_PLAY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
   const SVG_PAUSE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
