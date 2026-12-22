@@ -1025,7 +1025,7 @@
               '<div style="font-size:12px;color:#cbd5e1;margin-top:3px;">' + parsed.label.replace(/</g, '&lt;') + '</div>' +
             '</div>' +
             '<div style="display:flex;align-items:center;gap:6px;">' +
-              '<span class="pg-alarm-status-pill" style="white-space:nowrap;padding:5px 10px;border-radius:999px;background:rgba(34,197,94,0.18);color:#4ade80;font-size:11px;font-weight:800;">● ACTIVE</span>' +
+              '<span class="pg-alarm-status-pill" style="display:inline-block;min-width:86px;text-align:center;white-space:nowrap;padding:5px 10px;border-radius:999px;background:rgba(34,197,94,0.18);color:#4ade80;font-size:11px;font-weight:800;">● ACTIVE</span>' +
               '<button type="button" onclick="window.stopPgAlarm();localStorage.setItem(\'pg_alarms\',\'[]\');const st=this.previousElementSibling;if(st){st.textContent=\'● STOPPED\';st.style.color=\'#f87171\';st.style.background=\'rgba(239,68,68,0.18)\';}" style="padding:5px 11px;border-radius:999px;border:none;background:#ef4444;color:#ffffff;font-size:11px;font-weight:800;cursor:pointer;">Stop</button>' +
             '</div>' +
           '</div>';
