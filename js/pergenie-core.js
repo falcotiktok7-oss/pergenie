@@ -870,20 +870,34 @@
     localStorage.setItem('pg_alarms', JSON.stringify(list));
   }
 
+    const pgFiredAlarmIds = new Set();
+
   function checkDueAlarms() {
     const list = JSON.parse(localStorage.getItem('pg_alarms') || '[]');
+    if (!list.length) return;
     let changed = false;
     const now = Date.now();
+    const remaining = [];
+
     list.forEach(a => {
-      if (a.active && now >= a.time) {
-        a.active = false;
+      if (!a || !a.active || pgFiredAlarmIds.has(a.id)) {
         changed = true;
-        if (now - a.time <= 45000) {
+        return;
+      }
+      if (now >= a.time) {
+        pgFiredAlarmIds.add(a.id);
+        changed = true;
+        if (now - a.time <= 45000 && !ringInterval) {
           triggerRingingAlarm(a.label || 'Time is up!');
         }
+      } else {
+        remaining.push(a);
       }
     });
-    if (changed) localStorage.setItem('pg_alarms', JSON.stringify(list.filter(x => x.active)));
+
+    if (changed) {
+      localStorage.setItem('pg_alarms', JSON.stringify(remaining));
+    }
   }
 
   // Background Web Worker Ticker (Prevents Android Chrome from throttling timer when minimized!)
@@ -1005,12 +1019,15 @@
       if (bubble) {
         bubble.innerHTML =
           '<div style="font-size:14px;font-weight:600;margin-bottom:6px;">Done! Maine aapka alarm set kar diya hai:</div>' +
-          '<div class="pg-alarm-card">' +
+            '<div class="pg-alarm-card">' +
             '<div>' +
               '<div style="font-size:21px;font-weight:800;color:#60a5fa;line-height:1.1;">' + parsed.timeStr + '</div>' +
               '<div style="font-size:12px;color:#cbd5e1;margin-top:3px;">' + parsed.label.replace(/</g, '&lt;') + '</div>' +
             '</div>' +
-            '<span style="white-space:nowrap;padding:5px 12px;border-radius:999px;background:rgba(34,197,94,0.18);color:#4ade80;font-size:11px;font-weight:800;">● ACTIVE</span>' +
+            '<div style="display:flex;align-items:center;gap:6px;">' +
+              '<span class="pg-alarm-status-pill" style="white-space:nowrap;padding:5px 10px;border-radius:999px;background:rgba(34,197,94,0.18);color:#4ade80;font-size:11px;font-weight:800;">● ACTIVE</span>' +
+              '<button type="button" onclick="window.stopPgAlarm();localStorage.setItem(\'pg_alarms\',\'[]\');const st=this.previousElementSibling;if(st){st.textContent=\'● STOPPED\';st.style.color=\'#f87171\';st.style.background=\'rgba(239,68,68,0.18)\';}" style="padding:5px 11px;border-radius:999px;border:none;background:#ef4444;color:#ffffff;font-size:11px;font-weight:800;cursor:pointer;">Stop</button>' +
+            '</div>' +
           '</div>';
       }
       s.messages.push({ role: 'user', parts: [{ text: val }], image: '' });
