@@ -1351,7 +1351,11 @@
 
       if (timeEl && timeEl.firstChild) timeEl.firstChild.textContent = newTimeStr + ' ';
       if (labelEl) labelEl.textContent = newLbl;
-      if (badgeEl) badgeEl.textContent = '● ACTIVE';
+      if (badgeEl) {
+          badgeEl.textContent = '● ACTIVE';
+          badgeEl.style.color = '#4ade80';
+          badgeEl.style.background = 'rgba(34,197,94,0.18)';
+       }
 
       showPgToast('Alarm Updated • ' + newTimeStr, newLbl);
       overlay.remove();
