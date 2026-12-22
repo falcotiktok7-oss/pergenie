@@ -1806,19 +1806,6 @@
     '<div class="pg-song-skeleton"><div class="pg-skel-box"></div><div class="pg-skel-lines"><div class="pg-skel-line" style="width:62%;"></div><div class="pg-skel-line" style="width:38%;"></div></div></div>'
   ).join('');
 
-  window.runStudioSearch = async function(inputOrQuery, listContainer) {
-    const q = typeof inputOrQuery === 'string'
-      ? inputOrQuery.trim()
-      : ((inputOrQuery && inputOrQuery.value.trim()) || getUserMusicRegion().defaultQuery);
-
-    pgCurrentSearchQuery = q;
-    pgCurrentSearchPage = 1;
-    pgHasMoreSongs = true;
-
-    const qBox = document.getElementById('pgFmaQueue');
-    if (qBox) qBox.innerHTML = PG_SONG_SKELETON_HTML;
-    if (listContainer) listContainer.innerHTML = PG_SONG_SKELETON_HTML;
-
     window.runStudioSearch = async function(inputOrQuery, listContainer) {
     const q = typeof inputOrQuery === 'string'
       ? inputOrQuery.trim()
