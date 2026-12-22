@@ -1172,17 +1172,31 @@
     f.click();
   };
 
-  window.resetDefaultRingtone = function() {
+    window.resetDefaultRingtone = function() {
     localStorage.removeItem('pg_ringtone_name');
-    showPgToast('🔔 Default Chime Active', 'Jarvis Polyphonic Tone');
+    localStorage.removeItem('pg_online_ringtone_url');
+    showPgToast('Default Chime Active', 'Jarvis Polyphonic Tone');
     document.querySelectorAll('.pg-ring-name-lbl').forEach(el => {
-      el.textContent = '🔔 Jarvis Chime';
+      el.textContent = 'Jarvis Chime';
     });
   };
 
-  // Override playAlarmChime & stopPgAlarm to support Custom Phone Ringtone!
+  // Override playAlarmChime & stopPgAlarm to support Online Song OR Phone Ringtone!
   const origChime = playAlarmChime;
   playAlarmChime = async function() {
+    const onlineUrl = localStorage.getItem('pg_online_ringtone_url');
+    if (onlineUrl) {
+      try {
+        if (!customAlarmAudioEl) {
+          customAlarmAudioEl = new Audio(onlineUrl);
+          customAlarmAudioEl.loop = true;
+        }
+        await customAlarmAudioEl.play();
+        if (navigator.vibrate) navigator.vibrate([350, 150, 350]);
+        return;
+      } catch (e) {}
+    }
+
     const customName = localStorage.getItem('pg_ringtone_name');
     if (customName) {
       const saved = await loadRingtoneBlob();
@@ -1200,6 +1214,21 @@
     }
     origChime();
   };
+
+  window.setCurrentSongAsAlarmRingtone = function() {
+    const cur = pgPlaylist[pgTrackIdx];
+    if (!cur || !cur.url) {
+      showPgToast('Play a Song First', 'Select any song to set as alarm tone');
+      return;
+    }
+    localStorage.setItem('pg_online_ringtone_url', cur.url);
+    localStorage.setItem('pg_ringtone_name', cur.name);
+    document.querySelectorAll('.pg-ring-name-lbl').forEach(el => {
+      el.textContent = cur.name.slice(0, 22);
+    });
+    showPgToast('Alarm Ringtone Set', cur.name);
+  };
+
 
   const origStopAlarm = window.stopPgAlarm;
   window.stopPgAlarm = function() {
@@ -1526,6 +1555,7 @@
       '</div>' +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
         '<button type="button" id="pgFmaSlowBtn" style="border:none;background:transparent;color:#a1a1aa;font-size:11.5px;font-weight:700;cursor:pointer;">Slowed 0.85x</button>' +
+        '<button type="button" onclick="setCurrentSongAsAlarmRingtone()" style="border:none;background:transparent;color:#60a5fa;font-size:11.5px;font-weight:800;cursor:pointer;">Set Alarm Tone</button>' +
         '<button type="button" id="pgFmaSleepBtn" style="border:none;background:transparent;color:#a1a1aa;font-size:11.5px;font-weight:700;cursor:pointer;">Sleep: Off</button>' +
         '<button type="button" onclick="pickPhoneSongs()" style="border:none;background:transparent;color:#1db954;font-size:11.5px;font-weight:800;cursor:pointer;">+ Phone MP3s</button>' +
       '</div>' +
