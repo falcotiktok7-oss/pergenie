@@ -1535,10 +1535,8 @@
     '<div id="pgFmaQueue" style="flex:1;overflow-y:auto;"></div>';
   document.body.appendChild(fullMusicApp);
 
-  window.quickMoodPlay = function(q) {
-    const inp = document.getElementById('pgFmaSearchInp');
-    if (inp) inp.value = q;
-    window.runStudioSearch(inp, null);
+    window.quickMoodPlay = function(categoryQuery) {
+    window.runStudioSearch(categoryQuery, null);
   };
 
   window.openLikedSongsQueue = function() {
@@ -1724,9 +1722,13 @@
     }
   }
 
-  window.openFullMusicApp = function() {
+    window.openFullMusicApp = function() {
     fullMusicApp.classList.add('open');
-    renderFullAppQueue();
+    if (!pgPlaylist.length) {
+      window.runStudioSearch(getUserMusicRegion().defaultQuery, null);
+    } else {
+      renderFullAppQueue();
+    }
   };
 
     const pgPreloadAudio = new Audio();
@@ -1800,6 +1802,22 @@
     };
     inp.click();
   };
+   const PG_SONG_SKELETON_HTML = Array(5).fill(
+    '<div class="pg-song-skeleton"><div class="pg-skel-box"></div><div class="pg-skel-lines"><div class="pg-skel-line" style="width:62%;"></div><div class="pg-skel-line" style="width:38%;"></div></div></div>'
+  ).join('');
+
+  window.runStudioSearch = async function(inputOrQuery, listContainer) {
+    const q = typeof inputOrQuery === 'string'
+      ? inputOrQuery.trim()
+      : ((inputOrQuery && inputOrQuery.value.trim()) || getUserMusicRegion().defaultQuery);
+
+    pgCurrentSearchQuery = q;
+    pgCurrentSearchPage = 1;
+    pgHasMoreSongs = true;
+
+    const qBox = document.getElementById('pgFmaQueue');
+    if (qBox) qBox.innerHTML = PG_SONG_SKELETON_HTML;
+    if (listContainer) listContainer.innerHTML = PG_SONG_SKELETON_HTML;
 
     window.runStudioSearch = async function(inputOrQuery, listContainer) {
     const q = typeof inputOrQuery === 'string'
