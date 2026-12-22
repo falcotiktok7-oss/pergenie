@@ -898,9 +898,10 @@
 
 
   // Human-like Hinglish Time Parser ("9 bajke 56", "saade 7", "sawa 8", "paune 6", "10 min baad")
-  function parseAlarmCommand(txt) {
+    function parseAlarmCommand(txt) {
     const t = txt.trim();
-    const hasAlarmWord = /alarm|utha|reminder|yaad|jagana|jagna|bajke|bjke|baje/i.test(t);
+    const isShortFollowupTime = /^(\d+\s*(sec|second|seconds|sekand|min|minute|minutes|mint|ghante|ghanta|hour|hours|hr)\s*(baad|bad|mein|me)?)$/i.test(t);
+    const hasAlarmWord = isShortFollowupTime || /alarm|utha|reminder|yaad|jagana|jagna|bajke|bjke|baje/i.test(t);
     if (!hasAlarmWord) return null;
 
     // 1. Relative Seconds ("5 second baad")
