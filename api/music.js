@@ -1,11 +1,11 @@
 export default async function handler(req, res) {
   const rawQ = String(req.query.q || 'Hindi Bollywood').trim();
   const page = Math.max(1, parseInt(String(req.query.page || '1'), 10) || 1);
-  const offset = (page - 1) * 25;
+  const offset = (page - 1) * 20;
   const qLower = rawQ.toLowerCase();
   const isDefaultFeed = !qLower || qLower.includes('top hindi') || qLower.includes('top global');
 
-  // 1. Your Own PerGenie Server Catalog (Full Length MP3s)
+  // 1. Your Own PerGenie Server Catalog (Page 1)
   let ownTracks = [];
   if (page === 1) {
     try {
@@ -28,40 +28,58 @@ export default async function handler(req, res) {
     } catch (e) {}
   }
 
-  // 2. Open Full-Length Music Network (100% Complete 3-6 Min MP3s — Zero 30s Previews)
+  // 2. Fetch Audius Open Full-Length Network + Internet Archive 1M+ Full Audio Library in Parallel
   const aHost = ['discoveryprovider', 'audius', 'co'].join('.');
-  async function fetchFullTracks(queryStr) {
-    try {
-      const url = `https://${aHost}/v1/tracks/search?query=${encodeURIComponent(queryStr)}&limit=25&offset=${offset}&app_name=PerGenieMusic`;
-      const r = await fetch(url, { headers: { 'Accept': 'application/json' } });
-      if (!r.ok) return [];
-      const j = await r.json();
-      return (j?.data || [])
+  const iaHost = ['archive', 'org'].join('.');
+  const searchTerm = isDefaultFeed ? 'Hindi Bollywood' : rawQ;
+
+  const audiusPromise = fetch(
+    `https://${aHost}/v1/tracks/search?query=${encodeURIComponent(searchTerm)}&limit=15&offset=${offset}&app_name=PerGenieMusic`,
+    { headers: { 'Accept': 'application/json' } }
+  ).then(r => r.ok ? r.json() : null).catch(() => null);
+
+  const iaQuery = `mediatype:(audio) AND (${searchTerm})`;
+  const iaPromise = fetch(
+    `https://${iaHost}/advancedsearch.php?q=${encodeURIComponent(iaQuery)}&fl[]=identifier,title,creator&rows=15&page=${page}&output=json`
+  ).then(r => r.ok ? r.json() : null).catch(() => null);
+
+  const [audiusData, iaData] = await Promise.all([audiusPromise, iaPromise]);
+
+  const audiusTracks = Array.isArray(audiusData?.data)
+    ? audiusData.data
         .filter(item => item && item.id && item.is_streamable !== false)
         .map(item => ({
           name: String(item.title || 'Unknown Track'),
           artist: String(item.user?.name || 'PerGenie Music'),
           art: item.artwork?.['480x480'] || item.artwork?.['150x150'] || '',
           url: `https://${aHost}/v1/tracks/${encodeURIComponent(item.id)}/stream?app_name=PerGenieMusic`
-        }));
-    } catch (e) {
-      return [];
-    }
-  }
+        }))
+    : [];
 
-  let openTracks = await fetchFullTracks(isDefaultFeed ? 'Hindi Bollywood' : rawQ);
-  if (!openTracks.length && !ownTracks.length) {
-    openTracks = await fetchFullTracks('Hindi Punjabi');
-  }
+  const iaDocs = Array.isArray(iaData?.response?.docs) ? iaData.response.docs : [];
+  const iaTracks = iaDocs
+    .filter(doc => doc && doc.identifier)
+    .map(doc => {
+      const id = String(doc.identifier);
+      const rawTitle = Array.isArray(doc.title) ? doc.title[0] : (doc.title || id);
+      const rawCreator = Array.isArray(doc.creator) ? doc.creator[0] : (doc.creator || 'PerGenie Archive');
+      return {
+        name: String(rawTitle).slice(0, 65),
+        artist: String(rawCreator).slice(0, 45),
+        art: `https://${iaHost}/services/img/${encodeURIComponent(id)}`,
+        url: `https://${iaHost}/download/${encodeURIComponent(id)}/${encodeURIComponent(id)}.mp3`
+      };
+    });
 
+  // Merge all full-length sources without duplicates (Zero 30s previews!)
   const seen = new Set();
-  const tracks = [...ownTracks, ...openTracks].filter(t => {
+  const tracks = [...ownTracks, ...audiusTracks, ...iaTracks].filter(t => {
     const key = (t.name + '|' + t.artist).toLowerCase();
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
 
-  res.setHeader('Cache-Control', 'public, s-maxage=900');
-  return res.status(200).json({ tracks, page, hasMore: openTracks.length >= 15 });
+  res.setHeader('Cache-Control', 'public, s-maxage=1200');
+  return res.status(200).json({ tracks, page, hasMore: tracks.length >= 10 });
 }
