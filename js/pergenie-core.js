@@ -1295,8 +1295,8 @@
   window.editPgAlarmTime = function(cardEl) {
     const timeEl = cardEl.querySelector('div[style*="font-size:21px"]');
     const labelEl = cardEl.querySelector('div[style*="font-size:12px"]');
-    const badgeEl = cardEl.querySelector('span[style*="ACTIVE"]');
-
+    const badgeEl = cardEl.querySelector('.pg-alarm-status-pill') || cardEl.querySelector('span');
+    
     const now = new Date();
     const defHr = String(now.getHours()).padStart(2, '0');
     const defMin = String(now.getMinutes()).padStart(2, '0');
