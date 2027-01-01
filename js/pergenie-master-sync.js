@@ -166,7 +166,7 @@
     }, true);
   }
 
-  // Floating Smooth Scroll-to-Top Button (Crisp White Up-Arrow Icon)
+  // Floating Smooth Scroll-to-Top Button + Exact Scroll Diagnostic Alert
   (function initScrollToTopBtn() {
     if (document.getElementById('pgScrollTopBtn') || location.pathname.includes('admin')) return;
 
@@ -174,36 +174,24 @@
     btn.id = 'pgScrollTopBtn';
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Scroll to top');
-    btn.style.cssText = 'position:fixed;right:16px;bottom:88px;z-index:9990;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,0.25);background:rgba(15,23,42,0.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#ffffff;display:none;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.4);transition:transform 0.2s ease;';
+    btn.style.cssText = 'position:fixed;right:16px;bottom:92px;z-index:2147483647;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,255,255,0.35);background:#0f172a;color:#ffffff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
     btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
     document.body.appendChild(btn);
 
-    let activeScroller = null;
-
-    function findActiveScroller(e) {
-      if (e && e.target && e.target !== document && e.target.scrollHeight > e.target.clientHeight + 50) {
-        activeScroller = e.target;
-      }
-      if (!activeScroller) {
-        const all = Array.from(document.querySelectorAll('div, main, section'));
-        activeScroller = all.find(el => el.scrollTop > 80 && el.scrollHeight > el.clientHeight + 80) || null;
-      }
-      const topVal = activeScroller ? activeScroller.scrollTop : (window.scrollY || document.documentElement.scrollTop || 0);
-      btn.style.display = topVal > 120 ? 'flex' : 'none';
-    }
+    let alertedOnce = false;
+    setTimeout(() => {
+      if (alertedOnce) return;
+      alertedOnce = true;
+      const scrollables = Array.from(document.querySelectorAll('*'))
+        .filter(el => el.scrollHeight > el.clientHeight + 20)
+        .map(el => (el.tagName + (el.id ? '#' + el.id : '') + ' (scrollTop=' + Math.round(el.scrollTop) + ', H=' + el.scrollHeight + ')'));
+      alert('ScrollBtn Added! zIndex=' + btn.style.zIndex + '\nScrollable Elements:\n' + (scrollables.slice(0, 5).join('\n') || 'NONE'));
+    }, 1500);
 
     btn.onclick = function() {
-      if (activeScroller) {
-        activeScroller.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      document.querySelectorAll('div, main, section').forEach(el => {
+      document.querySelectorAll('*').forEach(el => {
         if (el.scrollTop > 0) el.scrollTo({ top: 0, behavior: 'smooth' });
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      setTimeout(() => { btn.style.display = 'none'; }, 450);
     };
-
-    document.addEventListener('scroll', findActiveScroller, { passive: true, capture: true });
-    window.addEventListener('scroll', findActiveScroller, { passive: true });
-    setInterval(() => findActiveScroller(), 700);
   })();
