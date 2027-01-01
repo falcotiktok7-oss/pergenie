@@ -88,4 +88,12 @@
   }
 
   applyMasterAdminSettings();
+    if (!document.getElementById('pgLegalFooterLinks') && !location.pathname.includes('admin')) {
+    const ftr = document.createElement('div');
+    ftr.id = 'pgLegalFooterLinks';
+    ftr.style.cssText = 'position:fixed;bottom:4px;right:10px;z-index:90;font-size:10px;opacity:0.65;';
+    ftr.innerHTML = '<a href="/legal.html#privacy" style="color:inherit;text-decoration:none;">Privacy</a> • <a href="/legal.html#terms" style="color:inherit;text-decoration:none;">Terms</a> • <a href="/legal.html#refund" style="color:inherit;text-decoration:none;">Refund</a>';
+    document.body.appendChild(ftr);
+    }
+  
 })();
