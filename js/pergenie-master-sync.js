@@ -186,11 +186,28 @@
     btn.id = 'pgScrollTopBtn';
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Scroll to top');
-    btn.style.cssText = 'position:fixed;right:18px;bottom:94px;z-index:2147483647;width:36px;height:36px;border:none;background:transparent;padding:0;display:none;align-items:center;justify-content:center;cursor:pointer;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.45));';
-    btn.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
+    btn.style.cssText = 'position:fixed;right:18px;bottom:94px;z-index:2147483647;width:36px;height:36px;border:none;background:transparent;padding:0;display:none;align-items:center;justify-content:center;cursor:pointer;';
+    btn.innerHTML = '<svg id="pgScrollTopSvg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
     document.body.appendChild(btn);
 
+    function syncIconTheme() {
+      const svg = document.getElementById('pgScrollTopSvg');
+      if (!svg) return;
+      const cls = ((document.documentElement.className || '') + ' ' + (document.body.className || '')).toLowerCase();
+      const attr = (document.documentElement.getAttribute('data-theme') || document.body.getAttribute('data-theme') || '').toLowerCase();
+      const bg = getComputedStyle(document.body).backgroundColor || '';
+      const rgb = bg.match(/\d+/g);
+      const isDarkBg = rgb ? ((Number(rgb[0]) * 299 + Number(rgb[1]) * 587 + Number(rgb[2]) * 114) / 1000 < 128) : false;
+      const isDark = /dark/.test(cls) || /dark/.test(attr) || isDarkBg;
+
+      svg.setAttribute('stroke', isDark ? '#ffffff' : '#0f172a');
+      btn.style.filter = isDark
+        ? 'drop-shadow(0 2px 6px rgba(0,0,0,0.6))'
+        : 'drop-shadow(0 2px 5px rgba(255,255,255,0.85))';
+    }
+
     function updateScrollBtn() {
+      syncIconTheme();
       let maxScroll = window.scrollY || document.documentElement.scrollTop || 0;
       document.querySelectorAll('div, main, section').forEach(el => {
         if (el.scrollTop > maxScroll) maxScroll = el.scrollTop;
