@@ -464,14 +464,26 @@
     `;
     document.head.appendChild(style);
     })();
-  // ChatGPT-Style 1.5s Long-Press Menu + Pinned Top Section with Horizontal Divider + Right Pin Badge
+  // ChatGPT-Style 1s Long-Press Menu + Persistent Pinned Drawer (Max 3 + Drag-to-Expand + Bottom-Right Collapse Arrow)
   (function initChatLongPressMenu() {
     if (window.__pgChatHoldMenuLoaded || location.pathname.includes('admin')) return;
     window.__pgChatHoldMenuLoaded = true;
 
+    let isPinnedExpanded = false;
+
+    function getPinnedSet() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem('pg_pinned_chats') || '[]'));
+      } catch (e) { return new Set(); }
+    }
+
+    function savePinnedSet(setObj) {
+      localStorage.setItem('pg_pinned_chats', JSON.stringify(Array.from(setObj)));
+    }
+
     const style = document.createElement('style');
     style.textContent = `
-        aside, aside *, [class*="sidebar"], [class*="sidebar"] *, [class*="drawer"], [class*="drawer"] * {
+      aside, aside *, [class*="sidebar"], [class*="sidebar"] *, [class*="drawer"], [class*="drawer"] * {
         -webkit-user-select: none !important;
         user-select: none !important;
         -webkit-touch-callout: none !important;
@@ -479,13 +491,45 @@
       .pg-hidden-x-btn {
         display: none !important;
       }
-      .pg-pinned-row {
-        position: relative !important;
+      /* Bigger & Darker Chat Titles */
+      aside [class*="chat"], aside [class*="history"] > div,
+      [class*="sidebar"] [class*="chat"], [class*="drawer"] [class*="chat"] {
+        font-size: 16.5px !important;
+        font-weight: 500 !important;
+        color: #0d0d0d !important;
+        opacity: 1 !important;
       }
-      .pg-pinned-divider {
-        border-bottom: 1.5px solid rgba(128, 128, 128, 0.22) !important;
-        padding-bottom: 8px !important;
-        margin-bottom: 8px !important;
+      html.dark aside [class*="chat"], html.dark [class*="drawer"] [class*="chat"] {
+        color: #f8fafc !important;
+      }
+      /* Full-Width Horizontal Divider Line matching bottom Theme Settings border */
+      #pgPinnedDividerBar {
+        width: calc(100% + 32px);
+        margin: 8px -16px 10px -16px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 0 8px 0;
+        cursor: ns-resize;
+        touch-action: none;
+      }
+      html.dark #pgPinnedDividerBar {
+        border-bottom-color: rgba(255, 255, 255, 0.10);
+      }
+      #pgPinnedDragPill {
+        width: 36px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.18);
+      }
+      html.dark #pgPinnedDragPill {
+        background: rgba(255, 255, 255, 0.24);
+      }
+      #pgPinnedWrapper {
+        overflow-y: auto;
+        transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
       }
       @keyframes pgPopContextCard {
         from { opacity: 0; transform: scale(0.92) translateY(-6px); }
@@ -503,14 +547,22 @@
       return /dark/.test(cls) || /dark/.test(attr);
     }
 
-    // Hide '✕' buttons AND the edit icon inside chat history rows
+    function getRowTitle(row) {
+      const node = Array.from(row.querySelectorAll('span, div, p')).find(n => {
+        const tx = (n.textContent || '').trim();
+        return tx && tx !== '✕' && tx !== '×' && !n.classList.contains('pg-pin-badge-icon') && n.children.length === 0;
+      }) || row;
+      return (node.textContent || '').trim();
+    }
+
     function cleanChatRowIcons() {
       const drawer = document.querySelector('aside, [class*="sidebar"], [class*="drawer"]');
       if (!drawer) return;
       drawer.querySelectorAll('[class*="chat"], [class*="history"] > div, li, a').forEach(row => {
         if (row === drawer || row.closest('#pgChatHoldMenuCard')) return;
         const rowTxt = (row.textContent || '').trim();
-       if (!rowTxt || /Theme Settings|Sign Out|CHAT HISTORY/i.test(rowTxt)) return;
+        if (!rowTxt || /Theme Settings|Sign Out|CHAT HISTORY/i.test(rowTxt)) return;
+
         Array.from(row.children).forEach((child, idx) => {
           if (child.classList.contains('pg-pin-badge-icon')) return;
           if (idx > 0 || child.tagName === 'BUTTON' || child.tagName === 'I' || child.tagName === 'SVG') {
@@ -524,44 +576,136 @@
         });
       });
     }
-    cleanChatRowIcons();
-    new MutationObserver(cleanChatRowIcons).observe(document.body, { childList: true, subtree: true });
+        let isSyncingPins = false;
 
-    // Re-order pinned chats to top & draw horizontal line below the last pinned chat
     function syncPinnedSectionUI(container) {
-      if (!container) return;
-      const rows = Array.from(container.children).filter(el => el.nodeType === 1);
-      const pinned = rows.filter(r => r.dataset.pgPinned === '1');
-      const unpinned = rows.filter(r => r.dataset.pgPinned !== '1');
+      if (!container || isSyncingPins) return;
+      isSyncingPins = true;
 
-      rows.forEach(r => {
-        r.classList.remove('pg-pinned-divider');
-        const oldBadge = r.querySelector('.pg-pin-badge-icon');
-        if (r.dataset.pgPinned !== '1' && oldBadge) oldBadge.remove();
-      });
+      try {
+        const pinnedSet = getPinnedSet();
 
-      // Move all pinned chats to the top
-      pinned.reverse().forEach(p => container.prepend(p));
+        // Unwrap existing wrapper temporarily to gather all chat rows cleanly
+        let wrapper = document.getElementById('pgPinnedWrapper');
+        let divider = document.getElementById('pgPinnedDividerBar');
+        let collapseBtn = document.getElementById('pgPinnedCollapseArrow');
 
-      // Add Pin SVG icon on the right where edit icon was, and horizontal line under last pinned chat
-      const orderedPinned = Array.from(container.children).filter(r => r.dataset.pgPinned === '1');
-      orderedPinned.forEach((p, idx) => {
-        p.classList.add('pg-pinned-row');
-        if (!p.querySelector('.pg-pin-badge-icon')) {
-          p.style.display = 'flex';
-          p.style.alignItems = 'center';
-          p.style.justifyContent = 'space-between';
-          const badge = document.createElement('span');
-          badge.className = 'pg-pin-badge-icon';
-          badge.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;opacity:0.75;margin-left:8px;flex-shrink:0;';
-          badge.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
-          p.appendChild(badge);
+        if (wrapper) {
+          Array.from(wrapper.children).forEach(ch => container.insertBefore(ch, wrapper));
+          wrapper.remove();
         }
-        if (idx === orderedPinned.length - 1 && unpinned.length > 0) {
-          p.classList.add('pg-pinned-divider');
+        if (divider) divider.remove();
+        if (collapseBtn) collapseBtn.remove();
+
+        const rows = Array.from(container.children).filter(el =>
+          el.nodeType === 1 && !/CHAT HISTORY/i.test((el.textContent || '').trim())
+        );
+
+        const pinnedRows = [];
+        const unpinnedRows = [];
+
+        rows.forEach(r => {
+          const title = getRowTitle(r);
+          const oldBadge = r.querySelector('.pg-pin-badge-icon');
+          if (title && pinnedSet.has(title)) {
+            r.dataset.pgPinned = '1';
+            pinnedRows.push(r);
+            if (!oldBadge) {
+              r.style.display = 'flex';
+              r.style.alignItems = 'center';
+              r.style.justifyContent = 'space-between';
+              const badge = document.createElement('span');
+              badge.className = 'pg-pin-badge-icon';
+              badge.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;opacity:0.8;margin-left:8px;flex-shrink:0;';
+              badge.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
+              r.appendChild(badge);
+            }
+          } else {
+            r.dataset.pgPinned = '0';
+            if (oldBadge) oldBadge.remove();
+            unpinnedRows.push(r);
+          }
+        });
+
+        // Show/hide unpinned rows when Pinned section is expanded full-height
+        unpinnedRows.forEach(u => {
+          u.style.display = isPinnedExpanded ? 'none' : '';
+        });
+
+        if (pinnedRows.length > 0) {
+          wrapper = document.createElement('div');
+          wrapper.id = 'pgPinnedWrapper';
+          // Max 3 pinned chats height (~156px) when compact, or full sidebar height when expanded
+          wrapper.style.maxHeight = isPinnedExpanded ? 'calc(100vh - 210px)' : '156px';
+          pinnedRows.forEach(p => wrapper.appendChild(p));
+          container.prepend(wrapper);
+
+          // Full-width horizontal divider line matching bottom Theme Settings divider
+          divider = document.createElement('div');
+          divider.id = 'pgPinnedDividerBar';
+          divider.innerHTML = pinnedRows.length > 3 ? '<div id="pgPinnedDragPill"></div>' : '';
+          wrapper.insertAdjacentElement('afterend', divider);
+
+          // Expand to full sidebar height if user drags divider down or scrolls 4th pinned chat into view
+          let startY = 0;
+          divider.addEventListener('touchstart', e => {
+            startY = e.touches[0].clientY;
+          }, { passive: true });
+          divider.addEventListener('touchmove', e => {
+            if (pinnedRows.length > 3 && (e.touches[0].clientY - startY) > 28 && !isPinnedExpanded) {
+              isPinnedExpanded = true;
+              syncPinnedSectionUI(container);
+            }
+          }, { passive: true });
+
+          wrapper.addEventListener('scroll', () => {
+            if (pinnedRows.length > 3 && wrapper.scrollTop > 36 && !isPinnedExpanded) {
+              isPinnedExpanded = true;
+              syncPinnedSectionUI(container);
+            }
+          }, { passive: true });
+
+          // Bottom-Right Arrow Button to collapse expanded Pinned list back to 3 chats
+          if (isPinnedExpanded) {
+            const drawer = container.closest('aside, [class*="sidebar"], [class*="drawer"]') || document.body;
+            collapseBtn = document.createElement('button');
+            collapseBtn.id = 'pgPinnedCollapseArrow';
+            collapseBtn.type = 'button';
+            collapseBtn.setAttribute('aria-label', 'Collapse pinned chats');
+            collapseBtn.style.cssText = 'position:absolute;right:16px;bottom:145px;z-index:50;width:36px;height:36px;border-radius:50%;border:1px solid rgba(128,128,128,0.22);background:' + (isDarkThemeNow() ? '#1e293b' : '#ffffff') + ';color:' + (isDarkThemeNow() ? '#ffffff' : '#0f172a') + ';display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.16);';
+            collapseBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
+            collapseBtn.onclick = () => {
+              isPinnedExpanded = false;
+              syncPinnedSectionUI(container);
+            };
+            drawer.appendChild(collapseBtn);
+          }
+        } else {
+          isPinnedExpanded = false;
         }
-      });
+      } finally {
+        isSyncingPins = false;
+      }
     }
+
+    function findHistoryContainer() {
+      const drawer = document.querySelector('aside, [class*="sidebar"], [class*="drawer"]');
+      if (!drawer) return null;
+      const sampleRow = Array.from(drawer.querySelectorAll('[class*="chat"], [class*="history"] > div, li, a')).find(r => {
+        const tx = (r.textContent || '').trim();
+        return tx && !/New chat|Theme Settings|Sign Out|CHAT HISTORY/i.test(tx);
+      });
+      return sampleRow ? (sampleRow.closest('#pgPinnedWrapper')?.parentElement || sampleRow.parentElement) : null;
+    }
+
+    function refreshDrawerAll() {
+      cleanChatRowIcons();
+      const cont = findHistoryContainer();
+      if (cont) syncPinnedSectionUI(cont);
+    }
+
+    refreshDrawerAll();
+    new MutationObserver(refreshDrawerAll).observe(document.body, { childList: true, subtree: true });
 
     function closeHoldMenu() {
       const old = document.getElementById('pgChatHoldMenuCard');
@@ -585,7 +729,9 @@
       backdrop.onclick = closeHoldMenu;
       document.body.appendChild(backdrop);
 
-      const isPinned = chatRowEl.dataset.pgPinned === '1';
+      const titleText = getRowTitle(chatRowEl);
+      const pinnedSet = getPinnedSet();
+      const isPinned = pinnedSet.has(titleText);
 
       const menu = document.createElement('div');
       menu.id = 'pgChatHoldMenuCard';
@@ -608,15 +754,20 @@
 
       document.body.appendChild(menu);
 
-      // 1. Pin / Unpin Action + Top Pin Zone + Bottom Horizontal Divider
+      // 1. Persistent Pin / Unpin
       document.getElementById('pgHoldPinBtn').onclick = () => {
-        const parent = chatRowEl.parentElement;
-        chatRowEl.dataset.pgPinned = isPinned ? '0' : '1';
-        syncPinnedSectionUI(parent);
+        const setNow = getPinnedSet();
+        if (isPinned) {
+          setNow.delete(titleText);
+        } else {
+          setNow.add(titleText);
+        }
+        savePinnedSet(setNow);
         closeHoldMenu();
+        refreshDrawerAll();
       };
 
-      // 2. Luxury Custom Rename Modal (Top-Left: Rename Chat | Bottom-Left: Red Cancel | Bottom-Right: Get-Pro Blue Save)
+      // 2. Luxury Custom Rename Modal
       document.getElementById('pgHoldRenameBtn').onclick = () => {
         const titleNode = Array.from(chatRowEl.querySelectorAll('span, div, p')).find(n => {
           const tx = (n.textContent || '').trim();
@@ -650,14 +801,26 @@
         modalBd.onclick = (ev) => { if (ev.target === modalBd) modalBd.remove(); };
         document.getElementById('pgRenameSaveBtn').onclick = () => {
           const val = (inp.value || '').trim();
-          if (val) titleNode.textContent = val;
+          if (val) {
+            titleNode.textContent = val;
+            const s = getPinnedSet();
+            if (s.has(oldName)) {
+              s.delete(oldName);
+              s.add(val);
+              savePinnedSet(s);
+            }
+          }
           modalBd.remove();
         };
       };
 
       // 3. Delete Action
       document.getElementById('pgHoldDeleteBtn').onclick = () => {
-        const parent = chatRowEl.parentElement;
+        const s = getPinnedSet();
+        if (s.has(titleText)) {
+          s.delete(titleText);
+          savePinnedSet(s);
+        }
         const hiddenX = Array.from(chatRowEl.querySelectorAll('button, span')).find(b => {
           const tx = (b.textContent || '').trim();
           return tx === '✕' || tx === '×' || tx === 'X';
@@ -668,11 +831,10 @@
         } else {
           chatRowEl.remove();
         }
-        setTimeout(() => syncPinnedSectionUI(parent), 50);
+        setTimeout(refreshDrawerAll, 60);
       };
     }
 
-    // 1 Second (1000ms) Touch & Mouse Hold Listener on Side Drawer Chat Items
     let holdTimer = null;
     function findChatRow(target) {
       const drawer = target && target.closest('aside, [class*="sidebar"], [class*="drawer"]');
@@ -703,3 +865,4 @@
     document.addEventListener('mouseup', () => clearTimeout(holdTimer));
   })();
 })();
+
