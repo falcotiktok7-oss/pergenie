@@ -276,7 +276,10 @@
 
         '<div style="padding:12px 20px 24px;">' +
           '<div style="font-size:11.5px;color:' + T.subText + ';line-height:1.45;margin-bottom:16px;">' +
-            'By tapping \'Subscribe\', you agree to PerGenie Terms of Service.' +
+            'By tapping \'Subscribe\', you agree to our ' +
+            '<a href="/legal.html#terms" target="_blank" style="color:' + T.accent + ';text-decoration:underline;">Terms</a>, ' +
+            '<a href="/legal.html#privacy" target="_blank" style="color:' + T.accent + ';text-decoration:underline;">Privacy Policy</a> &amp; ' +
+            '<a href="/legal.html#refund" target="_blank" style="color:' + T.accent + ';text-decoration:underline;">Refund Policy</a>.' +
           '</div>' +
           '<button type="button" id="pgMainSubscribeBtn" style="width:100%;padding:14px;border-radius:999px;border:none;background:' + T.accent + ';color:' + T.accentText + ';font-size:15px;font-weight:700;cursor:pointer;">Subscribe</button>' +
         '</div>';
