@@ -95,5 +95,43 @@
     ftr.innerHTML = '<a href="/legal.html#privacy" style="color:inherit;text-decoration:none;">Privacy</a> • <a href="/legal.html#terms" style="color:inherit;text-decoration:none;">Terms</a> • <a href="/legal.html#refund" style="color:inherit;text-decoration:none;">Refund</a>';
     document.body.appendChild(ftr);
     }
+    function enforceProMemberExperience() {
+    if (localStorage.getItem('pergenie_pro') !== '1') return;
+    const exp = Number(localStorage.getItem('pg_pro_expires_at') || '0');
+    if (exp > 0 && Date.now() > exp) {
+      localStorage.removeItem('pergenie_pro');
+      return;
+    }
+
+    document.querySelectorAll('div, a, section').forEach(el => {
+      const txt = (el.innerText || '').trim();
+      const h = el.offsetHeight;
+      if (
+        h > 45 && h < 190 &&
+        (/Hostinger\s*\/\s*Domains/i.test(txt) || (/^Ad\b/m.test(txt) && /Launch Your Website|Upgrade to PerGenie/i.test(txt)))
+      ) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+
+    document.querySelectorAll('div').forEach(el => {
+      const txt = (el.innerText || '').trim();
+      if (/Upgrade Your AI Workspace/i.test(txt) && el.offsetHeight > 250 && el.offsetHeight < 650) {
+        const closeBtn = el.querySelector('button');
+        if (closeBtn && closeBtn.textContent.trim() === '✕') closeBtn.click();
+      }
+    });
+
+    document.querySelectorAll('button').forEach(btn => {
+      const t = (btn.textContent || '').trim();
+      if (/^upgrade$|^get\s*pro$/i.test(t)) {
+        btn.textContent = 'Pro Active ✓';
+        btn.style.background = '#16a34a';
+        btn.style.color = '#ffffff';
+      }
+    });
+  }
+  enforceProMemberExperience();
+  setInterval(enforceProMemberExperience, 600);
   
 })();
