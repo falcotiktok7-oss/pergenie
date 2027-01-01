@@ -483,21 +483,22 @@
     function cleanChatRowIcons() {
       const drawer = document.querySelector('aside, [class*="sidebar"], [class*="drawer"]');
       if (!drawer) return;
-      drawer.querySelectorAll('button, span, svg').forEach(el => {
-        if (el.closest('#pgChatHoldMenuCard') || el.classList.contains('pg-pin-badge-icon')) return;
-        const row = el.closest('[class*="chat"], [class*="history"] > div, li, a');
-        if (!row || row === drawer) return;
+      drawer.querySelectorAll('[class*="chat"], [class*="history"] > div, li, a').forEach(row => {
+        if (row === drawer || row.closest('#pgChatHoldMenuCard')) return;
         const rowTxt = (row.textContent || '').trim();
-        if (/New chat|Theme Settings|Sign Out|CHAT HISTORY/i.test(rowTxt)) return;
+        if (!rowTxt || /New chat|Theme Settings|Sign Out|CHAT HISTORY/i.test(rowTxt)) return;
 
-        const t = (el.textContent || '').trim();
-        if ((t === '✕' || t === '×' || t === 'X') && el.children.length === 0 && el.offsetWidth < 40) {
-          el.classList.add('pg-hidden-x-btn');
-        }
-        // Hide the edit icon on the right side of chat rows
-        if (el.tagName === 'SVG' || (el.tagName === 'BUTTON' && el.querySelector('svg'))) {
-          el.classList.add('pg-hidden-x-btn');
-        }
+        Array.from(row.children).forEach((child, idx) => {
+          if (child.classList.contains('pg-pin-badge-icon')) return;
+          if (idx > 0 || child.tagName === 'BUTTON' || child.tagName === 'I' || child.tagName === 'SVG') {
+            child.style.setProperty('display', 'none', 'important');
+          }
+        });
+        row.querySelectorAll('button, i, svg').forEach(ic => {
+          if (!ic.closest('.pg-pin-badge-icon')) {
+            ic.style.setProperty('display', 'none', 'important');
+          }
+        });
       });
     }
     cleanChatRowIcons();
