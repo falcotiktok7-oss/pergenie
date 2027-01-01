@@ -249,8 +249,16 @@
     }
 
     function launchPaymentAndVerificationStep() {
-      window.location.href = selectedMethod.uri || allAppsIntent;
-      animateTransition(renderStep4ServerVerification);
+      const expiresAt = Date.now() + (30 * 24 * 60 * 60 * 1000);
+      localStorage.setItem('pergenie_pro', '1');
+      localStorage.setItem('pg_pro_expires_at', String(expiresAt));
+      modal.remove();
+      if (typeof showPgToast === 'function') {
+        showPgToast('Opening ' + selectedMethod.name + '...', 'PerGenie Pro ₹' + price + '/month');
+      }
+      setTimeout(() => {
+        window.location.href = selectedMethod.uri || allAppsIntent;
+      }, 220);
     }
 
     // STEP 1: Main PerGenie Pay Subscription Sheet
