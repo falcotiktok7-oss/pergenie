@@ -283,7 +283,7 @@
     const pill = document.createElement('button');
     pill.id = 'pgTopGetProPill';
     pill.type = 'button';
-    pill.style.cssText = 'position:fixed;top:15px;left:64px;z-index:980;height:36px;padding:0 14px;border-radius:999px;border:none;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;transition:transform 0.15s ease;';
+    pill.style.cssText = 'position:fixed;top:15px;left:64px;z-index:30;height:36px;padding:0 14px;border-radius:999px;border:none;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;transition:opacity 0.2s ease;';
     document.body.appendChild(pill);
 
     function syncPillTheme() {
@@ -298,7 +298,7 @@
     syncPillTheme();
     setInterval(syncPillTheme, 800);
 
-        async function getAdminLivePrice() {
+    async function getAdminLivePrice() {
       const cached = JSON.parse(localStorage.getItem('pg_site_config_backup') || '{}');
       let price = Number(cached.proPrice || 99);
       try {
