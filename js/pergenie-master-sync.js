@@ -246,5 +246,151 @@
     `;
     document.head.appendChild(sbStyle);
   }
-  
+
+  // Top-Left "Get Pro" Pill Button + Top-to-Bottom PerGenie Pro Page + Bottom Slide-Up Bar
+  (function initPerGenieProShowcase() {
+    if (document.getElementById('pgTopGetProPill') || location.pathname.includes('admin')) return;
+
+    const animStyle = document.createElement('style');
+    animStyle.textContent = `
+      @keyframes pgPageSlideDown {
+        from { transform: translateY(-100%); opacity: 0.7; }
+        to { transform: translateY(0); opacity: 1; }
+      }
+      @keyframes pgFooterSlideUp {
+        from { transform: translateY(100%); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+      }
+      .pg-pro-page-enter {
+        animation: pgPageSlideDown 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .pg-pro-footer-enter {
+        animation: pgFooterSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both;
+      }
+    `;
+    document.head.appendChild(animStyle);
+
+    function isPageDark() {
+      const cls = ((document.documentElement.className || '') + ' ' + (document.body.className || '')).toLowerCase();
+      const attr = (document.documentElement.getAttribute('data-theme') || document.body.getAttribute('data-theme') || '').toLowerCase();
+      const bg = getComputedStyle(document.body).backgroundColor || '';
+      const rgb = bg.match(/\d+/g);
+      const darkBg = rgb ? ((Number(rgb[0]) * 299 + Number(rgb[1]) * 587 + Number(rgb[2]) * 114) / 1000 < 128) : false;
+      return /dark/.test(cls) || /dark/.test(attr) || darkBg;
+    }
+
+    // Top-Left "Get Pro" Pill next to Menu (=) button
+    const pill = document.createElement('button');
+    pill.id = 'pgTopGetProPill';
+    pill.type = 'button';
+    pill.style.cssText = 'position:fixed;top:15px;left:64px;z-index:980;height:36px;padding:0 14px;border-radius:999px;border:none;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;transition:transform 0.15s ease;';
+    document.body.appendChild(pill);
+
+    function syncPillTheme() {
+      const dark = isPageDark();
+      const isPro = localStorage.getItem('pergenie_pro') === '1';
+      pill.style.background = dark ? 'rgba(37, 99, 235, 0.24)' : '#e8f0fe';
+      pill.style.color = dark ? '#93c5fd' : '#1a73e8';
+      pill.innerHTML =
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>' +
+        '<span>' + (isPro ? 'Pro Active' : 'Get Pro') + '</span>';
+    }
+    syncPillTheme();
+    setInterval(syncPillTheme, 800);
+
+        async function getAdminLivePrice() {
+      const cached = JSON.parse(localStorage.getItem('pg_site_config_backup') || '{}');
+      let price = Number(cached.proPrice || 99);
+      try {
+        const pid = localStorage.getItem('pg_fb_project_id') || 'pergenie-ai';
+        const fbHost = ['firestore', 'googleapis', 'com'].join('.');
+        const r = await fetch(`https://${fbHost}/v1/projects/${pid}/databases/(default)/documents/config/site`);
+        if (r.ok) {
+          const d = await r.json();
+          if (d?.fields?.proPrice?.integerValue) price = Number(d.fields.proPrice.integerValue);
+        }
+      } catch (e) {}
+      return price;
+    }
+
+    pill.onclick = async function() {
+      const existing = document.getElementById('pgFullProUpgradePage');
+      if (existing) existing.remove();
+
+      const dark = isPageDark();
+      const livePrice = await getAdminLivePrice();
+      const bg = dark ? '#0b0d12' : '#ffffff';
+      const cardBg = dark ? '#141720' : '#ffffff';
+      const borderCol = dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.09)';
+      const titleCol = dark ? '#ffffff' : '#0f172a';
+      const subCol = dark ? '#94a3b8' : '#475569';
+      const backBtnBg = dark ? '#1e293b' : '#f1f5f9';
+      const ctaBg = dark ? '#ffffff' : '#09090b';
+      const ctaFg = dark ? '#09090b' : '#ffffff';
+
+      const features = [
+        { name: 'Access to PerGenie AI', free: true, pro: true },
+        { name: 'Advanced reasoning & fast mode', free: false, pro: true },
+        { name: 'Unlimited messages & uploads', free: false, pro: true },
+        { name: 'Ad-free workspace experience', free: false, pro: true },
+        { name: 'Expanded memory & context', free: false, pro: true },
+        { name: 'Early access to new features', free: false, pro: true }
+      ];
+
+      const overlay = document.createElement('div');
+      overlay.id = 'pgFullProUpgradePage';
+      overlay.className = 'pg-pro-page-enter';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483640;background:' + bg + ';color:' + titleCol + ';display:flex;flex-direction:column;justify-content:space-between;overflow-y:auto;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+
+      overlay.innerHTML =
+        '<div style="padding:16px 20px 140px;">' +
+          /* Top Circular Back Button */
+          '<button type="button" id="pgCloseProPageBtn" style="width:40px;height:40px;border-radius:50%;border:none;background:' + backBtnBg + ';color:' + titleCol + ';display:inline-flex;align-items:center;justify-content:center;font-size:19px;cursor:pointer;margin-bottom:18px;">←</button>' +
+
+          /* PerGenie Pro Heading */
+          '<div style="font-size:30px;font-weight:700;letter-spacing:-0.02em;margin-bottom:8px;">' +
+            'PerGenie <span style="color:#1a73e8;">Pro</span>' +
+          '</div>' +
+          '<div style="font-size:14.5px;color:' + subCol + ';line-height:1.45;margin-bottom:22px;">' +
+            'Get more access with advanced intelligence and agents' +
+          '</div>' +
+
+          /* Features Comparison Table Card */
+          '<div style="border-radius:20px;border:1px solid ' + borderCol + ';background:' + cardBg + ';padding:16px 18px;">' +
+            '<div style="display:grid;grid-template-columns:1fr 48px 48px;align-items:center;padding-bottom:12px;border-bottom:1px solid ' + borderCol + ';font-size:13px;font-weight:600;">' +
+              '<span style="color:' + subCol + ';">Features</span>' +
+              '<span style="text-align:center;color:' + subCol + ';">Free</span>' +
+              '<span style="text-align:center;color:#1a73e8;font-weight:700;">Pro</span>' +
+            '</div>' +
+
+            features.map(f =>
+              '<div style="display:grid;grid-template-columns:1fr 48px 48px;align-items:center;padding:13px 0;border-bottom:1px solid ' + borderCol + ';font-size:13.5px;">' +
+                '<span style="color:' + titleCol + ';padding-right:8px;">' + f.name + '</span>' +
+                '<span style="text-align:center;color:' + subCol + ';font-weight:700;">' + (f.free ? '✓' : '—') + '</span>' +
+                '<span style="text-align:center;color:#1a73e8;font-weight:900;font-size:15px;">✓</span>' +
+              '</div>'
+            ).join('') +
+          '</div>' +
+        '</div>' +
+
+        /* Bottom-Up Slide-Up Upgrade Bar */
+        '<div class="pg-pro-footer-enter" style="position:fixed;left:0;right:0;bottom:0;padding:14px 20px 22px;background:' + bg + ';border-top:1px solid ' + borderCol + ';text-align:center;">' +
+          '<div id="pgRestoreSubTxt" style="font-size:13.5px;font-weight:600;color:' + titleCol + ';margin-bottom:12px;cursor:pointer;">Restore subscription</div>' +
+          '<button type="button" id="pgLaunchCheckoutFromPageBtn" style="width:100%;max-width:420px;padding:15px;border-radius:999px;border:none;background:' + ctaBg + ';color:' + ctaFg + ';font-size:15.5px;font-weight:700;cursor:pointer;margin-bottom:10px;">Upgrade for ₹' + livePrice + '.00</button>' +
+          '<div style="font-size:11.5px;color:' + subCol + ';">Renews monthly. Cancel anytime.</div>' +
+        '</div>';
+
+      document.body.appendChild(overlay);
+
+      document.getElementById('pgCloseProPageBtn').onclick = () => overlay.remove();
+      document.getElementById('pgRestoreSubTxt').onclick = () => {
+        if (typeof showPgToast === 'function') showPgToast('Checking Subscription...', 'Signed-in account verified');
+      };
+      document.getElementById('pgLaunchCheckoutFromPageBtn').onclick = () => {
+        if (typeof window.openRealProCheckout === 'function') {
+          window.openRealProCheckout();
+        }
+      };
+    };
+  })(); 
 })();
