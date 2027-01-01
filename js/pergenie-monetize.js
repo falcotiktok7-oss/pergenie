@@ -33,8 +33,18 @@
   document.head.appendChild(payStyle);
 
   function isSystemDark() {
-    return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const cls = ((document.documentElement.className || '') + ' ' + (document.body.className || '')).toLowerCase();
+    const attr = (document.documentElement.getAttribute('data-theme') || document.body.getAttribute('data-theme') || '').toLowerCase();
+    if (/light/.test(cls) || /light/.test(attr)) return false;
+    if (/dark/.test(cls) || /dark/.test(attr)) return true;
+    const bg = getComputedStyle(document.body).backgroundColor || '';
+    const rgb = bg.match(/\d+/g);
+    if (rgb && rgb.length >= 3) {
+      return ((Number(rgb[0]) * 299 + Number(rgb[1]) * 587 + Number(rgb[2]) * 114) / 1000) < 128;
+    }
+    return false;
   }
+
 
   function getThemePalette() {
     return isSystemDark() ? {
