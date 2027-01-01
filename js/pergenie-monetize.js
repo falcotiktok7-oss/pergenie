@@ -1,35 +1,43 @@
-/* === PERGENIE CLOUD-SYNCED ADMIN + REAL PAYMENT ENGINE === */
+/* === PERGENIE AUTO-SYNCED ADMIN + REAL UPI/QR/RAZORPAY CHECKOUT === */
 (function() {
   if (window.__pgRealPayLoaded) return;
   window.__pgRealPayLoaded = true;
-
-  const fbHost = ['firestore', 'googleapis', 'com'].join('.');
-  const DB_DOC = `https://${fbHost}/v1/projects/pergenie-ai/databases/(default)/documents/config/site`;
 
   const PAYMENT_CONFIG = {
     priceINR: 199,
     razorpayKey: '',
     upiId: '',
-    payeeName: 'PerGenie AI Pro',
-    adEnabled: true,
-    adVideoUrl: '',
-    adTitle: '',
-    adLink: ''
+    payeeName: 'PerGenie AI Pro'
   };
 
+  function getDetectedProjectId() {
+    const cached = localStorage.getItem('pg_fb_project_id');
+    if (cached) return cached;
+    const scripts = Array.from(document.scripts).map(s => s.textContent || '').join('\n');
+    const m = scripts.match(/projectId\s*:\s*["']([^"']+)["']/);
+    if (m && m[1]) {
+      localStorage.setItem('pg_fb_project_id', m[1].trim());
+      return m[1].trim();
+    }
+    return 'pergenie-ai';
+  }
+
   async function syncFromAdminCloud() {
+    const backup = JSON.parse(localStorage.getItem('pg_site_config_backup') || '{}');
+    if (backup.upiId) PAYMENT_CONFIG.upiId = backup.upiId;
+    if (backup.rzpKey) PAYMENT_CONFIG.razorpayKey = backup.rzpKey;
+    if (backup.proPrice) PAYMENT_CONFIG.priceINR = Number(backup.proPrice);
+
     try {
-      const r = await fetch(DB_DOC);
+      const pid = getDetectedProjectId();
+      const fbHost = ['firestore', 'googleapis', 'com'].join('.');
+      const r = await fetch(`https://${fbHost}/v1/projects/${pid}/databases/(default)/documents/config/site`);
       if (!r.ok) return;
       const d = await r.json();
       const f = d.fields || {};
       if (f.proPrice?.integerValue) PAYMENT_CONFIG.priceINR = Number(f.proPrice.integerValue);
       if (f.rzpKey?.stringValue) PAYMENT_CONFIG.razorpayKey = f.rzpKey.stringValue;
       if (f.upiId?.stringValue) PAYMENT_CONFIG.upiId = f.upiId.stringValue;
-      PAYMENT_CONFIG.adEnabled = f.adEnabled?.booleanValue ?? true;
-      if (f.adVideoUrl?.stringValue) PAYMENT_CONFIG.adVideoUrl = f.adVideoUrl.stringValue;
-      if (f.adTitle?.stringValue) PAYMENT_CONFIG.adTitle = f.adTitle.stringValue;
-      if (f.adLink?.stringValue) PAYMENT_CONFIG.adLink = f.adLink.stringValue;
     } catch (e) {}
   }
 
@@ -66,21 +74,26 @@
     const upiUri = hasUpi
       ? ('upi://pay?pa=' + encodeURIComponent(PAYMENT_CONFIG.upiId) + '&pn=' + encodeURIComponent(PAYMENT_CONFIG.payeeName) + '&am=' + price + '&cu=INR&tn=PerGenie%20Pro')
       : '#';
+    const qrImgUrl = hasUpi
+      ? ('https://qrserver.com' + encodeURIComponent(upiUri))
+      : '';
 
     const modal = document.createElement('div');
     modal.id = 'pgRealPayModal';
-    modal.style.cssText = 'position:fixed;inset:0;z-index:100060;background:rgba(5,8,17,0.88);backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:center;padding:18px;';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:100060;background:rgba(5,8,17,0.88);backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;';
     modal.innerHTML =
-      '<div style="width:100%;max-width:360px;border-radius:24px;padding:22px 18px;background:linear-gradient(155deg,#0f172a,#1e293b);border:1.5px solid rgba(59,130,246,0.45);color:#fff;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.7);">' +
-        '<div style="font-size:10.5px;font-weight:800;letter-spacing:0.12em;color:#60a5fa;margin-bottom:6px;">SECURE PRO CHECKOUT</div>' +
-        '<div style="font-size:28px;font-weight:900;color:#fff;margin-bottom:4px;">₹' + price + ' <span style="font-size:13px;font-weight:600;color:#94a3b8;">/ month</span></div>' +
-        '<div style="font-size:12.5px;color:#cbd5e1;margin-bottom:16px;">Pay directly via GPay, PhonePe, Paytm or UPI App</div>' +
+      '<div style="width:100%;max-width:360px;border-radius:24px;padding:20px 18px;background:linear-gradient(155deg,#0f172a,#1e293b);border:1.5px solid rgba(59,130,246,0.45);color:#fff;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.7);">' +
+        '<div style="font-size:10.5px;font-weight:800;letter-spacing:0.12em;color:#60a5fa;margin-bottom:4px;">SECURE PRO CHECKOUT</div>' +
+        '<div style="font-size:26px;font-weight:900;color:#fff;margin-bottom:10px;">₹' + price + ' <span style="font-size:13px;font-weight:600;color:#94a3b8;">/ month</span></div>' +
         (hasUpi
-          ? '<a href="' + upiUri + '" style="display:block;width:100%;padding:13px;border-radius:13px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;font-size:14px;font-weight:900;text-decoration:none;margin-bottom:10px;">Pay ₹' + price + ' Now via UPI App →</a>' +
-            '<div style="font-size:11px;color:#94a3b8;margin-bottom:10px;">UPI ID: <strong style="color:#fff;">' + PAYMENT_CONFIG.upiId + '</strong></div>'
-          : '<div style="padding:10px;border-radius:10px;background:rgba(250,204,21,0.14);color:#fde047;font-size:11.5px;margin-bottom:10px;">Please set your UPI ID or Razorpay Key in <strong>/admin.html</strong> first!</div>'
+          ? '<div style="background:#ffffff;padding:10px;border-radius:14px;width:164px;height:164px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;">' +
+              '<img src="' + qrImgUrl + '" alt="Scan UPI QR" style="width:144px;height:144px;display:block;"/>' +
+            '</div>' +
+            '<div style="font-size:11px;color:#94a3b8;margin-bottom:10px;">Scan QR or Pay to: <strong style="color:#fff;">' + PAYMENT_CONFIG.upiId + '</strong></div>' +
+            '<a href="' + upiUri + '" style="display:block;width:100%;padding:12px;border-radius:12px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;font-size:13.5px;font-weight:900;text-decoration:none;margin-bottom:10px;">Pay ₹' + price + ' via GPay / PhonePe / Paytm →</a>'
+          : '<div style="padding:10px;border-radius:10px;background:rgba(250,204,21,0.14);color:#fde047;font-size:11.5px;margin-bottom:10px;">Open <strong>/admin.html</strong> (PIN: 1950) &amp; save your UPI ID first!</div>'
         ) +
-        '<input id="pgUtrInp" type="text" placeholder="Enter 12-digit UPI Ref / UTR ID after payment" style="width:100%;padding:10px 12px;border-radius:11px;border:1px solid rgba(255,255,255,0.16);background:rgba(9,13,22,0.85);color:#fff;font-size:12.5px;margin-bottom:9px;outline:none;"/>' +
+        '<input id="pgUtrInp" type="text" placeholder="Enter 12-digit UPI Ref / UTR ID after payment" style="width:100%;padding:10px 12px;border-radius:11px;border:1px solid rgba(255,255,255,0.16);background:rgba(9,13,22,0.85);color:#fff;font-size:12.5px;margin-bottom:8px;outline:none;"/>' +
         '<button type="button" id="pgVerifyUtrBtn" style="width:100%;padding:11px;border-radius:11px;border:none;background:#2563eb;color:#fff;font-size:13px;font-weight:800;cursor:pointer;margin-bottom:8px;">Verify UTR &amp; Unlock Pro</button>' +
         '<button type="button" id="pgCancelPayBtn" style="width:100%;padding:9px;border-radius:11px;border:1px solid rgba(255,255,255,0.14);background:transparent;color:#94a3b8;font-size:12px;font-weight:700;cursor:pointer;">Close</button>' +
       '</div>';
