@@ -1,14 +1,24 @@
-/* === PERGENIE PAY: CASHFREE + DODO GLOBAL + DIRECT UPI (ADMIN CONTROLLED) === */
+/* === PERGENIE PAY: REAL SERVER VERIFICATION + 30-DAY EXPIRY + GLOBAL GATEWAY === */
 (function() {
   if (window.__pgRealPayLoaded) return;
   window.__pgRealPayLoaded = true;
 
   const PAYMENT_CONFIG = {
     priceINR: 99,
-    gatewayUrlOrKey: '', // Paste Dodo Payments / Cashfree Checkout URL in /admin.html
+    gatewayUrlOrKey: '',
     upiId: 'pergenie@ptyes',
     payeeName: 'PerGenie Pro'
   };
+
+  // Auto-check 30-day Pro expiry on every page load
+  function validateProExpiry() {
+    const exp = Number(localStorage.getItem('pg_pro_expires_at') || '0');
+    if (exp > 0 && Date.now() > exp) {
+      localStorage.removeItem('pergenie_pro');
+      localStorage.removeItem('pg_pro_expires_at');
+    }
+  }
+  validateProExpiry();
 
   const payStyle = document.createElement('style');
   payStyle.textContent = `
@@ -157,6 +167,7 @@
       return false;
     }
   }
+  
   window.activateProPreview = function() {
     window.openRealProCheckout();
   };
@@ -174,7 +185,6 @@
                       '&am=' + price + '&cu=INR&tn=PerGenie%20Pro';
     const allAppsIntent = 'upi://pay?' + baseQuery;
 
-    // Supports India 0%-fee UPI apps + Global Cashfree / Dodo Checkout
     const paymentMethods = [
       ...(gw.startsWith('http') ? [{
         id: 'global_gw',
@@ -213,13 +223,34 @@
       sheet.classList.add('pg-billing-sheet-anim');
     }
 
-    function executeCheckoutRedirect() {
-      localStorage.setItem('pergenie_pro', '1');
-      modal.remove();
-      if (typeof showPgToast === 'function') showPgToast('Launching ' + selectedMethod.name + '...', 'PerGenie Pro ₹' + price + '/month');
-      setTimeout(() => {
-        window.location.href = selectedMethod.uri || allAppsIntent;
-      }, 220);
+    async function verifyWithBackend(txId) {
+      try {
+        const res = await fetch('/api/payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'verify',
+            email: userEmail,
+            method: selectedMethod.name,
+            txId,
+            amount: price,
+            projectId: getDetectedProjectId()
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok && data.proActive) {
+          localStorage.setItem('pergenie_pro', '1');
+          localStorage.setItem('pg_pro_expires_at', String(data.expiresAt));
+          localStorage.setItem('pg_pro_tx_id', txId);
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function launchPaymentAndVerificationStep() {
+      window.location.href = selectedMethod.uri || allAppsIntent;
+      animateTransition(renderStep4ServerVerification);
     }
 
     // STEP 1: Main PerGenie Pay Subscription Sheet
@@ -249,7 +280,7 @@
               '<span style="font-size:15.5px;font-weight:700;color:' + T.heading + ';">₹' + price + '.00/month</span>' +
             '</div>' +
 
-            '<div style="font-size:12.5px;color:' + T.subText + ';margin-bottom:14px;">See included tax ⓘ</div>' +
+            '<div style="font-size:12.5px;color:' + T.subText + ';margin-bottom:14px;">30-Day Pro Access • Tax Included</div>' +
             '<div style="font-size:13px;color:' + T.text + ';line-height:1.45;padding-bottom:16px;border-bottom:1px solid ' + T.border + ';">' +
               'Cancel at any time in PerGenie Account Settings' +
             '</div>' +
@@ -290,7 +321,7 @@
       document.getElementById('pgMainSubscribeBtn').onclick = () => animateTransition(renderStep3FingerprintVerify);
     }
 
-    // STEP 2: Top-to-Bottom Scrolling Payment Methods (India 0%-Fee UPI + Global Cards)
+    // STEP 2: Top-to-Bottom Scrolling Payment Methods
     function renderStep2MethodsList() {
       sheet.innerHTML =
         '<div>' +
@@ -368,7 +399,7 @@
         const verified = await triggerRealFingerprintAuth(userEmail);
         if (verified) {
           if (st) st.textContent = 'Verified! Launching ' + selectedMethod.name + '...';
-          executeCheckoutRedirect();
+          launchPaymentAndVerificationStep();
         } else {
           if (st) st.textContent = 'Touch the fingerprint icon above to verify';
         }
@@ -376,6 +407,45 @@
 
       document.getElementById('pgTriggerBioFingerBtn').onclick = runFingerVerify;
       setTimeout(runFingerVerify, 320);
+    }
+
+    // STEP 4: Real Server Verification (/api/payment) before unlocking Pro
+    function renderStep4ServerVerification() {
+      sheet.style.background = T.sheetBg;
+      sheet.innerHTML =
+        '<div style="padding:20px 20px 26px;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:space-between;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+            '<span style="font-size:16px;font-weight:700;color:' + T.heading + ';">Confirm Payment</span>' +
+            '<button type="button" id="pgS4Close" style="background:transparent;border:none;color:' + T.subText + ';font-size:18px;cursor:pointer;">✕</button>' +
+          '</div>' +
+
+          '<div style="margin:14px 0;">' +
+            '<div style="font-size:14px;font-weight:600;color:' + T.heading + ';margin-bottom:6px;">Complete ₹' + price + ' payment in ' + selectedMethod.name + '</div>' +
+            '<div style="font-size:12.5px;color:' + T.subText + ';margin-bottom:16px;">Enter the 12-digit UPI Ref / Order ID below to activate 30-day PerGenie Pro</div>' +
+            '<input id="pgServerTxIdInp" type="text" placeholder="Enter 12-digit Transaction / UTR ID" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid ' + T.border + ';background:' + T.cardBg + ';color:' + T.heading + ';font-size:14px;margin-bottom:12px;outline:none;"/>' +
+            '<button type="button" id="pgServerVerifyBtn" style="width:100%;padding:13.5px;border-radius:999px;border:none;background:#16a34a;color:#ffffff;font-size:14.5px;font-weight:700;cursor:pointer;">Verify &amp; Activate 30-Day Pro</button>' +
+          '</div>' +
+
+          '<a href="' + (selectedMethod.uri || allAppsIntent) + '" style="font-size:12.5px;font-weight:600;color:' + T.accent + ';text-decoration:none;">Re-open ' + selectedMethod.name + ' ↗</a>' +
+        '</div>';
+
+      document.getElementById('pgS4Close').onclick = () => modal.remove();
+      document.getElementById('pgServerVerifyBtn').onclick = async function() {
+        const tx = (document.getElementById('pgServerTxIdInp').value || '').trim();
+        if (tx.length < 8) {
+          if (typeof showPgToast === 'function') showPgToast('Invalid Reference ID', 'Enter valid transaction ID from payment app');
+          return;
+        }
+        this.textContent = 'Verifying on server...';
+        const ok = await verifyWithBackend(tx);
+        if (ok) {
+          modal.remove();
+          if (typeof showPgToast === 'function') showPgToast('PerGenie Pro Activated!', 'Valid for 30 days');
+        } else {
+          this.textContent = 'Verify & Activate 30-Day Pro';
+          if (typeof showPgToast === 'function') showPgToast('Verification Failed', 'Check transaction ID and try again');
+        }
+      };
     }
 
     renderStep1MainSheet();
