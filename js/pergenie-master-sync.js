@@ -96,6 +96,14 @@
     document.body.appendChild(ftr);
     }
   function hideAllAdsNow() {
+
+    const founderEmail = 'gauravarya9277094@gmail.com';
+    if ((document.body.innerText || '').toLowerCase().includes(founderEmail.toLowerCase())) {
+      localStorage.removeItem('pergenie_pro');
+      localStorage.removeItem('pg_pro_expires_at');
+      return 0;
+    } 
+    
     const exp = Number(localStorage.getItem('pg_pro_expires_at') || '0');
     if (exp > Date.now()) {
       localStorage.setItem('pergenie_pro', '1');
