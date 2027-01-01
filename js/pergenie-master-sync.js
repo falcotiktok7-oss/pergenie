@@ -174,7 +174,7 @@
     btn.id = 'pgScrollTopBtn';
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Scroll to top');
-    btn.style.cssText = 'position:fixed;right:16px;bottom:92px;z-index:2147483647;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,0.28);background:rgba(15,23,42,0.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#ffffff;display:none;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.42);';
+    btn.style.cssText = 'position:fixed;right:16px;bottom:92px;z-index:2147483647;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,0.42);background:rgba(15,23,42,0.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#ffffff;display:none;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.22);';
     btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
     document.body.appendChild(btn);
 
