@@ -394,44 +394,56 @@
     };
   })(); 
 
-    // ChatGPT-Style Pure Milk-White + Frosted Glass Light Mode Polish
+  // Full-App ChatGPT-Style Pure Milk-White + Frosted Glass Light Mode
   (function applyPureMilkWhiteGlassTheme() {
     if (document.getElementById('pgMilkWhiteGlassStyle') || location.pathname.includes('admin')) return;
 
     const style = document.createElement('style');
     style.id = 'pgMilkWhiteGlassStyle';
     style.textContent = `
-      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) body:not(.dark):not(.dark-mode) {
+      html:not(.dark):not(.dark-mode):not([data-theme="dark"]),
+      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) body {
+        --bg: #ffffff !important;
+        --bg-primary: #ffffff !important;
+        --bg-secondary: #ffffff !important;
+        --bg-tertiary: #f7f7f8 !important;
+        --surface: #ffffff !important;
+        --sidebar-bg: #ffffff !important;
+        background-color: #ffffff !important;
         background: #ffffff !important;
         color: #0d0d0d !important;
       }
+      /* Home, New Chat, Splash & Full Side Drawer Pure Milk-White */
+      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) main,
+      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) #app,
+      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) #chatContainer,
+      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) #chatMessages,
+      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) #splashScreen,
       html:not(.dark):not(.dark-mode):not([data-theme="dark"]) aside,
+      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) aside > div,
       html:not(.dark):not(.dark-mode):not([data-theme="dark"]) [class*="sidebar"],
       html:not(.dark):not(.dark-mode):not([data-theme="dark"]) [class*="drawer"],
-      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) header,
-      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) nav {
-        background: rgba(255, 255, 255, 0.92) !important;
-        backdrop-filter: blur(22px) !important;
-        -webkit-backdrop-filter: blur(22px) !important;
-        border-color: rgba(0, 0, 0, 0.06) !important;
+      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) [class*="drawer"] > div {
+        background-color: #ffffff !important;
+        background: #ffffff !important;
       }
+      /* Frosted Glass Floating Cards, Header & Bottom Composer */
+      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) header,
       html:not(.dark):not(.dark-mode):not([data-theme="dark"]) .ai-bubble,
       html:not(.dark):not(.dark-mode):not([data-theme="dark"]) [class*="card"],
-      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) [class*="input-box"],
+      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) [class*="input"],
       html:not(.dark):not(.dark-mode):not([data-theme="dark"]) [class*="composer"] {
-        background: rgba(252, 252, 253, 0.85) !important;
-        backdrop-filter: blur(18px) !important;
-        -webkit-backdrop-filter: blur(18px) !important;
-        border: 1px solid rgba(0, 0, 0, 0.07) !important;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03) !important;
+        background: rgba(255, 255, 255, 0.88) !important;
+        backdrop-filter: blur(20px) !important;
+        -webkit-backdrop-filter: blur(20px) !important;
+        border-color: rgba(0, 0, 0, 0.07) !important;
       }
       html:not(.dark):not(.dark-mode):not([data-theme="dark"]) .user-bubble {
         background: #f4f4f6 !important;
         color: #0d0d0d !important;
-        border: 1px solid rgba(0, 0, 0, 0.05) !important;
       }
     `;
     document.head.appendChild(style);
-  })();
-  
+    })();
 })();
+
