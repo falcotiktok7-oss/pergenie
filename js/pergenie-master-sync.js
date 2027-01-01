@@ -227,4 +227,24 @@
     window.addEventListener('scroll', updateScrollBtn, { passive: true });
     setInterval(updateScrollBtn, 500);
   })();
+
+    // Hide browser vertical scrollbar line across entire app (Native App Look)
+  if (!document.getElementById('pgHideScrollbarStyle')) {
+    const sbStyle = document.createElement('style');
+    sbStyle.id = 'pgHideScrollbarStyle';
+    sbStyle.textContent = `
+      html, body, div, main, section, aside, ul {
+        scrollbar-width: none !important;
+        -ms-overflow-style: none !important;
+      }
+      html::-webkit-scrollbar, body::-webkit-scrollbar, div::-webkit-scrollbar,
+      main::-webkit-scrollbar, section::-webkit-scrollbar, aside::-webkit-scrollbar, ul::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+      }
+    `;
+    document.head.appendChild(sbStyle);
+  }
+  
 })();
