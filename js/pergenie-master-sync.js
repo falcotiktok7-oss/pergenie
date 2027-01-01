@@ -170,12 +170,24 @@
   (function initScrollToTopBtn() {
     if (document.getElementById('pgScrollTopBtn') || location.pathname.includes('admin')) return;
 
+    const bounceStyle = document.createElement('style');
+    bounceStyle.textContent = `
+      @keyframes pgSmoothFloatJump {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-6px); }
+      }
+      #pgScrollTopBtn {
+        animation: pgSmoothFloatJump 1.8s ease-in-out infinite;
+      }
+    `;
+    document.head.appendChild(bounceStyle);
+
     const btn = document.createElement('button');
     btn.id = 'pgScrollTopBtn';
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Scroll to top');
-    btn.style.cssText = 'position:fixed;right:16px;bottom:92px;z-index:2147483647;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,0.42);background:rgba(15,23,42,0.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#ffffff;display:none;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.22);';
-    btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
+    btn.style.cssText = 'position:fixed;right:18px;bottom:94px;z-index:2147483647;width:36px;height:36px;border:none;background:transparent;padding:0;display:none;align-items:center;justify-content:center;cursor:pointer;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.45));';
+    btn.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
     document.body.appendChild(btn);
 
     function updateScrollBtn() {
