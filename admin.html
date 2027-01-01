@@ -88,12 +88,33 @@
   <div id="toast" class="toast">Saved &amp; Live on PerGenie!</div>
 
   <script>
-    const DB_DOC = 'https://googleapis.com';
+    let projectId = localStorage.getItem('pg_fb_project_id') || 'pergenie-ai';
+    const getDbDoc = () => `https://googleapis.com{projectId}/databases/(default)/documents/config/site`;
     let currentPin = localStorage.getItem('pg_admin_pin') || '1950';
 
-    async function loadCloudConfig() {
+    async function detectProjectAndLoad() {
+      // Auto-read exact Firebase projectId from index.html so it NEVER fails!
       try {
-        const r = await fetch(DB_DOC);
+        const htmlRes = await fetch('/');
+        if (htmlRes.ok) {
+          const htmlTxt = await htmlRes.text();
+          const m = htmlTxt.match(/projectId\s*:\s*["']([^"']+)["']/);
+          if (m && m[1]) {
+            projectId = m[1].trim();
+            localStorage.setItem('pg_fb_project_id', projectId);
+          }
+        }
+      } catch (e) {}
+
+      // Load local fallback first
+      const cached = JSON.parse(localStorage.getItem('pg_site_config_backup') || '{}');
+      if (cached.upiId) document.getElementById('upiId').value = cached.upiId;
+      if (cached.rzpKey) document.getElementById('rzpKey').value = cached.rzpKey;
+      if (cached.proPrice) document.getElementById('proPrice').value = cached.proPrice;
+
+      // Load from live Firebase Firestore
+      try {
+        const r = await fetch(getDbDoc());
         if (!r.ok) return;
         const d = await r.json();
         const f = d.fields || {};
@@ -103,14 +124,14 @@
         document.getElementById('adTitle').value = f.adTitle?.stringValue || 'Upgrade to PerGenie Pro • Ad-Free AI';
         document.getElementById('adLink').value = f.adLink?.stringValue || '';
         document.getElementById('adCustomHtml').value = f.adCustomHtml?.stringValue || '';
-        document.getElementById('proPrice').value = f.proPrice?.integerValue || '199';
-        document.getElementById('rzpKey').value = f.rzpKey?.stringValue || '';
-        document.getElementById('upiId').value = f.upiId?.stringValue || '';
+        document.getElementById('proPrice').value = f.proPrice?.integerValue || cached.proPrice || '199';
+        document.getElementById('rzpKey').value = f.rzpKey?.stringValue || cached.rzpKey || '';
+        document.getElementById('upiId').value = f.upiId?.stringValue || cached.upiId || '';
         document.getElementById('topBanner').value = f.topBanner?.stringValue || '';
         document.getElementById('newPin').value = currentPin;
       } catch (e) {}
     }
-    loadCloudConfig();
+    detectProjectAndLoad();
 
     function unlockAdmin() {
       const entered = document.getElementById('pinInp').value.trim();
@@ -124,7 +145,13 @@
 
     async function saveLiveConfig() {
       const pinVal = document.getElementById('newPin').value.trim() || '1950';
+      const upiVal = document.getElementById('upiId').value.trim();
+      const rzpVal = document.getElementById('rzpKey').value.trim();
+      const priceVal = String(parseInt(document.getElementById('proPrice').value || '199', 10));
+
       localStorage.setItem('pg_admin_pin', pinVal);
+      localStorage.setItem('pg_site_config_backup', JSON.stringify({ upiId: upiVal, rzpKey: rzpVal, proPrice: priceVal }));
+
       const payload = {
         fields: {
           adEnabled: { booleanValue: document.getElementById('adEnabled').value === 'true' },
@@ -132,25 +159,32 @@
           adTitle: { stringValue: document.getElementById('adTitle').value.trim() },
           adLink: { stringValue: document.getElementById('adLink').value.trim() },
           adCustomHtml: { stringValue: document.getElementById('adCustomHtml').value.trim() },
-          proPrice: { integerValue: String(parseInt(document.getElementById('proPrice').value || '199', 10)) },
-          rzpKey: { stringValue: document.getElementById('rzpKey').value.trim() },
-          upiId: { stringValue: document.getElementById('upiId').value.trim() },
+          proPrice: { integerValue: priceVal },
+          rzpKey: { stringValue: rzpVal },
+          upiId: { stringValue: upiVal },
           topBanner: { stringValue: document.getElementById('topBanner').value.trim() },
           adminPin: { stringValue: pinVal }
         }
       };
-      const res = await fetch(DB_DOC, {
+
+      const res = await fetch(getDbDoc(), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+
+      const t = document.getElementById('toast');
       if (res.ok) {
-        const t = document.getElementById('toast');
-        t.style.display = 'block';
-        setTimeout(() => t.style.display = 'none', 2500);
+        t.textContent = 'Saved & Live Globally (' + projectId + ')!';
+        t.style.background = '#22c55e';
+        t.style.color = '#052e16';
       } else {
-        alert('Error saving config. Check Firestore rules!');
+        const errTxt = await res.text();
+        alert('Firestore Error (' + projectId + '): ' + errTxt);
+        return;
       }
+      t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 2800);
     }
   </script>
 </body>
