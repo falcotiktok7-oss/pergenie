@@ -96,12 +96,14 @@
     document.body.appendChild(ftr);
     }
   function hideAllAdsNow() {
-    if (localStorage.getItem('pergenie_pro') !== '1') return;
     const exp = Number(localStorage.getItem('pg_pro_expires_at') || '0');
-    if (exp > 0 && Date.now() > exp) {
+    if (exp > Date.now()) {
+      localStorage.setItem('pergenie_pro', '1');
+    } else if (exp > 0 && Date.now() >= exp) {
       localStorage.removeItem('pergenie_pro');
-      return;
+      localStorage.removeItem('pg_pro_expires_at');
     }
+    if (localStorage.getItem('pergenie_pro') !== '1') return 0;
 
     // Sync common Pro flags so index.html native code also knows user is Pro
     localStorage.setItem('isPro', 'true');
