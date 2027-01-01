@@ -95,7 +95,7 @@
     ftr.innerHTML = '<a href="/legal.html#privacy" style="color:inherit;text-decoration:none;">Privacy</a> • <a href="/legal.html#terms" style="color:inherit;text-decoration:none;">Terms</a> • <a href="/legal.html#refund" style="color:inherit;text-decoration:none;">Refund</a>';
     document.body.appendChild(ftr);
     }
-  function enforceProMemberExperience() {
+  function hideAllAdsNow() {
     if (localStorage.getItem('pergenie_pro') !== '1') return;
     const exp = Number(localStorage.getItem('pg_pro_expires_at') || '0');
     if (exp > 0 && Date.now() > exp) {
@@ -103,21 +103,40 @@
       return;
     }
 
-    // 1. Find any element with exact "Ad" pill badge & hide its entire ad card container
-    document.querySelectorAll('span, div, small').forEach(badge => {
-      if ((badge.textContent || '').trim() === 'Ad' && badge.children.length === 0) {
-        let card = badge.parentElement;
-        for (let i = 0; i < 4 && card && card !== document.body; i++) {
-          if (card.offsetHeight >= 60 && card.offsetHeight <= 220 && card.offsetWidth > 200) {
-            card.style.setProperty('display', 'none', 'important');
+    // Sync common Pro flags so index.html native code also knows user is Pro
+    localStorage.setItem('isPro', 'true');
+    localStorage.setItem('pg_is_pro', '1');
+
+    let hiddenCount = 0;
+
+    // 1. Kill any card containing the exact "Ad" pill badge (works across chat history & new chats!)
+    document.querySelectorAll('span, div, small, b').forEach(el => {
+      if ((el.textContent || '').trim() === 'Ad' && el.children.length === 0) {
+        let box = el.parentElement;
+        for (let i = 0; i < 5 && box && box !== document.body; i++) {
+          const h = box.offsetHeight;
+          const w = box.offsetWidth;
+          if (h >= 55 && h <= 240 && w >= 180) {
+            if (box.style.display !== 'none') {
+              box.style.setProperty('display', 'none', 'important');
+              hiddenCount++;
+            }
             break;
           }
-          card = card.parentElement;
+          box = box.parentElement;
         }
       }
     });
 
-    // 2. Close any open upgrade modal automatically
+    // 2. Kill any class/id named ad-card, sponsor-card, native-ad, promo-card
+    document.querySelectorAll('[class*="ad-card"], [class*="adCard"], [id*="adCard"], [id*="nativeAd"], .pg-contextual-promo').forEach(el => {
+      if (el.style.display !== 'none') {
+        el.style.setProperty('display', 'none', 'important');
+        hiddenCount++;
+      }
+    });
+
+    // 3. Close any open upgrade modal automatically
     document.querySelectorAll('div').forEach(el => {
       const txt = (el.innerText || '').trim();
       if (/Upgrade Your AI Workspace/i.test(txt) && el.offsetHeight > 250 && el.offsetHeight < 650) {
@@ -126,7 +145,7 @@
       }
     });
 
-    // 3. Update "Upgrade" buttons to "Pro Active ✓"
+    // 4. Update "Upgrade" buttons to "Pro Active ✓"
     document.querySelectorAll('button').forEach(btn => {
       const t = (btn.textContent || '').trim();
       if (/^upgrade$|^get\s*pro$/i.test(t)) {
@@ -135,8 +154,21 @@
         btn.style.color = '#ffffff';
       }
     });
-  }
-  enforceProMemberExperience();
-  setInterval(enforceProMemberExperience, 500);
 
+    return hiddenCount;
+  }
+
+  // Run immediately + watch every DOM change (Chat History & New Messages) in real time!
+  hideAllAdsNow();
+  const proDomObserver = new MutationObserver(() => hideAllAdsNow());
+  proDomObserver.observe(document.documentElement, { childList: true, subtree: true });
+
+  // Diagnostic check helper (adds ?checkpro=1 to URL to see exact status alert)
+  if (location.search.includes('checkpro=1')) {
+    setTimeout(() => {
+      const status = localStorage.getItem('pergenie_pro') === '1' ? 'ACTIVE (1)' : 'NOT ACTIVE (0)';
+      const removed = hideAllAdsNow() || 0;
+      alert('PerGenie Pro Status: ' + status + '\nAds Blocked on Screen: ' + removed + '\nExpires: ' + (localStorage.getItem('pg_pro_expires_at') || 'N/A'));
+    }, 1200);
+  }
 })();
