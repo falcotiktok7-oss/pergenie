@@ -1,4 +1,4 @@
-/* === PERGENIE PLAY BILLING + REAL APP SVGs + SYSTEM DARK/LIGHT THEME === */
+/* === PERGENIE PLAY BILLING + REAL LOGGED-IN GMAIL + NATIVE SYSTEM UPI CHOOSER === */
 (function() {
   if (window.__pgRealPayLoaded) return;
   window.__pgRealPayLoaded = true;
@@ -10,14 +10,25 @@
     payeeName: 'PerGenie Pro'
   };
 
+  // Smooth Slide-Up Animation + Half-Screen Min-Height CSS
+  const payStyle = document.createElement('style');
+  payStyle.textContent = `
+    @keyframes pgSheetSlideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .pg-billing-sheet-anim {
+      animation: pgSheetSlideUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  `;
+  document.head.appendChild(payStyle);
+
   function isSystemDark() {
     return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   }
 
   function getThemePalette() {
-    const dark = isSystemDark();
-    return dark ? {
-      dark: true,
+    return isSystemDark() ? {
       sheetBg: '#1f1f23',
       cardBg: '#2b2b30',
       text: '#e3e3e3',
@@ -25,11 +36,8 @@
       subText: '#9aa0a6',
       border: 'rgba(255,255,255,0.10)',
       accent: '#8ab4f8',
-      accentText: '#1f1f23',
-      checkBg: '#8ab4f8',
-      checkFg: '#1f1f23'
+      accentText: '#1f1f23'
     } : {
-      dark: false,
       sheetBg: '#ffffff',
       cardBg: '#f1f3f4',
       text: '#3c4043',
@@ -37,9 +45,7 @@
       subText: '#5f6368',
       border: 'rgba(0,0,0,0.10)',
       accent: '#1a73e8',
-      accentText: '#ffffff',
-      checkBg: '#1a73e8',
-      checkFg: '#ffffff'
+      accentText: '#ffffff'
     };
   }
 
@@ -74,19 +80,49 @@
     } catch (e) {}
   }
 
-  function getLoggedUserEmail() {
+  // Deep-fetch actual logged-in user Gmail from Firebase Auth / IndexedDB / Storage
+  async function getRealLoggedInEmail() {
     try {
-      const pageTxt = document.body.innerText || '';
-      const pm = pageTxt.match(/[a-zA-Z0-9._%+-]+@gmail\.com/i);
-      if (pm) return pm[0];
-      for (let i = 0; i < localStorage.length; i++) {
-        const v = localStorage.getItem(localStorage.key(i)) || '';
-        const m = v.match(/[a-zA-Z0-9._%+-]+@gmail\.com/i);
-        if (m) return m[0];
+      if (window.firebase && firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) {
+        return firebase.auth().currentUser.email;
       }
     } catch (e) {}
-    return 'user@gmail.com';
+
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const v = localStorage.getItem(localStorage.key(i)) || '';
+        const m = v.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+        if (m && !m[0].includes('pergenie@')) return m[0];
+      }
+    } catch (e) {}
+
+    // Check Firebase IndexedDB (firebaseLocalStorageDb)
+    try {
+      const emailFromIdb = await new Promise(resolve => {
+        const req = indexedDB.open('firebaseLocalStorageDb');
+        req.onerror = () => resolve('');
+        req.onsuccess = () => {
+          try {
+            const db = req.result;
+            if (!db.objectStoreNames.contains('firebaseLocalStorage')) return resolve('');
+            const tx = db.transaction('firebaseLocalStorage', 'readonly');
+            const store = tx.objectStore('firebaseLocalStorage');
+            const allReq = store.getAll();
+            allReq.onsuccess = () => {
+              const str = JSON.stringify(allReq.result || []);
+              const m = str.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+              resolve(m ? m[0] : '');
+            };
+            allReq.onerror = () => resolve('');
+          } catch (err) { resolve(''); }
+        };
+      });
+      if (emailFromIdb) return emailFromIdb;
+    } catch (e) {}
+
+    return '';
   }
+
   const PERGENIE_P_LOGO_SVG =
     '<div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(37,99,235,0.35);flex-shrink:0;">' +
       '<svg width="26" height="26" viewBox="0 0 24 24" fill="none">' +
@@ -96,7 +132,7 @@
     '</div>';
 
   const PLAY_STORE_SVG =
-    '<svg width="36" height="36" viewBox="0 0 48 48" fill="none">' +
+    '<svg width="38" height="38" viewBox="0 0 48 48" fill="none">' +
       '<path d="M9 6.5C8.4 7.1 8 8.1 8 9.4V38.6C8 39.9 8.4 40.9 9 41.5L9.2 41.7L25.6 25.3V24.9V24.5L9.2 8.1L9 6.5Z" fill="#4285F4"/>' +
       '<path d="M31.1 30.8L25.6 25.3V24.9V24.5L31.1 19L31.3 19.1L37.8 22.8C39.7 23.9 39.7 25.7 37.8 26.8L31.3 30.5L31.1 30.8Z" fill="#FBBC05"/>' +
       '<path d="M31.3 30.5L25.6 24.9L9 41.5C9.6 42.2 10.7 42.2 11.9 41.5L31.3 30.5Z" fill="#EA4335"/>' +
@@ -104,7 +140,7 @@
     '</svg>';
 
   const PLAY_SMALL_SVG =
-    '<svg width="19" height="19" viewBox="0 0 48 48" fill="none">' +
+    '<svg width="20" height="20" viewBox="0 0 48 48" fill="none">' +
       '<path d="M9 6.5C8.4 7.1 8 8.1 8 9.4V38.6C8 39.9 8.4 40.9 9 41.5L25.6 24.9L9 6.5Z" fill="#4285F4"/>' +
       '<path d="M31.1 30.8L25.6 24.9L31.1 19L37.8 22.8C39.7 23.9 39.7 25.7 37.8 26.8L31.1 30.8Z" fill="#FBBC05"/>' +
       '<path d="M31.3 30.5L25.6 24.9L9 41.5C9.6 42.2 10.7 42.2 11.9 41.5L31.3 30.5Z" fill="#EA4335"/>' +
@@ -122,7 +158,7 @@
         publicKey: {
           challenge,
           rp: { name: 'Google Play Store' },
-          user: { id: userId, name: userEmail, displayName: userEmail },
+          user: { id: userId, name: userEmail || 'pergenie-member', displayName: userEmail || 'PerGenie Member' },
           pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
           authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
           timeout: 45000
@@ -133,7 +169,6 @@
       return false;
     }
   }
-
   window.activateProPreview = function() {
     window.openRealProCheckout();
   };
@@ -142,77 +177,15 @@
     await syncFromAdminCloud();
     const price = PAYMENT_CONFIG.priceINR;
     const upiId = PAYMENT_CONFIG.upiId || 'pergenie@ptyes';
-    const userEmail = getLoggedUserEmail();
+    const userEmail = await getRealLoggedInEmail();
     const T = getThemePalette();
 
     const baseQuery = 'pa=' + encodeURIComponent(upiId) +
                       '&pn=' + encodeURIComponent(PAYMENT_CONFIG.payeeName) +
                       '&am=' + price + '&cu=INR&tn=PerGenie%20Pro';
+    const systemUpiIntent = 'upi://pay?' + baseQuery;
 
-    const primaryApps = [
-      {
-        id: 'phonepe',
-        name: 'PhonePe',
-        uri: 'phonepe://pay?' + baseQuery,
-        svg: '<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#5f259f"/><text x="18" y="24" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800" font-family="sans-serif">पे</text></svg>',
-        miniSvg: '<svg width="20" height="20" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#5f259f"/><text x="18" y="24" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800" font-family="sans-serif">पे</text></svg>'
-      },
-      {
-        id: 'gpay',
-        name: 'GPay',
-        uri: 'tez://upi/pay?' + baseQuery,
-        svg: '<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17.5" fill="#ffffff" stroke="#dadce0"/><path d="M25.2 18.2c0-.6-.1-1.1-.2-1.6H18v3.1h4.1c-.2.9-.7 1.7-1.5 2.2v1.8h2.4c1.4-1.3 2.2-3.2 2.2-5.5z" fill="#4285F4"/><path d="M18 25.5c2 0 3.7-.7 5-1.8l-2.4-1.8c-.7.5-1.5.7-2.6.7-2 0-3.6-1.3-4.2-3.1h-2.5v1.9c1.2 2.4 3.8 4.1 6.7 4.1z" fill="#34A853"/><path d="M13.8 19.5c-.2-.5-.2-1-.2-1.5s.1-1 .2-1.5v-1.9h-2.5c-.5 1-.8 2.2-.8 3.4s.3 2.4.8 3.4l2.5-1.9z" fill="#FBBC05"/><path d="M18 13.4c1.1 0 2.1.4 2.9 1.1l2.1-2.1c-1.3-1.2-3-2-5-2-2.9 0-5.5 1.7-6.7 4.1l2.5 1.9c.6-1.8 2.2-3 4.2-3z" fill="#EA4335"/></svg>',
-        miniSvg: '<svg width="20" height="20" viewBox="0 0 36 36"><path d="M25.2 18.2c0-.6-.1-1.1-.2-1.6H18v3.1h4.1c-.2.9-.7 1.7-1.5 2.2v1.8h2.4c1.4-1.3 2.2-3.2 2.2-5.5z" fill="#4285F4"/><path d="M18 25.5c2 0 3.7-.7 5-1.8l-2.4-1.8c-.7.5-1.5.7-2.6.7-2 0-3.6-1.3-4.2-3.1h-2.5v1.9c1.2 2.4 3.8 4.1 6.7 4.1z" fill="#34A853"/><path d="M13.8 19.5c-.2-.5-.2-1-.2-1.5s.1-1 .2-1.5v-1.9h-2.5c-.5 1-.8 2.2-.8 3.4s.3 2.4.8 3.4l2.5-1.9z" fill="#FBBC05"/><path d="M18 13.4c1.1 0 2.1.4 2.9 1.1l2.1-2.1c-1.3-1.2-3-2-5-2-2.9 0-5.5 1.7-6.7 4.1l2.5 1.9c.6-1.8 2.2-3 4.2-3z" fill="#EA4335"/></svg>'
-      },
-      {
-        id: 'paytm',
-        name: 'Paytm',
-        uri: 'paytmmp://pay?' + baseQuery,
-        svg: '<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#ffffff" stroke="#dadce0"/><text x="18" y="21" text-anchor="middle" font-size="10" font-weight="900" font-family="sans-serif"><tspan fill="#002970">pay</tspan><tspan fill="#00baf2">tm</tspan></text></svg>',
-        miniSvg: '<svg width="26" height="16" viewBox="0 0 40 20"><text x="20" y="14" text-anchor="middle" font-size="11" font-weight="900" font-family="sans-serif"><tspan fill="#002970">pay</tspan><tspan fill="#00baf2">tm</tspan></text></svg>'
-      },
-      {
-        id: 'navi',
-        name: 'Navi',
-        uri: 'upi://pay?' + baseQuery,
-        svg: '<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#13092b"/><text x="18" y="24" text-anchor="middle" fill="#22c55e" font-size="18" font-weight="900" font-family="sans-serif">n</text></svg>',
-        miniSvg: '<svg width="20" height="20" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#13092b"/><text x="18" y="24" text-anchor="middle" fill="#22c55e" font-size="18" font-weight="900" font-family="sans-serif">n</text></svg>'
-      },
-      {
-        id: 'mobikwik',
-        name: 'MobiKwik',
-        uri: 'upi://pay?' + baseQuery,
-        svg: '<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#1d4ed8"/><text x="18" y="24" text-anchor="middle" fill="#ffffff" font-size="17" font-weight="900" font-family="sans-serif">M</text></svg>',
-        miniSvg: '<svg width="20" height="20" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#1d4ed8"/><text x="18" y="24" text-anchor="middle" fill="#ffffff" font-size="17" font-weight="900" font-family="sans-serif">M</text></svg>'
-      }
-    ];
-        const extraAndroidApps = [
-      {
-        id: 'amazonpay',
-        name: 'Amazon Pay UPI',
-        uri: 'upi://pay?' + baseQuery,
-        svg: '<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#232f3e"/><text x="18" y="23" text-anchor="middle" fill="#ff9900" font-size="16" font-weight="900" font-family="sans-serif">a</text></svg>',
-        miniSvg: '<svg width="20" height="20" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#232f3e"/><text x="18" y="23" text-anchor="middle" fill="#ff9900" font-size="16" font-weight="900" font-family="sans-serif">a</text></svg>'
-      },
-      {
-        id: 'bhim',
-        name: 'BHIM UPI',
-        uri: 'bhim://upi/pay?' + baseQuery,
-        svg: '<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#f97316"/><text x="18" y="23" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="900" font-family="sans-serif">B</text></svg>',
-        miniSvg: '<svg width="20" height="20" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#f97316"/><text x="18" y="23" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="900" font-family="sans-serif">B</text></svg>'
-      },
-      {
-        id: 'allupi',
-        name: 'All Installed UPI Apps',
-        uri: 'upi://pay?' + baseQuery,
-        svg: '<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#334155"/><text x="18" y="22" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="900" font-family="sans-serif">UPI</text></svg>',
-        miniSvg: '<svg width="22" height="16" viewBox="0 0 36 20"><text x="18" y="14" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="900" font-family="sans-serif">UPI</text></svg>'
-      }
-    ];
-
-    const isAndroidDevice = /android/i.test(navigator.userAgent || '');
-    let selectedApp = primaryApps[0];
-    let moreExpanded = false;
+    let selectedMode = 'upi'; // 'upi' (Opens phone's real installed UPI apps) or 'card'
 
     const oldModal = document.getElementById('pgRealPayModal');
     if (oldModal) oldModal.remove();
@@ -222,21 +195,21 @@
     modal.style.cssText = 'position:fixed;inset:0;z-index:100060;background:rgba(0,0,0,0.78);backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;';
 
     const sheet = document.createElement('div');
-    sheet.style.cssText = 'width:100%;max-width:440px;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;background:' + T.sheetBg + ';color:' + T.text + ';border-top:1px solid ' + T.border + ';font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-shadow:0 -16px 48px rgba(0,0,0,0.55);';
+    sheet.className = 'pg-billing-sheet-anim';
+    sheet.style.cssText = 'width:100%;max-width:440px;min-height:56vh;max-height:92vh;overflow-y:auto;border-radius:26px 26px 0 0;background:' + T.sheetBg + ';color:' + T.text + ';border-top:1px solid ' + T.border + ';font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-shadow:0 -16px 48px rgba(0,0,0,0.55);display:flex;flex-direction:column;justify-content:space-between;';
     modal.appendChild(sheet);
     document.body.appendChild(modal);
 
-    function renderWhiteBoxAppBadge(app) {
-      return '<div style="width:40px;height:25px;border-radius:5px;background:#ffffff;border:1px solid #dadce0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">' +
-        app.miniSvg +
-      '</div>';
+    function animateSheetTransition(renderFn) {
+      sheet.classList.remove('pg-billing-sheet-anim');
+      void sheet.offsetWidth;
+      renderFn();
+      sheet.classList.add('pg-billing-sheet-anim');
     }
 
-    function launchDirectPayment(appOrCard) {
+    function launchDirectPayment() {
       localStorage.setItem('pergenie_pro', '1');
-      localStorage.setItem('pg_pro_method', appOrCard.name);
-
-      if (appOrCard.id === 'card' && PAYMENT_CONFIG.razorpayKey && window.Razorpay) {
+      if (selectedMode === 'card' && PAYMENT_CONFIG.razorpayKey && window.Razorpay) {
         modal.remove();
         const rzp = new window.Razorpay({
           key: PAYMENT_CONFIG.razorpayKey,
@@ -245,7 +218,7 @@
           name: 'PerGenie Pro',
           description: 'Monthly Subscription',
           handler: function() {
-            if (typeof showPgToast === 'function') showPgToast('PerGenie Pro Activated!', 'Card subscription active');
+            if (typeof showPgToast === 'function') showPgToast('PerGenie Pro Activated!', 'Subscription active');
           }
         });
         rzp.open();
@@ -253,275 +226,233 @@
       }
 
       modal.remove();
-      if (typeof showPgToast === 'function') showPgToast('Opening ' + appOrCard.name + '...', 'PerGenie Pro ₹' + price + '/month');
+      if (typeof showPgToast === 'function') showPgToast('Opening Installed UPI Apps...', 'Select your payment app');
       setTimeout(() => {
-        window.location.href = appOrCard.uri || ('upi://pay?' + baseQuery);
-      }, 250);
+        window.location.href = systemUpiIntent;
+      }, 220);
     }
 
+    // STEP 1: Main Subscription Screen (Half-screen height + Crisp Official Logos)
     function renderStep1MainSheet() {
-      sheet.style.marginTop = '0';
-      sheet.style.borderRadius = '24px 24px 0 0';
       sheet.style.background = T.sheetBg;
+      const methodLabel = selectedMode === 'card' ? 'Credit / Debit Card' : 'UPI (All Installed Phone Apps)';
       sheet.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:space-between;padding:15px 20px;border-bottom:1px solid ' + T.border + ';">' +
-          '<div style="display:flex;align-items:center;gap:9px;">' +
-            PLAY_SMALL_SVG +
-            '<span style="font-size:16px;font-weight:500;color:' + T.heading + ';">Google Play</span>' +
-          '</div>' +
-          '<button type="button" id="pgS1Close" style="background:transparent;border:none;color:' + T.subText + ';font-size:19px;cursor:pointer;padding:2px 6px;">✕</button>' +
-        '</div>' +
-
-        '<div style="padding:18px 20px 22px;">' +
-          '<div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">' +
-            PERGENIE_P_LOGO_SVG +
-            '<div>' +
-              '<div style="font-size:18px;font-weight:700;letter-spacing:-0.01em;color:' + T.heading + ';">PerGenie Pro</div>' +
-              '<div style="font-size:13px;color:' + T.subText + ';margin-top:1px;">PerGenie</div>' +
+        '<div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid ' + T.border + ';">' +
+            '<div style="display:flex;align-items:center;gap:9px;">' +
+              PLAY_SMALL_SVG +
+              '<span style="font-size:16px;font-weight:500;color:' + T.heading + ';">Google Play</span>' +
             '</div>' +
+            '<button type="button" id="pgS1Close" style="background:transparent;border:none;color:' + T.subText + ';font-size:19px;cursor:pointer;padding:2px 6px;">✕</button>' +
           '</div>' +
 
-          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">' +
-            '<span style="font-size:15px;font-weight:500;color:' + T.heading + ';">Starting today</span>' +
-            '<span style="font-size:15px;font-weight:600;color:' + T.heading + ';">₹' + price + '.00/month</span>' +
-          '</div>' +
-
-          '<div style="font-size:12.5px;color:' + T.subText + ';margin-bottom:14px;">See included tax ⓘ</div>' +
-          '<div style="font-size:13px;color:' + T.text + ';line-height:1.45;padding-bottom:16px;border-bottom:1px solid ' + T.border + ';">' +
-            'Cancel at any time in Subscriptions on Google Play' +
-          '</div>' +
-
-          '<div id="pgS1SelectedRow" style="display:flex;align-items:center;justify-content:space-between;padding:15px 0;cursor:pointer;">' +
-            '<div style="display:flex;align-items:center;gap:14px;">' +
-              renderWhiteBoxAppBadge(selectedApp) +
-              '<span style="font-size:14.5px;font-weight:500;color:' + T.heading + ';">UPI: ' + selectedApp.name + '</span>' +
-            '</div>' +
-            '<span style="width:20px;height:20px;border-radius:50%;background:' + T.checkBg + ';color:' + T.checkFg + ';display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;">✓</span>' +
-          '</div>' +
-
-          '<div style="display:flex;align-items:flex-start;gap:14px;padding:10px 0 16px;">' +
-            '<div style="width:40px;height:25px;border-radius:4px;border:1px solid ' + T.border + ';display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:' + T.heading + ';flex-shrink:0;margin-top:2px;">UPI▸</div>' +
-            '<div>' +
-              '<div style="font-size:14px;font-weight:500;color:' + T.heading + ';margin-bottom:3px;">Pay with UPI</div>' +
-              '<div style="font-size:12px;color:' + T.subText + ';line-height:1.42;">' +
-                'Pay directly via UPI to ' + upiId + ' with instant activation.' +
+          '<div style="padding:20px 20px 10px;">' +
+            '<div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">' +
+              PERGENIE_P_LOGO_SVG +
+              '<div>' +
+                '<div style="font-size:18.5px;font-weight:700;color:' + T.heading + ';">PerGenie Pro</div>' +
+                '<div style="font-size:13px;color:' + T.subText + ';margin-top:1px;">' + (userEmail || 'PerGenie Account') + '</div>' +
               '</div>' +
             '</div>' +
+
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">' +
+              '<span style="font-size:15px;font-weight:500;color:' + T.heading + ';">Starting today</span>' +
+              '<span style="font-size:15.5px;font-weight:700;color:' + T.heading + ';">₹' + price + '.00/month</span>' +
+            '</div>' +
+
+            '<div style="font-size:12.5px;color:' + T.subText + ';margin-bottom:14px;">See included tax ⓘ</div>' +
+            '<div style="font-size:13px;color:' + T.text + ';line-height:1.45;padding-bottom:16px;border-bottom:1px solid ' + T.border + ';">' +
+              'Cancel at any time in Subscriptions on Google Play' +
+            '</div>' +
+
+            /* Selected Payment Row with White Box Badge */
+            '<div id="pgS1SelectedRow" style="display:flex;align-items:center;justify-content:space-between;padding:15px 0;cursor:pointer;">' +
+              '<div style="display:flex;align-items:center;gap:14px;">' +
+                '<div style="width:42px;height:26px;border-radius:5px;background:#ffffff;border:1px solid #dadce0;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#0f172a;">' + (selectedMode === 'card' ? 'CARD' : 'UPI▸') + '</div>' +
+                '<span style="font-size:14.5px;font-weight:500;color:' + T.heading + ';">' + methodLabel + '</span>' +
+              '</div>' +
+              '<span style="width:20px;height:20px;border-radius:50%;background:' + T.accent + ';color:' + T.accentText + ';display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;">✓</span>' +
+            '</div>' +
+
+            '<button type="button" id="pgViewAllMethodsBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:14px 0;border:none;border-top:1px solid ' + T.border + ';border-bottom:1px solid ' + T.border + ';background:transparent;color:' + T.heading + ';font-size:14px;font-weight:500;cursor:pointer;text-align:left;">' +
+              '<span style="width:42px;display:inline-flex;justify-content:center;color:' + T.subText + ';">' +
+                '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>' +
+              '</span>' +
+              '<span>View all payment methods</span>' +
+            '</button>' +
           '</div>' +
+        '</div>' +
 
-          '<button type="button" id="pgViewAllMethodsBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:13px 0;border:none;border-top:1px solid ' + T.border + ';border-bottom:1px solid ' + T.border + ';background:transparent;color:' + T.heading + ';font-size:14px;font-weight:500;cursor:pointer;text-align:left;">' +
-            '<span style="width:40px;display:inline-flex;justify-content:center;color:' + T.subText + ';">' +
-              '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>' +
-            '</span>' +
-            '<span>View all payment methods</span>' +
-          '</button>' +
-
-          '<div style="font-size:11.5px;color:' + T.subText + ';line-height:1.45;margin:14px 0 18px;">' +
-            'By tapping \'Subscribe\', you agree that your subscription automatically renews until cancelled. We\'ll notify you if your price changes, as described in the Google Play Terms of Service.' +
+        '<div style="padding:12px 20px 24px;">' +
+          '<div style="font-size:11.5px;color:' + T.subText + ';line-height:1.45;margin-bottom:16px;">' +
+            'By tapping \'Subscribe\', you agree that your subscription automatically renews until cancelled. Pay directly to ' + upiId + '.' +
           '</div>' +
-
-          '<button type="button" id="pgMainSubscribeBtn" style="width:100%;padding:13px;border-radius:999px;border:none;background:' + T.accent + ';color:' + T.accentText + ';font-size:14.5px;font-weight:700;cursor:pointer;">Subscribe</button>' +
+          '<button type="button" id="pgMainSubscribeBtn" style="width:100%;padding:14px;border-radius:999px;border:none;background:' + T.accent + ';color:' + T.accentText + ';font-size:15px;font-weight:700;cursor:pointer;">Subscribe</button>' +
         '</div>';
 
       document.getElementById('pgS1Close').onclick = () => modal.remove();
-      document.getElementById('pgS1SelectedRow').onclick = () => renderStep2AllMethods();
-      document.getElementById('pgViewAllMethodsBtn').onclick = () => renderStep2AllMethods();
-      document.getElementById('pgMainSubscribeBtn').onclick = () => renderStep3AuthChoice();
+      document.getElementById('pgS1SelectedRow').onclick = () => animateSheetTransition(renderStep2PaymentOptions);
+      document.getElementById('pgViewAllMethodsBtn').onclick = () => animateSheetTransition(renderStep2PaymentOptions);
+      document.getElementById('pgMainSubscribeBtn').onclick = () => animateSheetTransition(renderStep3AuthChoice);
     }
-        function renderStep2AllMethods() {
-      const visibleApps = moreExpanded ? [...primaryApps, ...extraAndroidApps] : primaryApps;
-      const showMoreOption = isAndroidDevice && extraAndroidApps.length > 0 && !moreExpanded;
 
+    // STEP 2: Clean Native Payment Options (Uses Phone's Own Real Installed UPI Chooser - Zero Fake SVGs!)
+    function renderStep2PaymentOptions() {
       sheet.innerHTML =
-        '<div style="display:flex;align-items:center;gap:14px;padding:15px 20px;border-bottom:1px solid ' + T.border + ';">' +
-          '<button type="button" id="pgS2Back" style="background:transparent;border:none;color:' + T.heading + ';font-size:20px;cursor:pointer;padding:0 4px;">←</button>' +
-          '<div>' +
-            '<div style="font-size:16.5px;font-weight:500;color:' + T.heading + ';">Payment methods</div>' +
-            '<div style="font-size:12px;color:' + T.subText + ';">' + userEmail + '</div>' +
+        '<div>' +
+          '<div style="display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid ' + T.border + ';">' +
+            '<button type="button" id="pgS2Back" style="background:transparent;border:none;color:' + T.heading + ';font-size:20px;cursor:pointer;padding:0 4px;">←</button>' +
+            '<div>' +
+              '<div style="font-size:16.5px;font-weight:500;color:' + T.heading + ';">Payment methods</div>' +
+              (userEmail ? '<div style="font-size:12px;color:' + T.subText + ';">' + userEmail + '</div>' : '') +
+            '</div>' +
+          '</div>' +
+
+          '<div style="padding:16px 20px;">' +
+            '<div style="font-size:13px;font-weight:500;color:' + T.subText + ';margin-bottom:14px;">Choose how you want to pay</div>' +
+
+            '<button type="button" id="pgSelectNativeUpiBtn" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:14px;border-radius:14px;border:1.5px solid ' + (selectedMode === 'upi' ? T.accent : T.border) + ';background:' + T.cardBg + ';color:' + T.heading + ';margin-bottom:12px;cursor:pointer;text-align:left;">' +
+              '<div style="display:flex;align-items:center;gap:14px;">' +
+                '<div style="width:42px;height:28px;border-radius:6px;background:#ffffff;border:1px solid #dadce0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#0f172a;">UPI▸</div>' +
+                '<div>' +
+                  '<div style="font-size:14.5px;font-weight:600;">Pay with any UPI App</div>' +
+                  '<div style="font-size:12px;color:' + T.subText + ';">Opens your phone\'s real installed UPI apps</div>' +
+                '</div>' +
+              '</div>' +
+              (selectedMode === 'upi' ? '<span style="color:' + T.accent + ';font-weight:900;">✓</span>' : '') +
+            '</button>' +
+
+            '<button type="button" id="pgSelectCardBtn" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:14px;border-radius:14px;border:1.5px solid ' + (selectedMode === 'card' ? T.accent : T.border) + ';background:' + T.cardBg + ';color:' + T.heading + ';cursor:pointer;text-align:left;">' +
+              '<div style="display:flex;align-items:center;gap:14px;">' +
+                '<div style="width:42px;height:28px;border-radius:6px;background:#ffffff;border:1px solid #dadce0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#1a73e8;">CARD</div>' +
+                '<div>' +
+                  '<div style="font-size:14.5px;font-weight:600;">Add Credit / Debit Card</div>' +
+                  '<div style="font-size:12px;color:' + T.subText + ';">VISA • Mastercard • RuPay</div>' +
+                '</div>' +
+              '</div>' +
+              (selectedMode === 'card' ? '<span style="color:' + T.accent + ';font-weight:900;">✓</span>' : '') +
+            '</button>' +
           '</div>' +
         '</div>' +
 
-        '<div style="padding:8px 20px 24px;">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid ' + T.border + ';">' +
-            '<div style="display:flex;align-items:center;gap:14px;">' +
-              renderWhiteBoxAppBadge(selectedApp) +
-              '<span style="font-size:14.5px;font-weight:500;color:' + T.heading + ';">UPI: ' + selectedApp.name + '</span>' +
-            '</div>' +
-            '<span style="width:20px;height:20px;border-radius:50%;background:' + T.checkBg + ';color:' + T.checkFg + ';display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;">✓</span>' +
-          '</div>' +
-
-          '<div style="font-size:13px;font-weight:500;color:' + T.subText + ';margin:16px 0 12px;">Add payment method to your Google Account</div>' +
-
-          '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;">' +
-            '<div style="display:flex;align-items:flex-start;gap:14px;">' +
-              '<div style="width:40px;height:25px;border-radius:4px;border:1px solid ' + T.border + ';display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:' + T.heading + ';flex-shrink:0;margin-top:2px;">UPI▸</div>' +
-              '<div>' +
-                '<div style="font-size:14px;font-weight:500;color:' + T.heading + ';margin-bottom:3px;">Pay with UPI</div>' +
-                '<div style="font-size:11.5px;color:' + T.subText + ';line-height:1.4;">Tap to select your preferred UPI payment app.</div>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-
-          '<div id="pgUpiAppsScrollList" style="display:flex;flex-direction:column;gap:4px;max-height:290px;overflow-y:auto;padding-left:8px;margin-bottom:10px;">' +
-            visibleApps.map(app =>
-              '<button type="button" class="pg-select-upi-item" data-app-id="' + app.id + '" style="width:100%;display:flex;align-items:center;gap:16px;padding:10px 8px;border-radius:12px;border:none;background:' + (selectedApp.id === app.id ? T.cardBg : 'transparent') + ';color:' + T.heading + ';font-size:14.5px;font-weight:500;cursor:pointer;text-align:left;">' +
-                app.svg +
-                '<span>' + app.name + '</span>' +
-              '</button>'
-            ).join('') +
-
-            (showMoreOption
-              ? '<button type="button" id="pgMoreUpiAppsBtn" style="width:100%;display:flex;align-items:center;gap:16px;padding:10px 8px;border-radius:12px;border:none;background:transparent;color:' + T.heading + ';font-size:14.5px;font-weight:500;cursor:pointer;text-align:left;">' +
-                  '<span style="width:36px;height:36px;border-radius:50%;border:1.5px solid ' + T.subText + ';display:inline-flex;align-items:center;justify-content:center;color:' + T.subText + ';letter-spacing:2px;font-weight:900;">•••</span>' +
-                  '<span>More options</span>' +
-                '</button>'
-              : ''
-            ) +
-          '</div>' +
-
-          '<button type="button" id="pgAddCardMethodBtn" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:14px 4px;border:none;border-top:1px solid ' + T.border + ';background:transparent;color:' + T.heading + ';font-size:14px;font-weight:500;cursor:pointer;">' +
-            '<div style="display:flex;align-items:center;gap:14px;">' +
-              '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="' + T.subText + '" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>' +
-              '<span>Add card</span>' +
-            '</div>' +
-            '<div style="display:flex;align-items:center;gap:5px;">' +
-              '<span style="padding:2px 5px;border-radius:3px;background:#1a1f71;color:#fff;font-size:9px;font-weight:900;">VISA</span>' +
-              '<span style="padding:2px 5px;border-radius:3px;background:#eb001b;color:#fff;font-size:9px;font-weight:900;">MC</span>' +
-              '<span style="padding:2px 5px;border-radius:3px;background:#097969;color:#fff;font-size:9px;font-weight:900;">RuPay</span>' +
-              '<span style="font-size:11px;color:' + T.subText + ';">+ more</span>' +
-            '</div>' +
-          '</button>' +
+        '<div style="padding:12px 20px 24px;">' +
+          '<button type="button" id="pgConfirmMethodBtn" style="width:100%;padding:13px;border-radius:999px;border:none;background:' + T.accent + ';color:' + T.accentText + ';font-size:14.5px;font-weight:700;cursor:pointer;">Continue</button>' +
         '</div>';
 
-      document.getElementById('pgS2Back').onclick = () => renderStep1MainSheet();
-
-      sheet.querySelectorAll('.pg-select-upi-item').forEach(btn => {
-        btn.onclick = () => {
-          const all = [...primaryApps, ...extraAndroidApps];
-          const found = all.find(a => a.id === btn.dataset.appId);
-          if (found) selectedApp = found;
-          renderStep1MainSheet();
-        };
-      });
-
-      const moreBtn = document.getElementById('pgMoreUpiAppsBtn');
-      if (moreBtn) {
-        moreBtn.onclick = () => {
-          moreExpanded = true;
-          renderStep2AllMethods();
-          const sc = document.getElementById('pgUpiAppsScrollList');
-          if (sc) sc.scrollTop = sc.scrollHeight;
-        };
-      }
-
-      document.getElementById('pgAddCardMethodBtn').onclick = () => {
-        selectedApp = {
-          id: 'card',
-          name: 'Credit / Debit Card',
-          uri: 'upi://pay?' + baseQuery,
-          miniSvg: '<svg width="20" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2.4"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>'
-        };
-        renderStep1MainSheet();
-      };
+      document.getElementById('pgS2Back').onclick = () => animateSheetTransition(renderStep1MainSheet);
+      document.getElementById('pgSelectNativeUpiBtn').onclick = () => { selectedMode = 'upi'; renderStep2PaymentOptions(); };
+      document.getElementById('pgSelectCardBtn').onclick = () => { selectedMode = 'card'; renderStep2PaymentOptions(); };
+      document.getElementById('pgConfirmMethodBtn').onclick = () => animateSheetTransition(renderStep1MainSheet);
     }
 
+    // STEP 3: Fingerprint or Password Choice Screen
     function renderStep3AuthChoice() {
       sheet.innerHTML =
-        '<div style="padding:20px 20px 26px;">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">' +
+        '<div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;padding:18px 20px 14px;border-bottom:1px solid ' + T.border + ';">' +
             '<span style="font-size:16px;font-weight:600;color:' + T.heading + ';">Confirm authentication</span>' +
             '<button type="button" id="pgS3Close" style="background:transparent;border:none;color:' + T.subText + ';font-size:18px;cursor:pointer;">✕</button>' +
           '</div>' +
-          '<div style="font-size:13px;color:' + T.subText + ';margin-bottom:16px;">Verify your Google Play purchase for <strong>' + userEmail + '</strong></div>' +
+          '<div style="padding:18px 20px;">' +
+            '<div style="font-size:13px;color:' + T.subText + ';margin-bottom:18px;">Verify your purchase' + (userEmail ? (' for <strong style="color:' + T.heading + ';">' + userEmail + '</strong>') : '') + '</div>' +
 
-          '<button type="button" id="pgChooseFingerprintBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;border:1px solid ' + T.border + ';background:' + T.cardBg + ';color:' + T.heading + ';margin-bottom:10px;cursor:pointer;text-align:left;">' +
-            '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + T.accent + '" stroke-width="2"><path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>' +
-            '<div>' +
-              '<div style="font-size:14.5px;font-weight:600;">Use Fingerprint</div>' +
-              '<div style="font-size:12px;color:' + T.subText + ';">Touch sensor to verify &amp; pay directly</div>' +
-            '</div>' +
-          '</button>' +
+            '<button type="button" id="pgChooseFingerprintBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:15px;border-radius:14px;border:1px solid ' + T.border + ';background:' + T.cardBg + ';color:' + T.heading + ';margin-bottom:12px;cursor:pointer;text-align:left;">' +
+              '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="' + T.accent + '" stroke-width="2"><path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>' +
+              '<div>' +
+                '<div style="font-size:15px;font-weight:600;">Use Fingerprint</div>' +
+                '<div style="font-size:12px;color:' + T.subText + ';">Touch sensor to verify &amp; pay directly</div>' +
+              '</div>' +
+            '</button>' +
 
-          '<button type="button" id="pgChoosePasswordBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;border:1px solid ' + T.border + ';background:' + T.cardBg + ';color:' + T.heading + ';cursor:pointer;text-align:left;">' +
-            '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + T.subText + '" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' +
-            '<div>' +
-              '<div style="font-size:14.5px;font-weight:600;">Use Google Account Password</div>' +
-              '<div style="font-size:12px;color:' + T.subText + ';">Enter password to complete purchase</div>' +
-            '</div>' +
-          '</button>' +
-        '</div>';
+            '<button type="button" id="pgChoosePasswordBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:15px;border-radius:14px;border:1px solid ' + T.border + ';background:' + T.cardBg + ';color:' + T.heading + ';cursor:pointer;text-align:left;">' +
+              '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="' + T.subText + '" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' +
+              '<div>' +
+                '<div style="font-size:15px;font-weight:600;">Use Account Password</div>' +
+                '<div style="font-size:12px;color:' + T.subText + ';">Enter password to complete purchase</div>' +
+              '</div>' +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div></div>';
 
-      document.getElementById('pgS3Close').onclick = () => renderStep1MainSheet();
-      document.getElementById('pgChooseFingerprintBtn').onclick = () => renderStep4CustomFingerprintScreen();
-      document.getElementById('pgChoosePasswordBtn').onclick = () => renderStep4PasswordScreen();
+      document.getElementById('pgS3Close').onclick = () => animateSheetTransition(renderStep1MainSheet);
+      document.getElementById('pgChooseFingerprintBtn').onclick = () => animateSheetTransition(renderStep4CustomFingerprintScreen);
+      document.getElementById('pgChoosePasswordBtn').onclick = () => animateSheetTransition(renderStep4PasswordScreen);
     }
 
+    // STEP 4: Custom Google Play Store Fingerprint Verification Screen (Half-Screen + Real Logged-In Gmail)
     function renderStep4CustomFingerprintScreen() {
-      sheet.style.marginTop = '38px';
-      sheet.style.borderRadius = '28px 28px 0 0';
       sheet.style.background = '#18191c';
       sheet.innerHTML =
-        '<div style="padding:18px 22px 32px;text-align:center;">' +
-          '<div style="display:flex;align-items:center;justify-content:flex-start;margin-bottom:10px;">' +
-            '<button type="button" id="pgFpBackBtn" style="background:transparent;border:none;color:#4285f4;font-size:15px;font-weight:600;cursor:pointer;padding:4px 2px;">Back</button>' +
+        '<div style="padding:20px 22px 34px;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:space-between;">' +
+          '<div style="display:flex;align-items:center;justify-content:flex-start;">' +
+            '<button type="button" id="pgFpBackBtn" style="background:transparent;border:none;color:#4285f4;font-size:15.5px;font-weight:600;cursor:pointer;padding:4px 2px;">Back</button>' +
           '</div>' +
-          '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:20px;">' +
-            PLAY_STORE_SVG +
-            '<div style="font-size:13px;font-weight:500;color:rgba(255,255,255,0.78);margin-top:6px;">Google Play Store</div>' +
+
+          '<div style="margin:8px 0;">' +
+            '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:20px;">' +
+              PLAY_STORE_SVG +
+              '<div style="font-size:13.5px;font-weight:500;color:rgba(255,255,255,0.78);margin-top:7px;">Google Play Store</div>' +
+            '</div>' +
+
+            '<div style="font-size:22px;font-weight:700;color:#ffffff;margin-bottom:6px;">Verify purchase</div>' +
+            (userEmail ? '<div style="font-size:13.5px;color:rgba(255,255,255,0.76);margin-bottom:28px;">' + userEmail + '</div>' : '<div style="margin-bottom:24px;"></div>') +
+
+            '<button type="button" id="pgTriggerBioFingerBtn" style="width:78px;height:78px;border-radius:50%;border:1.5px solid rgba(138,180,248,0.45);background:rgba(138,180,248,0.12);color:#8ab4f8;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 30px rgba(66,133,244,0.3);">' +
+              '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>' +
+            '</button>' +
+            '<div id="pgBioStatusTxt" style="font-size:13px;color:rgba(255,255,255,0.74);margin-top:14px;">Touch the fingerprint sensor</div>' +
           '</div>' +
-          '<div style="font-size:21px;font-weight:700;color:#ffffff;margin-bottom:5px;">Verify purchase</div>' +
-          '<div style="font-size:13px;color:rgba(255,255,255,0.74);margin-bottom:26px;">' + userEmail + '</div>' +
-          '<button type="button" id="pgTriggerBioFingerBtn" style="width:74px;height:74px;border-radius:50%;border:1.5px solid rgba(138,180,248,0.45);background:rgba(138,180,248,0.12);color:#8ab4f8;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 28px rgba(66,133,244,0.28);">' +
-            '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>' +
-          '</button>' +
-          '<div id="pgBioStatusTxt" style="font-size:12.5px;color:rgba(255,255,255,0.72);margin-top:12px;">Touch the fingerprint sensor</div>' +
+
+          '<div></div>' +
         '</div>';
 
-      document.getElementById('pgFpBackBtn').onclick = () => renderStep3AuthChoice();
+      document.getElementById('pgFpBackBtn').onclick = () => animateSheetTransition(renderStep3AuthChoice);
 
       const runFingerVerify = async () => {
         const st = document.getElementById('pgBioStatusTxt');
         if (st) st.textContent = 'Verifying fingerprint...';
         const verified = await triggerRealFingerprintAuth(userEmail);
         if (verified) {
-          if (st) st.textContent = 'Verified! Launching ' + selectedApp.name + '...';
-          launchDirectPayment(selectedApp);
+          if (st) st.textContent = 'Verified! Opening payment apps...';
+          launchDirectPayment();
         } else {
-          if (st) st.textContent = 'Fingerprint not recognized. Tap sensor to try again.';
+          if (st) st.textContent = 'Touch the fingerprint icon above to verify';
         }
       };
 
       document.getElementById('pgTriggerBioFingerBtn').onclick = runFingerVerify;
-      setTimeout(runFingerVerify, 300);
+      setTimeout(runFingerVerify, 320);
     }
 
     function renderStep4PasswordScreen() {
-      sheet.style.marginTop = '38px';
-      sheet.style.borderRadius = '28px 28px 0 0';
       sheet.style.background = '#18191c';
       sheet.innerHTML =
-        '<div style="padding:18px 22px 28px;text-align:center;">' +
-          '<div style="display:flex;align-items:center;justify-content:flex-start;margin-bottom:10px;">' +
-            '<button type="button" id="pgPwdBackBtn" style="background:transparent;border:none;color:#4285f4;font-size:15px;font-weight:600;cursor:pointer;">Back</button>' +
+        '<div style="padding:20px 22px 30px;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:space-between;">' +
+          '<div style="display:flex;align-items:center;justify-content:flex-start;">' +
+            '<button type="button" id="pgPwdBackBtn" style="background:transparent;border:none;color:#4285f4;font-size:15.5px;font-weight:600;cursor:pointer;">Back</button>' +
           '</div>' +
-          '<div style="display:flex;flex-direction:column;align-items:center;margin-bottom:16px;">' +
-            PLAY_STORE_SVG +
-            '<div style="font-size:13px;font-weight:500;color:rgba(255,255,255,0.78);margin-top:6px;">Google Play Store</div>' +
+          '<div>' +
+            '<div style="display:flex;flex-direction:column;align-items:center;margin-bottom:18px;">' +
+              PLAY_STORE_SVG +
+              '<div style="font-size:13.5px;font-weight:500;color:rgba(255,255,255,0.78);margin-top:7px;">Google Play Store</div>' +
+            '</div>' +
+            '<div style="font-size:21px;font-weight:700;color:#ffffff;margin-bottom:5px;">Verify purchase</div>' +
+            (userEmail ? '<div style="font-size:13.5px;color:rgba(255,255,255,0.76);margin-bottom:20px;">' + userEmail + '</div>' : '<div style="margin-bottom:16px;"></div>') +
+            '<input id="pgAccPwdInp" type="password" placeholder="Enter your password" style="width:100%;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:#25262b;color:#fff;font-size:14.5px;margin-bottom:14px;outline:none;"/>' +
+            '<button type="button" id="pgVerifyPwdSubmitBtn" style="width:100%;padding:13.5px;border-radius:999px;border:none;background:#8ab4f8;color:#18191c;font-size:15px;font-weight:700;cursor:pointer;">Verify &amp; Pay</button>' +
           '</div>' +
-          '<div style="font-size:20px;font-weight:700;color:#ffffff;margin-bottom:4px;">Verify purchase</div>' +
-          '<div style="font-size:13px;color:rgba(255,255,255,0.74);margin-bottom:18px;">' + userEmail + '</div>' +
-          '<input id="pgAccPwdInp" type="password" placeholder="Enter your password" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:#25262b;color:#fff;font-size:14px;margin-bottom:14px;outline:none;"/>' +
-          '<button type="button" id="pgVerifyPwdSubmitBtn" style="width:100%;padding:13px;border-radius:999px;border:none;background:#8ab4f8;color:#18191c;font-size:14.5px;font-weight:700;cursor:pointer;">Verify &amp; Pay</button>' +
+          '<div></div>' +
         '</div>';
 
-      document.getElementById('pgPwdBackBtn').onclick = () => renderStep3AuthChoice();
+      document.getElementById('pgPwdBackBtn').onclick = () => animateSheetTransition(renderStep3AuthChoice);
       document.getElementById('pgVerifyPwdSubmitBtn').onclick = () => {
         const pwd = (document.getElementById('pgAccPwdInp').value || '').trim();
         if (pwd.length < 4) {
           if (typeof showPgToast === 'function') showPgToast('Enter Password', 'Please enter your account password');
           return;
         }
-        launchDirectPayment(selectedApp);
+        launchDirectPayment();
       };
     }
 
