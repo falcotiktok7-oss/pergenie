@@ -452,6 +452,11 @@
 
     const style = document.createElement('style');
     style.textContent = `
+        aside, aside *, [class*="sidebar"], [class*="sidebar"] *, [class*="drawer"], [class*="drawer"] * {
+        -webkit-user-select: none !important;
+        user-select: none !important;
+        -webkit-touch-callout: none !important;
+      }
       .pg-hidden-x-btn {
         display: none !important;
       }
