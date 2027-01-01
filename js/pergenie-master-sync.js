@@ -206,5 +206,3 @@
     document.addEventListener('scroll', checkScrollVisibility, { passive: true, capture: true });
     setInterval(checkScrollVisibility, 600);
   })();
-  
-})();
