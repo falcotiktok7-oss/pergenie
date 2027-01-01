@@ -1,11 +1,11 @@
-/* === PERGENIE PAY: OWN BRAND CHECKOUT + VERTICAL SCROLL APPS + BIOMETRIC === */
+/* === PERGENIE PAY: CASHFREE + DODO GLOBAL + DIRECT UPI (ADMIN CONTROLLED) === */
 (function() {
   if (window.__pgRealPayLoaded) return;
   window.__pgRealPayLoaded = true;
 
   const PAYMENT_CONFIG = {
     priceINR: 99,
-    razorpayKey: '',
+    gatewayUrlOrKey: '', // Paste Dodo Payments / Cashfree Checkout URL in /admin.html
     upiId: 'pergenie@ptyes',
     payeeName: 'PerGenie Pro'
   };
@@ -63,7 +63,7 @@
   async function syncFromAdminCloud() {
     const backup = JSON.parse(localStorage.getItem('pg_site_config_backup') || '{}');
     if (backup.upiId) PAYMENT_CONFIG.upiId = backup.upiId;
-    if (backup.rzpKey) PAYMENT_CONFIG.razorpayKey = backup.rzpKey;
+    if (backup.rzpKey) PAYMENT_CONFIG.gatewayUrlOrKey = backup.rzpKey;
     if (backup.proPrice) PAYMENT_CONFIG.priceINR = Number(backup.proPrice);
 
     try {
@@ -74,7 +74,7 @@
       const d = await r.json();
       const f = d.fields || {};
       if (f.proPrice?.integerValue) PAYMENT_CONFIG.priceINR = Number(f.proPrice.integerValue);
-      if (f.rzpKey?.stringValue) PAYMENT_CONFIG.razorpayKey = f.rzpKey.stringValue;
+      if (f.rzpKey?.stringValue) PAYMENT_CONFIG.gatewayUrlOrKey = f.rzpKey.stringValue;
       if (f.upiId?.stringValue) PAYMENT_CONFIG.upiId = f.upiId.stringValue;
     } catch (e) {}
   }
@@ -119,6 +119,7 @@
 
     return '';
   }
+
   const PERGENIE_P_LOGO_SVG =
     '<div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(37,99,235,0.35);flex-shrink:0;">' +
       '<svg width="26" height="26" viewBox="0 0 24 24" fill="none">' +
@@ -156,7 +157,6 @@
       return false;
     }
   }
-
   window.activateProPreview = function() {
     window.openRealProCheckout();
   };
@@ -165,6 +165,7 @@
     await syncFromAdminCloud();
     const price = PAYMENT_CONFIG.priceINR;
     const upiId = PAYMENT_CONFIG.upiId || 'pergenie@ptyes';
+    const gw = (PAYMENT_CONFIG.gatewayUrlOrKey || '').trim();
     const userEmail = await getRealLoggedInEmail();
     const T = getThemePalette();
 
@@ -173,19 +174,24 @@
                       '&am=' + price + '&cu=INR&tn=PerGenie%20Pro';
     const allAppsIntent = 'upi://pay?' + baseQuery;
 
-    const upiApps = [
-      { id: 'phonepe', name: 'PhonePe', uri: 'phonepe://pay?' + baseQuery, bg: '#5f259f', fg: '#ffffff', tag: 'पे' },
-      { id: 'gpay', name: 'GPay', uri: 'tez://upi/pay?' + baseQuery, bg: '#1a73e8', fg: '#ffffff', tag: 'G' },
-      { id: 'paytm', name: 'Paytm', uri: 'paytmmp://pay?' + baseQuery, bg: '#00baf2', fg: '#002970', tag: 'Pay' },
-      { id: 'navi', name: 'Navi', uri: allAppsIntent, bg: '#13092b', fg: '#22c55e', tag: 'N' },
-      { id: 'mobikwik', name: 'MobiKwik', uri: allAppsIntent, bg: '#1d4ed8', fg: '#ffffff', tag: 'M' },
-      { id: 'amazon', name: 'Amazon Pay', uri: allAppsIntent, bg: '#232f3e', fg: '#ff9900', tag: 'a' },
-      { id: 'bhim', name: 'BHIM', uri: 'bhim://upi/pay?' + baseQuery, bg: '#f97316', fg: '#ffffff', tag: 'B' },
-      { id: 'cred', name: 'CRED', uri: 'credpay://upi/pay?' + baseQuery, bg: '#09090b', fg: '#ffffff', tag: 'C' },
-      { id: 'all', name: 'Other Installed Apps', uri: allAppsIntent, bg: '#334155', fg: '#ffffff', tag: 'UPI' }
+    // Supports India 0%-fee UPI apps + Global Cashfree / Dodo Checkout
+    const paymentMethods = [
+      ...(gw.startsWith('http') ? [{
+        id: 'global_gw',
+        name: 'Global Cards / Apple Pay / UPI',
+        sub: 'Cashfree / Dodo International Checkout',
+        uri: gw + (userEmail ? ((gw.includes('?') ? '&' : '?') + 'email=' + encodeURIComponent(userEmail)) : ''),
+        bg: '#16a34a',
+        fg: '#ffffff',
+        tag: 'GLB'
+      }] : []),
+      { id: 'phonepe', name: 'PhonePe', sub: '0% Fee Instant UPI', uri: 'phonepe://pay?' + baseQuery, bg: '#5f259f', fg: '#ffffff', tag: 'पे' },
+      { id: 'gpay', name: 'GPay', sub: '0% Fee Instant UPI', uri: 'tez://upi/pay?' + baseQuery, bg: '#1a73e8', fg: '#ffffff', tag: 'G' },
+      { id: 'paytm', name: 'Paytm', sub: '0% Fee Instant UPI', uri: 'paytmmp://pay?' + baseQuery, bg: '#00baf2', fg: '#002970', tag: 'Pay' },
+      { id: 'all', name: 'Other Installed UPI Apps', sub: 'BHIM • Navi • Amazon Pay • CRED', uri: allAppsIntent, bg: '#334155', fg: '#ffffff', tag: 'UPI' }
     ];
 
-    let selectedApp = upiApps[0];
+    let selectedMethod = paymentMethods[0];
 
     const oldModal = document.getElementById('pgRealPayModal');
     if (oldModal) oldModal.remove();
@@ -207,31 +213,16 @@
       sheet.classList.add('pg-billing-sheet-anim');
     }
 
-    function launchDirectPayment() {
+    function executeCheckoutRedirect() {
       localStorage.setItem('pergenie_pro', '1');
-      if (selectedApp.id === 'card' && PAYMENT_CONFIG.razorpayKey && window.Razorpay) {
-        modal.remove();
-        const rzp = new window.Razorpay({
-          key: PAYMENT_CONFIG.razorpayKey,
-          amount: price * 100,
-          currency: 'INR',
-          name: 'PerGenie Pro',
-          description: 'Monthly Subscription',
-          handler: function() {
-            if (typeof showPgToast === 'function') showPgToast('PerGenie Pro Activated!', 'Subscription active');
-          }
-        });
-        rzp.open();
-        return;
-      }
-
       modal.remove();
-      if (typeof showPgToast === 'function') showPgToast('Opening ' + selectedApp.name + '...', 'PerGenie Pay ₹' + price + '/month');
+      if (typeof showPgToast === 'function') showPgToast('Launching ' + selectedMethod.name + '...', 'PerGenie Pro ₹' + price + '/month');
       setTimeout(() => {
-        window.location.href = selectedApp.uri || allAppsIntent;
+        window.location.href = selectedMethod.uri || allAppsIntent;
       }, 220);
     }
-        // STEP 1: Own PerGenie Pay Subscription Sheet
+
+    // STEP 1: Main PerGenie Pay Subscription Sheet
     function renderStep1MainSheet() {
       sheet.style.background = T.sheetBg;
       sheet.innerHTML =
@@ -249,7 +240,7 @@
               PERGENIE_P_LOGO_SVG +
               '<div>' +
                 '<div style="font-size:18.5px;font-weight:700;color:' + T.heading + ';">PerGenie Pro</div>' +
-                '<div style="font-size:13px;color:' + T.subText + ';margin-top:1px;">' + (userEmail || 'PerGenie Account') + '</div>' +
+                '<div style="font-size:13px;color:' + T.subText + ';margin-top:1px;">' + (userEmail || 'Global & India Access') + '</div>' +
               '</div>' +
             '</div>' +
 
@@ -265,8 +256,11 @@
 
             '<div id="pgS1SelectedRow" style="display:flex;align-items:center;justify-content:space-between;padding:15px 0;cursor:pointer;">' +
               '<div style="display:flex;align-items:center;gap:14px;">' +
-                '<div style="width:42px;height:26px;border-radius:5px;background:#ffffff;border:1px solid #dadce0;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:' + selectedApp.bg + ';">' + selectedApp.tag + '</div>' +
-                '<span style="font-size:14.5px;font-weight:600;color:' + T.heading + ';">UPI: ' + selectedApp.name + '</span>' +
+                '<div style="width:42px;height:26px;border-radius:5px;background:#ffffff;border:1px solid #dadce0;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:' + selectedMethod.bg + ';">' + selectedMethod.tag + '</div>' +
+                '<div>' +
+                  '<div style="font-size:14.5px;font-weight:600;color:' + T.heading + ';">' + selectedMethod.name + '</div>' +
+                  '<div style="font-size:11.5px;color:' + T.subText + ';">' + selectedMethod.sub + '</div>' +
+                '</div>' +
               '</div>' +
               '<span style="width:20px;height:20px;border-radius:50%;background:' + T.accent + ';color:' + T.accentText + ';display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;">✓</span>' +
             '</div>' +
@@ -275,26 +269,26 @@
               '<span style="width:42px;display:inline-flex;justify-content:center;color:' + T.subText + ';">' +
                 '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>' +
               '</span>' +
-              '<span>View all payment methods</span>' +
+              '<span>View all payment methods (India &amp; Global)</span>' +
             '</button>' +
           '</div>' +
         '</div>' +
 
         '<div style="padding:12px 20px 24px;">' +
           '<div style="font-size:11.5px;color:' + T.subText + ';line-height:1.45;margin-bottom:16px;">' +
-            'By tapping \'Subscribe\', you agree to PerGenie Terms of Service. Direct payment to ' + upiId + '.' +
+            'By tapping \'Subscribe\', you agree to PerGenie Terms of Service.' +
           '</div>' +
           '<button type="button" id="pgMainSubscribeBtn" style="width:100%;padding:14px;border-radius:999px;border:none;background:' + T.accent + ';color:' + T.accentText + ';font-size:15px;font-weight:700;cursor:pointer;">Subscribe</button>' +
         '</div>';
 
       document.getElementById('pgS1Close').onclick = () => modal.remove();
-      document.getElementById('pgS1SelectedRow').onclick = () => animateTransition(renderStep2VerticalMethods);
-      document.getElementById('pgViewAllMethodsBtn').onclick = () => animateTransition(renderStep2VerticalMethods);
-      document.getElementById('pgMainSubscribeBtn').onclick = () => animateTransition(renderStep3AuthChoice);
+      document.getElementById('pgS1SelectedRow').onclick = () => animateTransition(renderStep2MethodsList);
+      document.getElementById('pgViewAllMethodsBtn').onclick = () => animateTransition(renderStep2MethodsList);
+      document.getElementById('pgMainSubscribeBtn').onclick = () => animateTransition(renderStep3FingerprintVerify);
     }
 
-    // STEP 2: Top-to-Bottom Vertical Scrolling Payment Apps List + Card Option
-    function renderStep2VerticalMethods() {
+    // STEP 2: Top-to-Bottom Scrolling Payment Methods (India 0%-Fee UPI + Global Cards)
+    function renderStep2MethodsList() {
       sheet.innerHTML =
         '<div>' +
           '<div style="display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid ' + T.border + ';">' +
@@ -305,96 +299,39 @@
             '</div>' +
           '</div>' +
 
-          '<div style="padding:16px 20px;">' +
-            '<div style="font-size:13px;font-weight:600;color:' + T.subText + ';margin-bottom:10px;">Scroll down to select UPI app</div>' +
-
-            '<div style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;padding-right:2px;margin-bottom:12px;">' +
-              upiApps.map(app =>
-                '<button type="button" class="pg-h-app-card" data-id="' + app.id + '" style="width:100%;padding:11px 14px;border-radius:14px;border:1.5px solid ' + (selectedApp.id === app.id ? T.accent : T.border) + ';background:' + T.cardBg + ';color:' + T.heading + ';display:flex;align-items:center;justify-content:space-between;cursor:pointer;text-align:left;">' +
-                  '<div style="display:flex;align-items:center;gap:13px;">' +
-                    '<div style="width:36px;height:36px;border-radius:10px;background:' + app.bg + ';color:' + app.fg + ';font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' + app.tag + '</div>' +
-                    '<span style="font-size:14px;font-weight:600;">' + app.name + '</span>' +
+          '<div style="padding:16px 20px;display:flex;flex-direction:column;gap:9px;max-height:340px;overflow-y:auto;">' +
+            paymentMethods.map(m =>
+              '<button type="button" class="pg-pay-method-row" data-id="' + m.id + '" style="width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid ' + (selectedMethod.id === m.id ? T.accent : T.border) + ';background:' + T.cardBg + ';color:' + T.heading + ';display:flex;align-items:center;justify-content:space-between;cursor:pointer;text-align:left;">' +
+                '<div style="display:flex;align-items:center;gap:13px;">' +
+                  '<div style="width:38px;height:38px;border-radius:10px;background:' + m.bg + ';color:' + m.fg + ';font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' + m.tag + '</div>' +
+                  '<div>' +
+                    '<div style="font-size:14px;font-weight:600;">' + m.name + '</div>' +
+                    '<div style="font-size:11.5px;color:' + T.subText + ';">' + m.sub + '</div>' +
                   '</div>' +
-                  (selectedApp.id === app.id ? '<span style="color:' + T.accent + ';font-weight:900;font-size:15px;">✓</span>' : '<span style="color:' + T.subText + ';">›</span>') +
-                '</button>'
-              ).join('') +
-            '</div>' +
-
-            '<button type="button" id="pgOpenPhoneSystemAppsBtn" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-radius:14px;border:1px solid ' + T.border + ';background:' + T.cardBg + ';color:' + T.heading + ';font-size:13.5px;font-weight:600;margin-bottom:10px;cursor:pointer;">' +
-              '<span>Open Phone\'s Installed Apps List</span>' +
-              '<span style="color:' + T.accent + ';">›</span>' +
-            '</button>' +
-
-            '<button type="button" id="pgSelectCardBtn" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-radius:14px;border:1.5px solid ' + (selectedApp.id === 'card' ? T.accent : T.border) + ';background:' + T.cardBg + ';color:' + T.heading + ';font-size:13.5px;font-weight:600;cursor:pointer;">' +
-              '<span>Credit / Debit Card (VISA • MC • RuPay)</span>' +
-              (selectedApp.id === 'card' ? '<span style="color:' + T.accent + ';font-weight:900;">✓</span>' : '') +
-            '</button>' +
+                '</div>' +
+                (selectedMethod.id === m.id ? '<span style="color:' + T.accent + ';font-weight:900;font-size:15px;">✓</span>' : '<span style="color:' + T.subText + ';">›</span>') +
+              '</button>'
+            ).join('') +
           '</div>' +
         '</div>' +
 
         '<div style="padding:12px 20px 24px;">' +
-          '<button type="button" id="pgConfirmMethodBtn" style="width:100%;padding:13.5px;border-radius:999px;border:none;background:' + T.accent + ';color:' + T.accentText + ';font-size:14.5px;font-weight:700;cursor:pointer;">Continue with ' + selectedApp.name + '</button>' +
+          '<button type="button" id="pgConfirmMethodBtn" style="width:100%;padding:13.5px;border-radius:999px;border:none;background:' + T.accent + ';color:' + T.accentText + ';font-size:14.5px;font-weight:700;cursor:pointer;">Continue with ' + selectedMethod.name + '</button>' +
         '</div>';
 
       document.getElementById('pgS2Back').onclick = () => animateTransition(renderStep1MainSheet);
-
-      sheet.querySelectorAll('.pg-h-app-card').forEach(btn => {
+      sheet.querySelectorAll('.pg-pay-method-row').forEach(btn => {
         btn.onclick = () => {
-          const found = upiApps.find(a => a.id === btn.dataset.id);
-          if (found) selectedApp = found;
-          renderStep2VerticalMethods();
+          const found = paymentMethods.find(x => x.id === btn.dataset.id);
+          if (found) selectedMethod = found;
+          renderStep2MethodsList();
         };
       });
-
-      document.getElementById('pgOpenPhoneSystemAppsBtn').onclick = () => {
-        selectedApp = { id: 'all', name: 'Installed UPI App', uri: allAppsIntent, bg: '#2563eb', fg: '#ffffff', tag: 'UPI' };
-        animateTransition(renderStep1MainSheet);
-      };
-
-      document.getElementById('pgSelectCardBtn').onclick = () => {
-        selectedApp = { id: 'card', name: 'Credit / Debit Card', uri: allAppsIntent, bg: '#1d4ed8', fg: '#ffffff', tag: 'CARD' };
-        renderStep2VerticalMethods();
-      };
-
       document.getElementById('pgConfirmMethodBtn').onclick = () => animateTransition(renderStep1MainSheet);
     }
-        // STEP 3: Fingerprint or Password Choice Screen
-    function renderStep3AuthChoice() {
-      sheet.innerHTML =
-        '<div>' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;padding:18px 20px 14px;border-bottom:1px solid ' + T.border + ';">' +
-            '<span style="font-size:16px;font-weight:600;color:' + T.heading + ';">Confirm authentication</span>' +
-            '<button type="button" id="pgS3Close" style="background:transparent;border:none;color:' + T.subText + ';font-size:18px;cursor:pointer;">✕</button>' +
-          '</div>' +
-          '<div style="padding:18px 20px;">' +
-            '<div style="font-size:13px;color:' + T.subText + ';margin-bottom:18px;">Verify your PerGenie purchase' + (userEmail ? (' for <strong style="color:' + T.heading + ';">' + userEmail + '</strong>') : '') + '</div>' +
 
-            '<button type="button" id="pgChooseFingerprintBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:15px;border-radius:14px;border:1px solid ' + T.border + ';background:' + T.cardBg + ';color:' + T.heading + ';margin-bottom:12px;cursor:pointer;text-align:left;">' +
-              '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="' + T.accent + '" stroke-width="2"><path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>' +
-              '<div>' +
-                '<div style="font-size:15px;font-weight:600;">Use Fingerprint</div>' +
-                '<div style="font-size:12px;color:' + T.subText + ';">Touch sensor to verify &amp; pay directly</div>' +
-              '</div>' +
-            '</button>' +
-
-            '<button type="button" id="pgChoosePasswordBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:15px;border-radius:14px;border:1px solid ' + T.border + ';background:' + T.cardBg + ';color:' + T.heading + ';cursor:pointer;text-align:left;">' +
-              '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="' + T.subText + '" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' +
-              '<div>' +
-                '<div style="font-size:15px;font-weight:600;">Use PerGenie Password</div>' +
-                '<div style="font-size:12px;color:' + T.subText + ';">Enter password to complete purchase</div>' +
-              '</div>' +
-            '</button>' +
-          '</div>' +
-        '</div>' +
-        '<div></div>';
-
-      document.getElementById('pgS3Close').onclick = () => animateTransition(renderStep1MainSheet);
-      document.getElementById('pgChooseFingerprintBtn').onclick = () => animateTransition(renderStep4CustomFingerprintScreen);
-      document.getElementById('pgChoosePasswordBtn').onclick = () => animateTransition(renderStep4PasswordScreen);
-    }
-
-    // STEP 4: Own PerGenie Pay Fingerprint Verification Screen
-    function renderStep4CustomFingerprintScreen() {
+    // STEP 3: Fingerprint Biometric Verification Screen
+    function renderStep3FingerprintVerify() {
       sheet.style.background = '#14161c';
       sheet.innerHTML =
         '<div style="padding:20px 22px 34px;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:space-between;">' +
@@ -420,15 +357,15 @@
           '<div></div>' +
         '</div>';
 
-      document.getElementById('pgFpBackBtn').onclick = () => animateTransition(renderStep3AuthChoice);
+      document.getElementById('pgFpBackBtn').onclick = () => animateTransition(renderStep1MainSheet);
 
       const runFingerVerify = async () => {
         const st = document.getElementById('pgBioStatusTxt');
         if (st) st.textContent = 'Verifying fingerprint...';
         const verified = await triggerRealFingerprintAuth(userEmail);
         if (verified) {
-          if (st) st.textContent = 'Verified! Launching ' + selectedApp.name + '...';
-          launchDirectPayment();
+          if (st) st.textContent = 'Verified! Launching ' + selectedMethod.name + '...';
+          executeCheckoutRedirect();
         } else {
           if (st) st.textContent = 'Touch the fingerprint icon above to verify';
         }
@@ -436,37 +373,6 @@
 
       document.getElementById('pgTriggerBioFingerBtn').onclick = runFingerVerify;
       setTimeout(runFingerVerify, 320);
-    }
-
-    function renderStep4PasswordScreen() {
-      sheet.style.background = '#14161c';
-      sheet.innerHTML =
-        '<div style="padding:20px 22px 30px;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:space-between;">' +
-          '<div style="display:flex;align-items:center;justify-content:flex-start;">' +
-            '<button type="button" id="pgPwdBackBtn" style="background:transparent;border:none;color:#60a5fa;font-size:15.5px;font-weight:600;cursor:pointer;">Back</button>' +
-          '</div>' +
-          '<div>' +
-            '<div style="display:flex;flex-direction:column;align-items:center;margin-bottom:18px;">' +
-              PERGENIE_P_LOGO_SVG +
-              '<div style="font-size:13.5px;font-weight:600;color:rgba(255,255,255,0.78);margin-top:8px;">PerGenie Pay</div>' +
-            '</div>' +
-            '<div style="font-size:21px;font-weight:700;color:#ffffff;margin-bottom:5px;">Verify purchase</div>' +
-            (userEmail ? '<div style="font-size:13.5px;color:rgba(255,255,255,0.76);margin-bottom:20px;">' + userEmail + '</div>' : '<div style="margin-bottom:16px;"></div>') +
-            '<input id="pgAccPwdInp" type="password" placeholder="Enter your password" style="width:100%;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:#24262c;color:#fff;font-size:14.5px;margin-bottom:14px;outline:none;"/>' +
-            '<button type="button" id="pgVerifyPwdSubmitBtn" style="width:100%;padding:13.5px;border-radius:999px;border:none;background:#3b82f6;color:#ffffff;font-size:15px;font-weight:700;cursor:pointer;">Verify &amp; Pay</button>' +
-          '</div>' +
-          '<div></div>' +
-        '</div>';
-
-      document.getElementById('pgPwdBackBtn').onclick = () => animateTransition(renderStep3AuthChoice);
-      document.getElementById('pgVerifyPwdSubmitBtn').onclick = () => {
-        const pwd = (document.getElementById('pgAccPwdInp').value || '').trim();
-        if (pwd.length < 4) {
-          if (typeof showPgToast === 'function') showPgToast('Enter Password', 'Please enter your account password');
-          return;
-        }
-        launchDirectPayment();
-      };
     }
 
     renderStep1MainSheet();
