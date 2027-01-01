@@ -445,19 +445,23 @@
     `;
     document.head.appendChild(style);
     })();
-    // 1.5s Long-Press Menu (Pin, Rename, Delete) + Hide '✕' Buttons
+  // ChatGPT-Style 1.5s Long-Press Menu + Pinned Top Section with Horizontal Divider + Right Pin Badge
   (function initChatLongPressMenu() {
     if (window.__pgChatHoldMenuLoaded || location.pathname.includes('admin')) return;
     window.__pgChatHoldMenuLoaded = true;
 
     const style = document.createElement('style');
     style.textContent = `
-      /* Hide '✕' delete buttons on chat history rows */
-      aside button, [class*="sidebar"] button, [class*="drawer"] button, [class*="history"] button {
-        transition: opacity 0.15s ease;
-      }
       .pg-hidden-x-btn {
         display: none !important;
+      }
+      .pg-pinned-row {
+        position: relative !important;
+      }
+      .pg-pinned-divider {
+        border-bottom: 1.5px solid rgba(128, 128, 128, 0.22) !important;
+        padding-bottom: 8px !important;
+        margin-bottom: 8px !important;
       }
       @keyframes pgPopContextCard {
         from { opacity: 0; transform: scale(0.92) translateY(-6px); }
@@ -475,18 +479,65 @@
       return /dark/.test(cls) || /dark/.test(attr);
     }
 
-    function hideHistoryCrossButtons() {
+    // Hide '✕' buttons AND the edit icon inside chat history rows
+    function cleanChatRowIcons() {
       const drawer = document.querySelector('aside, [class*="sidebar"], [class*="drawer"]');
       if (!drawer) return;
-      drawer.querySelectorAll('button, span').forEach(el => {
+      drawer.querySelectorAll('button, span, svg').forEach(el => {
+        if (el.closest('#pgChatHoldMenuCard') || el.classList.contains('pg-pin-badge-icon')) return;
+        const row = el.closest('[class*="chat"], [class*="history"] > div, li, a');
+        if (!row || row === drawer) return;
+        const rowTxt = (row.textContent || '').trim();
+        if (/New chat|Theme Settings|Sign Out|CHAT HISTORY/i.test(rowTxt)) return;
+
         const t = (el.textContent || '').trim();
         if ((t === '✕' || t === '×' || t === 'X') && el.children.length === 0 && el.offsetWidth < 40) {
           el.classList.add('pg-hidden-x-btn');
         }
+        // Hide the edit icon on the right side of chat rows
+        if (el.tagName === 'SVG' || (el.tagName === 'BUTTON' && el.querySelector('svg'))) {
+          el.classList.add('pg-hidden-x-btn');
+        }
       });
     }
-    hideHistoryCrossButtons();
-    new MutationObserver(hideHistoryCrossButtons).observe(document.body, { childList: true, subtree: true });
+    cleanChatRowIcons();
+    new MutationObserver(cleanChatRowIcons).observe(document.body, { childList: true, subtree: true });
+
+    // Re-order pinned chats to top & draw horizontal line below the last pinned chat
+    function syncPinnedSectionUI(container) {
+      if (!container) return;
+      const rows = Array.from(container.children).filter(el => el.nodeType === 1);
+      const pinned = rows.filter(r => r.dataset.pgPinned === '1');
+      const unpinned = rows.filter(r => r.dataset.pgPinned !== '1');
+
+      rows.forEach(r => {
+        r.classList.remove('pg-pinned-divider');
+        const oldBadge = r.querySelector('.pg-pin-badge-icon');
+        if (r.dataset.pgPinned !== '1' && oldBadge) oldBadge.remove();
+      });
+
+      // Move all pinned chats to the top
+      pinned.reverse().forEach(p => container.prepend(p));
+
+      // Add Pin SVG icon on the right where edit icon was, and horizontal line under last pinned chat
+      const orderedPinned = Array.from(container.children).filter(r => r.dataset.pgPinned === '1');
+      orderedPinned.forEach((p, idx) => {
+        p.classList.add('pg-pinned-row');
+        if (!p.querySelector('.pg-pin-badge-icon')) {
+          p.style.display = 'flex';
+          p.style.alignItems = 'center';
+          p.style.justifyContent = 'space-between';
+          const badge = document.createElement('span');
+          badge.className = 'pg-pin-badge-icon';
+          badge.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;opacity:0.75;margin-left:8px;flex-shrink:0;';
+          badge.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
+          p.appendChild(badge);
+        }
+        if (idx === orderedPinned.length - 1 && unpinned.length > 0) {
+          p.classList.add('pg-pinned-divider');
+        }
+      });
+    }
 
     function closeHoldMenu() {
       const old = document.getElementById('pgChatHoldMenuCard');
@@ -533,18 +584,11 @@
 
       document.body.appendChild(menu);
 
-      // 1. Pin / Unpin Action
+      // 1. Pin / Unpin Action + Top Pin Zone + Bottom Horizontal Divider
       document.getElementById('pgHoldPinBtn').onclick = () => {
         const parent = chatRowEl.parentElement;
-        if (parent) {
-          if (!isPinned) {
-            chatRowEl.dataset.pgPinned = '1';
-            parent.prepend(chatRowEl);
-          } else {
-            chatRowEl.dataset.pgPinned = '0';
-            parent.appendChild(chatRowEl);
-          }
-        }
+        chatRowEl.dataset.pgPinned = isPinned ? '0' : '1';
+        syncPinnedSectionUI(parent);
         closeHoldMenu();
       };
 
@@ -552,7 +596,7 @@
       document.getElementById('pgHoldRenameBtn').onclick = () => {
         const titleNode = Array.from(chatRowEl.querySelectorAll('span, div, p')).find(n => {
           const tx = (n.textContent || '').trim();
-          return tx && tx !== '✕' && tx !== '×' && n.children.length === 0;
+          return tx && tx !== '✕' && tx !== '×' && !n.classList.contains('pg-pin-badge-icon') && n.children.length === 0;
         }) || chatRowEl;
         const oldName = (titleNode.textContent || '').trim();
         closeHoldMenu();
@@ -562,19 +606,23 @@
         }
       };
 
-      // 3. Delete Action (Triggers native hidden '✕' button so storage & cloud also delete!)
+      // 3. Delete Action
       document.getElementById('pgHoldDeleteBtn').onclick = () => {
-        const hiddenX = chatRowEl.querySelector('.pg-hidden-x-btn');
+        const parent = chatRowEl.parentElement;
+        const hiddenX = Array.from(chatRowEl.querySelectorAll('button, span')).find(b => {
+          const tx = (b.textContent || '').trim();
+          return tx === '✕' || tx === '×' || tx === 'X';
+        });
         closeHoldMenu();
         if (hiddenX) {
           hiddenX.click();
         } else {
           chatRowEl.remove();
         }
+        setTimeout(() => syncPinnedSectionUI(parent), 50);
       };
     }
 
-    // 1.5 Second (1500ms) Touch & Mouse Hold Listener on Side Drawer Chat Items
     let holdTimer = null;
     function findChatRow(target) {
       const drawer = target && target.closest('aside, [class*="sidebar"], [class*="drawer"]');
