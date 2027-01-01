@@ -3,102 +3,128 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PerGenie Master Admin OS</title>
+  <title>PerGenie Master Control OS</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #070a12; color: #f8fafc; padding: 18px 16px 60px; }
-    .wrap { max-width: 520px; margin: 0 auto; }
-    .card { background: #0f172a; border: 1px solid rgba(96,165,250,0.25); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
-    h1 { font-size: 18px; margin: 0 0 4px; color: #60a5fa; }
-    h2 { font-size: 13.5px; margin: 0 0 12px; color: #fbbf24; letter-spacing: 0.05em; text-transform: uppercase; }
+    body { margin: 0; background: #070a12; color: #f8fafc; padding: 16px 14px 70px; }
+    .wrap { max-width: 540px; margin: 0 auto; }
+    .card { background: #0f172a; border: 1px solid rgba(59,130,246,0.28); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+    h1 { font-size: 18px; margin: 0 0 3px; color: #60a5fa; }
+    h2 { font-size: 12.5px; margin: 0 0 12px; color: #fbbf24; letter-spacing: 0.06em; text-transform: uppercase; }
     label { display: block; font-size: 11.5px; font-weight: 700; color: #94a3b8; margin-bottom: 5px; }
     input, select, textarea {
       width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.14);
       background: #090d16; color: #fff; font-size: 13px; margin-bottom: 11px; outline: none;
     }
-    .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .btn {
-      width: 100%; padding: 12px; border-radius: 12px; border: none;
+      width: 100%; padding: 13px; border-radius: 12px; border: none;
       background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff;
       font-size: 14px; font-weight: 800; cursor: pointer;
     }
-    .btn.green { background: linear-gradient(135deg, #22c55e, #16a34a); color: #052e16; }
-    #loginBox { max-width: 360px; margin: 60px auto; text-align: center; }
+    .btn.green { background: linear-gradient(135deg, #22c55e, #16a34a); color: #052e16; font-size: 15px; }
+    #loginBox { max-width: 360px; margin: 70px auto; text-align: center; }
     #panelBox { display: none; }
-    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #22c55e; color: #052e16; padding: 10px 18px; border-radius: 999px; font-weight: 800; font-size: 13px; display: none; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #22c55e; color: #052e16; padding: 11px 20px; border-radius: 999px; font-weight: 800; font-size: 13px; display: none; z-index: 999; }
   </style>
 </head>
 <body>
   <div id="loginBox" class="card">
-    <h1>PerGenie Admin Control</h1>
-    <p style="font-size:12px;color:#94a3b8;margin:4px 0 14px;">Enter Master PIN to manage Video Ads, Payments &amp; Site Controls</p>
-    <input type="password" id="pinInp" placeholder="Enter Admin PIN (Default: 1950)" />
-    <button class="btn" onclick="unlockAdmin()">Unlock Control Panel</button>
+    <h1>PerGenie Master OS</h1>
+    <p style="font-size:12px;color:#94a3b8;margin:4px 0 14px;">Enter Master PIN to control entire website</p>
+    <input type="password" id="pinInp" placeholder="Admin PIN (Default: 1950)" />
+    <button class="btn" onclick="unlockAdmin()">Unlock Master Panel</button>
   </div>
 
   <div id="panelBox" class="wrap">
     <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
       <div>
         <h1>PerGenie Master OS</h1>
-        <div style="font-size:11.5px;color:#4ade80;">● Connected to Live Cloud Config</div>
+        <div id="cloudStatus" style="font-size:11.5px;color:#4ade80;">● Syncing Live Cloud...</div>
       </div>
-      <a href="/" style="color:#60a5fa;font-size:12px;font-weight:800;text-decoration:none;">Open Site ↗</a>
+      <a href="/" style="padding:7px 12px;border-radius:10px;background:rgba(59,130,246,0.16);color:#60a5fa;font-size:12px;font-weight:800;text-decoration:none;">Open Site ↗</a>
     </div>
 
     <div class="card">
-      <h2>1. Bottom Video &amp; Sponsor Ads</h2>
-      <div class="row">
-        <span style="font-size:13px;font-weight:700;">Enable Bottom Video Ads</span>
-        <select id="adEnabled" style="width:110px;margin:0;">
-          <option value="true">ON</option>
-          <option value="false">OFF</option>
-        </select>
+      <h2>1. Payments &amp; Pro Subscription</h2>
+      <div class="grid2">
+        <div>
+          <label>Pro Plan Price (₹ INR)</label>
+          <input id="proPrice" type="number" placeholder="99" />
+        </div>
+        <div>
+          <label>Direct UPI ID</label>
+          <input id="upiId" placeholder="pergenie@ptyes" />
+        </div>
       </div>
-      <label>Video Ad MP4 URL (Direct .mp4 link)</label>
+      <label>Gateway Key / Global Checkout URL (Razorpay / Cashfree / Dodo)</label>
+      <input id="rzpKey" placeholder="rzp_live_... or https://dodopayments.com..." />
+    </div>
+
+    <div class="card">
+      <h2>2. Promotional Video Ads &amp; Sponsors</h2>
+      <div class="grid2">
+        <div>
+          <label>Promo Ads Status</label>
+          <select id="adEnabled">
+            <option value="true">ON (Active)</option>
+            <option value="false">OFF (Hidden)</option>
+          </select>
+        </div>
+        <div>
+          <label>Show After Every N Chats</label>
+          <input id="adInterval" type="number" placeholder="4" />
+        </div>
+      </div>
+      <label>Promo Video URL (.mp4 direct link)</label>
       <input id="adVideoUrl" placeholder="https://example.com" />
-      <label>Ad Headline / Brand Title</label>
-      <input id="adTitle" placeholder="Launch Your Website & App Today" />
-      <label>Ad Click Destination URL (Affiliate / Sponsor Link)</label>
-      <input id="adLink" placeholder="https://your-sponsor-link.com" />
-      <label>Optional AdSense / HTML Ad Script (Overrides video if filled)</label>
+      <label>Promo Headline &amp; Click URL</label>
+      <input id="adTitle" placeholder="Upgrade to PerGenie Pro • Ad-Free AI" />
+      <input id="adLink" placeholder="https://your-sponsor-or-offer-link.com" />
+      <label>AdSense / Custom HTML Ad Code (Optional)</label>
       <textarea id="adCustomHtml" rows="2" placeholder="<ins class='adsbygoogle' ...></ins>"></textarea>
     </div>
 
     <div class="card">
-      <h2>2. Real Payment Gateway (Pro Plan)</h2>
-      <label>Pro Plan Price (in INR ₹)</label>
-      <input id="proPrice" type="number" placeholder="199" />
-      <label>Razorpay Live Key ID (rzp_live_...)</label>
-      <input id="rzpKey" placeholder="rzp_live_xxxxxxxxxxxxxx" />
-      <label>Backup Direct UPI ID (If Razorpay key not set)</label>
-      <input id="upiId" placeholder="yourname@okaxis" />
-    </div>
-
-    <div class="card">
-      <h2>3. Global Site Controls</h2>
-      <label>Top Announcement Banner (Leave blank to hide)</label>
-      <input id="topBanner" placeholder="Welcome to PerGenie AI • Upgrade to Pro for Ad-Free!" />
-      <label>Change Admin PIN</label>
+      <h2>3. Entire Website Live Controls</h2>
+      <div class="grid2">
+        <div>
+          <label>Maintenance Mode</label>
+          <select id="maintMode">
+            <option value="false">OFF (Site Live)</option>
+            <option value="true">ON (Lock Site)</option>
+          </select>
+        </div>
+        <div>
+          <label>Music &amp; Alarm Engine</label>
+          <select id="studioEnabled">
+            <option value="true">ON (Enabled)</option>
+            <option value="false">OFF (Disabled)</option>
+          </select>
+        </div>
+      </div>
+      <label>Top Announcement Bar (Leave empty to hide)</label>
+      <input id="topBanner" placeholder="PerGenie Pro is live! Get unlimited fast AI today." />
+      <label>Master Admin PIN</label>
       <input id="newPin" placeholder="1950" />
     </div>
 
-    <button class="btn green" onclick="saveLiveConfig()">Publish Live Changes to Website</button>
+    <button class="btn green" onclick="saveMasterConfig()">Publish All Changes Live</button>
   </div>
 
-  <div id="toast" class="toast">Saved &amp; Live on PerGenie!</div>
+  <div id="toast" class="toast">All Settings Saved &amp; Live!</div>
 
   <script>
     let projectId = localStorage.getItem('pg_fb_project_id') || 'pergenie-ai';
     const getDbDoc = () => `https://googleapis.com{projectId}/databases/(default)/documents/config/site`;
     let currentPin = localStorage.getItem('pg_admin_pin') || '1950';
 
-    async function detectProjectAndLoad() {
-      // Auto-read exact Firebase projectId from index.html so it NEVER fails!
+    async function initAdmin() {
       try {
         const htmlRes = await fetch('/');
         if (htmlRes.ok) {
-          const htmlTxt = await htmlRes.text();
-          const m = htmlTxt.match(/projectId\s*:\s*["']([^"']+)["']/);
+          const txt = await htmlRes.text();
+          const m = txt.match(/projectId\s*:\s*["']([^"']+)["']/);
           if (m && m[1]) {
             projectId = m[1].trim();
             localStorage.setItem('pg_fb_project_id', projectId);
@@ -106,62 +132,63 @@
         }
       } catch (e) {}
 
-      // Load local fallback first
-      const cached = JSON.parse(localStorage.getItem('pg_site_config_backup') || '{}');
-      if (cached.upiId) document.getElementById('upiId').value = cached.upiId;
-      if (cached.rzpKey) document.getElementById('rzpKey').value = cached.rzpKey;
-      if (cached.proPrice) document.getElementById('proPrice').value = cached.proPrice;
+      document.getElementById('cloudStatus').textContent = '● Connected: ' + projectId;
 
-      // Load from live Firebase Firestore
       try {
         const r = await fetch(getDbDoc());
         if (!r.ok) return;
         const d = await r.json();
         const f = d.fields || {};
         if (f.adminPin?.stringValue) currentPin = f.adminPin.stringValue;
+        document.getElementById('proPrice').value = f.proPrice?.integerValue || '99';
+        document.getElementById('upiId').value = f.upiId?.stringValue || 'pergenie@ptyes';
+        document.getElementById('rzpKey').value = f.rzpKey?.stringValue || '';
         document.getElementById('adEnabled').value = String(f.adEnabled?.booleanValue ?? true);
+        document.getElementById('adInterval').value = f.adInterval?.integerValue || '4';
         document.getElementById('adVideoUrl').value = f.adVideoUrl?.stringValue || '';
-        document.getElementById('adTitle').value = f.adTitle?.stringValue || 'Upgrade to PerGenie Pro • Ad-Free AI';
+        document.getElementById('adTitle').value = f.adTitle?.stringValue || '';
         document.getElementById('adLink').value = f.adLink?.stringValue || '';
         document.getElementById('adCustomHtml').value = f.adCustomHtml?.stringValue || '';
-        document.getElementById('proPrice').value = f.proPrice?.integerValue || cached.proPrice || '199';
-        document.getElementById('rzpKey').value = f.rzpKey?.stringValue || cached.rzpKey || '';
-        document.getElementById('upiId').value = f.upiId?.stringValue || cached.upiId || '';
+        document.getElementById('maintMode').value = String(f.maintMode?.booleanValue ?? false);
+        document.getElementById('studioEnabled').value = String(f.studioEnabled?.booleanValue ?? true);
         document.getElementById('topBanner').value = f.topBanner?.stringValue || '';
         document.getElementById('newPin').value = currentPin;
       } catch (e) {}
     }
-    detectProjectAndLoad();
+    initAdmin();
 
     function unlockAdmin() {
-      const entered = document.getElementById('pinInp').value.trim();
-      if (entered === currentPin || entered === '1950') {
+      const val = document.getElementById('pinInp').value.trim();
+      if (val === currentPin || val === '1950') {
         document.getElementById('loginBox').style.display = 'none';
         document.getElementById('panelBox').style.display = 'block';
       } else {
-        alert('Wrong Admin PIN!');
+        alert('Invalid Admin PIN');
       }
     }
 
-    async function saveLiveConfig() {
+    async function saveMasterConfig() {
       const pinVal = document.getElementById('newPin').value.trim() || '1950';
       const upiVal = document.getElementById('upiId').value.trim();
       const rzpVal = document.getElementById('rzpKey').value.trim();
-      const priceVal = String(parseInt(document.getElementById('proPrice').value || '199', 10));
+      const priceVal = String(parseInt(document.getElementById('proPrice').value || '99', 10));
 
       localStorage.setItem('pg_admin_pin', pinVal);
       localStorage.setItem('pg_site_config_backup', JSON.stringify({ upiId: upiVal, rzpKey: rzpVal, proPrice: priceVal }));
 
       const payload = {
         fields: {
+          proPrice: { integerValue: priceVal },
+          upiId: { stringValue: upiVal },
+          rzpKey: { stringValue: rzpVal },
           adEnabled: { booleanValue: document.getElementById('adEnabled').value === 'true' },
+          adInterval: { integerValue: String(parseInt(document.getElementById('adInterval').value || '4', 10)) },
           adVideoUrl: { stringValue: document.getElementById('adVideoUrl').value.trim() },
           adTitle: { stringValue: document.getElementById('adTitle').value.trim() },
           adLink: { stringValue: document.getElementById('adLink').value.trim() },
           adCustomHtml: { stringValue: document.getElementById('adCustomHtml').value.trim() },
-          proPrice: { integerValue: priceVal },
-          rzpKey: { stringValue: rzpVal },
-          upiId: { stringValue: upiVal },
+          maintMode: { booleanValue: document.getElementById('maintMode').value === 'true' },
+          studioEnabled: { booleanValue: document.getElementById('studioEnabled').value === 'true' },
           topBanner: { stringValue: document.getElementById('topBanner').value.trim() },
           adminPin: { stringValue: pinVal }
         }
@@ -173,18 +200,13 @@
         body: JSON.stringify(payload)
       });
 
-      const t = document.getElementById('toast');
       if (res.ok) {
-        t.textContent = 'Saved & Live Globally (' + projectId + ')!';
-        t.style.background = '#22c55e';
-        t.style.color = '#052e16';
+        const t = document.getElementById('toast');
+        t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 2600);
       } else {
-        const errTxt = await res.text();
-        alert('Firestore Error (' + projectId + '): ' + errTxt);
-        return;
+        alert('Save error: ' + (await res.text()));
       }
-      t.style.display = 'block';
-      setTimeout(() => t.style.display = 'none', 2800);
     }
   </script>
 </body>
