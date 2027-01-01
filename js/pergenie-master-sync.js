@@ -95,7 +95,7 @@
     ftr.innerHTML = '<a href="/legal.html#privacy" style="color:inherit;text-decoration:none;">Privacy</a> • <a href="/legal.html#terms" style="color:inherit;text-decoration:none;">Terms</a> • <a href="/legal.html#refund" style="color:inherit;text-decoration:none;">Refund</a>';
     document.body.appendChild(ftr);
     }
-    function enforceProMemberExperience() {
+  function enforceProMemberExperience() {
     if (localStorage.getItem('pergenie_pro') !== '1') return;
     const exp = Number(localStorage.getItem('pg_pro_expires_at') || '0');
     if (exp > 0 && Date.now() > exp) {
@@ -103,17 +103,21 @@
       return;
     }
 
-    document.querySelectorAll('div, a, section').forEach(el => {
-      const txt = (el.innerText || '').trim();
-      const h = el.offsetHeight;
-      if (
-        h > 45 && h < 190 &&
-        (/Hostinger\s*\/\s*Domains/i.test(txt) || (/^Ad\b/m.test(txt) && /Launch Your Website|Upgrade to PerGenie/i.test(txt)))
-      ) {
-        el.style.setProperty('display', 'none', 'important');
+    // 1. Find any element with exact "Ad" pill badge & hide its entire ad card container
+    document.querySelectorAll('span, div, small').forEach(badge => {
+      if ((badge.textContent || '').trim() === 'Ad' && badge.children.length === 0) {
+        let card = badge.parentElement;
+        for (let i = 0; i < 4 && card && card !== document.body; i++) {
+          if (card.offsetHeight >= 60 && card.offsetHeight <= 220 && card.offsetWidth > 200) {
+            card.style.setProperty('display', 'none', 'important');
+            break;
+          }
+          card = card.parentElement;
+        }
       }
     });
 
+    // 2. Close any open upgrade modal automatically
     document.querySelectorAll('div').forEach(el => {
       const txt = (el.innerText || '').trim();
       if (/Upgrade Your AI Workspace/i.test(txt) && el.offsetHeight > 250 && el.offsetHeight < 650) {
@@ -122,6 +126,7 @@
       }
     });
 
+    // 3. Update "Upgrade" buttons to "Pro Active ✓"
     document.querySelectorAll('button').forEach(btn => {
       const t = (btn.textContent || '').trim();
       if (/^upgrade$|^get\s*pro$/i.test(t)) {
@@ -132,6 +137,6 @@
     });
   }
   enforceProMemberExperience();
-  setInterval(enforceProMemberExperience, 600);
-  
+  setInterval(enforceProMemberExperience, 500);
+
 })();
