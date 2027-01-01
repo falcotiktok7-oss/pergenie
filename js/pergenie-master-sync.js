@@ -95,15 +95,44 @@
     ftr.innerHTML = '<a href="/legal.html#privacy" style="color:inherit;text-decoration:none;">Privacy</a> • <a href="/legal.html#terms" style="color:inherit;text-decoration:none;">Terms</a> • <a href="/legal.html#refund" style="color:inherit;text-decoration:none;">Refund</a>';
     document.body.appendChild(ftr);
     }
-  function hideAllAdsNow() {
+   const FOUNDER_EMAIL = 'gauravarya9277094@gmail.com';
 
-    const founderEmail = 'gauravarya9277094@gmail.com';
-    if ((document.body.innerText || '').toLowerCase().includes(founderEmail.toLowerCase())) {
-      localStorage.removeItem('pergenie_pro');
-      localStorage.removeItem('pg_pro_expires_at');
-      return 0;
-    } 
-    
+  // Deep-check Firebase IndexedDB & localStorage so Founder Gmail is detected immediately without opening menu
+  function checkFounderAndResetTestPro() {
+    try {
+      const dump = JSON.stringify(localStorage) + ' ' + (document.body.innerText || '');
+      if (dump.toLowerCase().includes(FOUNDER_EMAIL)) {
+        localStorage.removeItem('pergenie_pro');
+        localStorage.removeItem('pg_pro_expires_at');
+        localStorage.removeItem('isPro');
+        localStorage.removeItem('pg_is_pro');
+        return true;
+      }
+      const req = indexedDB.open('firebaseLocalStorageDb');
+      req.onsuccess = () => {
+        try {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('firebaseLocalStorage')) return;
+          const tx = db.transaction('firebaseLocalStorage', 'readonly');
+          const allReq = tx.objectStore('firebaseLocalStorage').getAll();
+          allReq.onsuccess = () => {
+            const idbStr = JSON.stringify(allReq.result || []).toLowerCase();
+            if (idbStr.includes(FOUNDER_EMAIL)) {
+              localStorage.removeItem('pergenie_pro');
+              localStorage.removeItem('pg_pro_expires_at');
+              localStorage.removeItem('isPro');
+              localStorage.removeItem('pg_is_pro');
+            }
+          };
+        } catch (e) {}
+      };
+    } catch (e) {}
+    return false;
+  }
+  checkFounderAndResetTestPro();
+
+  function hideAllAdsNow() {
+    if (checkFounderAndResetTestPro()) return 0;
     const exp = Number(localStorage.getItem('pg_pro_expires_at') || '0');
     if (exp > Date.now()) {
       localStorage.setItem('pergenie_pro', '1');
@@ -112,6 +141,7 @@
       localStorage.removeItem('pg_pro_expires_at');
     }
     if (localStorage.getItem('pergenie_pro') !== '1') return 0;
+
 
     // Sync common Pro flags so index.html native code also knows user is Pro
     localStorage.setItem('isPro', 'true');
