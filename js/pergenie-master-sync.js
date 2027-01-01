@@ -439,8 +439,27 @@
         border-color: rgba(0, 0, 0, 0.07) !important;
       }
       html:not(.dark):not(.dark-mode):not([data-theme="dark"]) .user-bubble {
-        background: #f4f4f6 !important;
-        color: #0d0d0d !important;
+        background: #e8f0fe !important;
+        color: #1a73e8 !important;
+        font-weight: 500 !important;
+        border: 1px solid rgba(26, 115, 232, 0.14) !important;
+      }
+      html.dark .user-bubble,
+      html.dark-mode .user-bubble,
+      html[data-theme="dark"] .user-bubble {
+        background: rgba(37, 99, 235, 0.24) !important;
+        color: #93c5fd !important;
+        border: 1px solid rgba(147, 197, 253, 0.22) !important;
+      }
+      aside [class*="chat"], aside [class*="history"] > div,
+      [class*="sidebar"] [class*="chat"], [class*="drawer"] [class*="chat"] {
+        font-size: 15.5px !important;
+        font-weight: 500 !important;
+        color: #0f172a !important;
+        opacity: 1 !important;
+      }
+      html.dark aside [class*="chat"], html.dark [class*="drawer"] [class*="chat"] {
+        color: #f8fafc !important;
       }
     `;
     document.head.appendChild(style);
@@ -491,8 +510,7 @@
       drawer.querySelectorAll('[class*="chat"], [class*="history"] > div, li, a').forEach(row => {
         if (row === drawer || row.closest('#pgChatHoldMenuCard')) return;
         const rowTxt = (row.textContent || '').trim();
-        if (!rowTxt || /New chat|Theme Settings|Sign Out|CHAT HISTORY/i.test(rowTxt)) return;
-
+       if (!rowTxt || /Theme Settings|Sign Out|CHAT HISTORY/i.test(rowTxt)) return;
         Array.from(row.children).forEach((child, idx) => {
           if (child.classList.contains('pg-pin-badge-icon')) return;
           if (idx > 0 || child.tagName === 'BUTTON' || child.tagName === 'I' || child.tagName === 'SVG') {
