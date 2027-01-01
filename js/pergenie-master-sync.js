@@ -340,7 +340,7 @@
       const overlay = document.createElement('div');
       overlay.id = 'pgFullProUpgradePage';
       overlay.className = 'pg-pro-page-enter';
-      overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483640;background:' + bg + ';color:' + titleCol + ';display:flex;flex-direction:column;justify-content:space-between;overflow-y:auto;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:99990;background:' + bg + ';color:' + titleCol + ';display:flex;flex-direction:column;justify-content:space-between;overflow-y:auto;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
 
       overlay.innerHTML =
         '<div style="padding:16px 20px 140px;">' +
