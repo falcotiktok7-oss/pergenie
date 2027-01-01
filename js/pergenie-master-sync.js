@@ -440,7 +440,7 @@
       }
       html:not(.dark):not(.dark-mode):not([data-theme="dark"]) .user-bubble {
         background: #e8f0fe !important;
-        color: #1a73e8 !important;
+        color: #0d0d0d !important;
         font-weight: 500 !important;
         border: 1px solid rgba(26, 115, 232, 0.14) !important;
       }
@@ -448,7 +448,7 @@
       html.dark-mode .user-bubble,
       html[data-theme="dark"] .user-bubble {
         background: rgba(37, 99, 235, 0.24) !important;
-        color: #93c5fd !important;
+        color: #f8fafc !important;
         border: 1px solid rgba(147, 197, 253, 0.22) !important;
       }
       aside [class*="chat"], aside [class*="history"] > div,
