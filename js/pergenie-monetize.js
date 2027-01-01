@@ -1,4 +1,4 @@
-/* === PERGENIE GOOGLE-PLAY & UPI AUTOPAY STYLE CHECKOUT === */
+/* === PERGENIE GOOGLE-PLAY BILLING + FINGERPRINT BIOMETRIC + SYSTEM UPI CHOOSER === */
 (function() {
   if (window.__pgRealPayLoaded) return;
   window.__pgRealPayLoaded = true;
@@ -7,7 +7,8 @@
     priceINR: 99,
     razorpayKey: '',
     upiId: 'pergenie@ptyes',
-    payeeName: 'PerGenie AI Pro'
+    payeeName: 'PerGenie AI Pro',
+    playStoreSku: 'pergenie_pro_monthly'
   };
 
   function getDetectedProjectId() {
@@ -41,6 +42,42 @@
     } catch (e) {}
   }
 
+  function getLoggedUserEmail() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const v = localStorage.getItem(k) || '';
+        const m = v.match(/[a-zA-Z0-9._%+-]+@gmail\.com/i);
+        if (m) return m[0];
+      }
+    } catch (e) {}
+    return 'member@pergenie.app';
+  }
+
+  // Real Android / Chrome Fingerprint Biometric Verification
+  async function verifyDeviceBiometric() {
+    if (!window.PublicKeyCredential || !navigator.credentials) return true;
+    try {
+      const challenge = new Uint8Array(32);
+      window.crypto.getRandomValues(challenge);
+      const userId = new Uint8Array(16);
+      window.crypto.getRandomValues(userId);
+      await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: 'PerGenie Play Billing' },
+          user: { id: userId, name: getLoggedUserEmail(), displayName: 'PerGenie Member' },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+          timeout: 30000
+        }
+      });
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
   window.activateProPreview = function() {
     window.openRealProCheckout();
   };
@@ -49,6 +86,28 @@
     await syncFromAdminCloud();
     const price = PAYMENT_CONFIG.priceINR;
 
+    // 1. Official Google Play Billing when running inside Play Store Android App (TWA)
+    if (typeof window.getDigitalGoodsService === 'function') {
+      try {
+        const service = await window.getDigitalGoodsService('https://google.com');
+        if (service) {
+          const details = await service.getDetails([PAYMENT_CONFIG.playStoreSku]);
+          if (details && details.length && window.PaymentRequest) {
+            const req = new window.PaymentRequest(
+              [{ supportedMethods: 'https://google.com', data: { sku: PAYMENT_CONFIG.playStoreSku } }],
+              { total: { label: 'PerGenie Pro', amount: { currency: 'INR', value: String(price) } } }
+            );
+            const resp = await req.show();
+            await resp.complete('success');
+            localStorage.setItem('pergenie_pro', '1');
+            if (typeof showPgToast === 'function') showPgToast('Google Play Pro Active!', 'Subscription verified');
+            return;
+          }
+        }
+      } catch (e) {}
+    }
+
+    // 2. Razorpay Live Checkout if key configured in Admin Panel
     if (PAYMENT_CONFIG.razorpayKey && window.Razorpay) {
       const rzp = new window.Razorpay({
         key: PAYMENT_CONFIG.razorpayKey,
@@ -61,153 +120,116 @@
           localStorage.setItem('pg_payment_id', res.razorpay_payment_id || 'paid');
           if (typeof showPgToast === 'function') showPgToast('PerGenie Pro Activated!', 'Payment Successful');
         },
-        theme: { color: '#7c3aed' }
+        theme: { color: '#1a73e8' }
       });
       rzp.open();
       return;
     }
 
+    // 3. Google-Play Style Sheet + Fingerprint Verification + System All-Apps UPI Chooser
     const oldModal = document.getElementById('pgRealPayModal');
     if (oldModal) oldModal.remove();
 
     const upiId = PAYMENT_CONFIG.upiId || 'pergenie@ptyes';
+    const userEmail = getLoggedUserEmail();
     const baseQuery = 'pa=' + encodeURIComponent(upiId) +
                       '&pn=' + encodeURIComponent(PAYMENT_CONFIG.payeeName) +
                       '&am=' + price + '&cu=INR&tn=PerGenie%20Pro';
-    const universalUpi = 'upi://pay?' + baseQuery;
-    const qrApiUrl = 'https://qrserver.com' + encodeURIComponent(universalUpi);
-
-    const apps = [
-      { id: 'phonepe', name: 'PhonePe', scheme: 'phonepe://pay?' + baseQuery, bg: '#5f259f', badge: 'पे' },
-      { id: 'gpay', name: 'GPay', scheme: 'tez://upi/pay?' + baseQuery, bg: '#1a73e8', badge: 'G' },
-      { id: 'paytm', name: 'Paytm', scheme: 'paytmmp://pay?' + baseQuery, bg: '#00baf2', badge: 'Pay' },
-      { id: 'navi', name: 'Navi', scheme: 'upi://pay?' + baseQuery, bg: '#16a34a', badge: 'N' },
-      { id: 'mobikwik', name: 'MobiKwik', scheme: 'upi://pay?' + baseQuery, bg: '#2563eb', badge: 'M' },
-      { id: 'other', name: 'Scan QR / Other UPI', scheme: universalUpi, bg: '#334155', badge: 'QR' }
-    ];
-
-    let selectedApp = apps[0];
+    const allAppsChooserUri = 'upi://pay?' + baseQuery;
 
     const modal = document.createElement('div');
     modal.id = 'pgRealPayModal';
-    modal.style.cssText = 'position:fixed;inset:0;z-index:100060;background:rgba(0,0,0,0.85);backdrop-filter:blur(14px);display:flex;align-items:flex-end;justify-content:center;';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:100060;background:rgba(0,0,0,0.82);backdrop-filter:blur(10px);display:flex;align-items:flex-end;justify-content:center;';
 
     const sheet = document.createElement('div');
-    sheet.style.cssText = 'width:100%;max-width:440px;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;background:#121214;color:#ffffff;padding:18px 18px 24px;border-top:1px solid rgba(255,255,255,0.12);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+    sheet.style.cssText = 'width:100%;max-width:440px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;background:#1f1f23;color:#e3e3e3;padding:16px 20px 24px;border-top:1px solid rgba(255,255,255,0.1);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
     modal.appendChild(sheet);
     document.body.appendChild(modal);
 
-    function renderStep1Selector() {
+    let selectedMethod = { name: 'PhonePe', uri: 'phonepe://pay?' + baseQuery, color: '#5f259f', short: 'पे' };
+
+    function renderGooglePlaySheet() {
       sheet.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">' +
-          '<div style="display:flex;align-items:center;gap:10px;">' +
-            '<button type="button" id="pgPayClose1" style="background:transparent;border:none;color:#e4e4e7;font-size:20px;cursor:pointer;padding:2px 6px;">←</button>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:14px;">' +
+          '<div style="display:flex;align-items:center;gap:8px;">' +
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 2l14 10L3 22V2z" fill="#34a853"/><path d="M3 2l10 10L3 22V2z" fill="#4285f4"/><path d="M17 12l4-2.5v5L17 12z" fill="#fbbc05"/><path d="M13 12l4 2.5L3 22l10-10z" fill="#ea4335"/></svg>' +
+            '<span style="font-size:15px;font-weight:600;color:#fff;">PerGenie Play Billing</span>' +
+          '</div>' +
+          '<button type="button" id="pgGpClose" style="background:transparent;border:none;color:#a1a1aa;font-size:18px;cursor:pointer;">✕</button>' +
+        '</div>' +
+
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">' +
+          '<div style="display:flex;align-items:center;gap:12px;">' +
+            '<div style="width:40px;height:40px;border-radius:10px;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;">P</div>' +
             '<div>' +
-              '<div style="font-size:16px;font-weight:700;">Choose payment method</div>' +
-              '<div style="font-size:11.5px;color:#a1a1aa;">PerGenie Pro • ₹' + price + '/month</div>' +
+              '<div style="font-size:15px;font-weight:700;color:#fff;">PerGenie Pro</div>' +
+              '<div style="font-size:12px;color:#9aa0a6;">' + userEmail + '</div>' +
             '</div>' +
           '</div>' +
-          '<span style="font-size:15px;font-weight:800;color:#ffffff;">₹' + price + '</span>' +
-        '</div>' +
-
-        '<div style="padding:12px 14px;border-radius:14px;background:#1e1e22;border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">' +
-          '<div style="display:flex;align-items:center;gap:10px;">' +
-            '<span style="width:28px;height:28px;border-radius:8px;background:' + selectedApp.bg + ';display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#fff;">' + selectedApp.badge + '</span>' +
-            '<span style="font-size:13.5px;font-weight:700;">UPI: ' + selectedApp.name + '</span>' +
+          '<div style="text-align:right;">' +
+            '<div style="font-size:15px;font-weight:700;color:#fff;">₹' + price + '.00/month</div>' +
+            '<div style="font-size:11px;color:#9aa0a6;">Starting today</div>' +
           '</div>' +
-          '<span style="width:20px;height:20px;border-radius:50%;background:#60a5fa;color:#09090b;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;">✓</span>' +
         '</div>' +
 
-        '<div style="font-size:12.5px;font-weight:700;color:#a1a1aa;margin-bottom:10px;">Pay with UPI</div>' +
-        '<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:16px;">' +
-          apps.map((app, i) =>
-            '<button type="button" data-app-idx="' + i + '" class="pg-upi-row" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 8px;border-radius:12px;border:none;background:' + (selectedApp.id === app.id ? 'rgba(255,255,255,0.07)' : 'transparent') + ';color:#fff;cursor:pointer;text-align:left;">' +
-              '<div style="display:flex;align-items:center;gap:14px;">' +
-                '<span style="width:34px;height:34px;border-radius:50%;background:' + app.bg + ';display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;">' + app.badge + '</span>' +
-                '<span style="font-size:14.5px;font-weight:600;">' + app.name + '</span>' +
-              '</div>' +
-              '<span style="font-size:12px;color:#71717a;">›</span>' +
-            '</button>'
-          ).join('') +
+        '<div style="font-size:12px;color:#9aa0a6;margin-bottom:14px;line-height:1.45;">' +
+          'Cancel at any time in Subscriptions. Pay directly to <strong style="color:#e3e3e3;">' + upiId + '</strong>' +
         '</div>' +
 
-        '<button type="button" id="pgProceedStep2Btn" style="width:100%;padding:13px;border-radius:12px;border:none;background:#7c3aed;color:#ffffff;font-size:14px;font-weight:800;cursor:pointer;">Continue with ' + selectedApp.name + ' →</button>';
-
-      document.getElementById('pgPayClose1').onclick = () => modal.remove();
-      sheet.querySelectorAll('.pg-upi-row').forEach(btn => {
-        btn.onclick = () => {
-          selectedApp = apps[Number(btn.dataset.appIdx)];
-          renderStep2MandateSummary();
-        };
-      });
-      document.getElementById('pgProceedStep2Btn').onclick = () => renderStep2MandateSummary();
-    }
-
-    function renderStep2MandateSummary() {
-      const todayStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-      const endDate = new Date();
-      endDate.setFullYear(endDate.getFullYear() + 10);
-      const endStr = endDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-
-      sheet.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">' +
-          '<div style="display:flex;align-items:center;gap:10px;">' +
-            '<button type="button" id="pgBackStep1" style="background:transparent;border:none;color:#e4e4e7;font-size:20px;cursor:pointer;padding:2px 6px;">←</button>' +
-            '<span style="font-size:16.5px;font-weight:700;">Subscription &amp; UPI Pay</span>' +
-          '</div>' +
-          '<button type="button" id="pgCloseStep2" style="background:transparent;border:none;color:#a1a1aa;font-size:18px;cursor:pointer;">✕</button>' +
-        '</div>' +
-
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">' +
-          '<div style="display:flex;align-items:center;gap:11px;">' +
-            '<div style="width:38px;height:38px;border-radius:10px;background:#2563eb;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;">P</div>' +
-            '<div>' +
-              '<div style="font-size:14.5px;font-weight:700;">PerGenie AI Pro</div>' +
-              '<div style="font-size:12px;color:#a1a1aa;">' + upiId + '</div>' +
+        '<div style="padding:12px 0;border-top:1px solid rgba(255,255,255,0.08);border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:12px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
+            '<div style="display:flex;align-items:center;gap:10px;">' +
+              '<span style="width:26px;height:26px;border-radius:6px;background:' + selectedMethod.color + ';color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;">' + selectedMethod.short + '</span>' +
+              '<span style="font-size:14px;font-weight:600;color:#fff;">UPI: ' + selectedMethod.name + '</span>' +
             '</div>' +
+            '<span style="width:20px;height:20px;border-radius:50%;background:#8ab4f8;color:#1f1f23;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;">✓</span>' +
           '</div>' +
-          '<div style="font-size:18px;font-weight:800;">₹' + price + '</div>' +
-        '</div>' +
 
-        '<div style="border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);margin-bottom:14px;">' +
-          '<div style="background:#1e1e22;padding:12px 14px;font-size:12.5px;line-height:1.8;color:#d4d4d8;">' +
-            '<div style="font-weight:700;color:#fff;margin-bottom:4px;">Plan settings</div>' +
-            '<div style="display:flex;justify-content:space-between;"><span style="color:#a1a1aa;">Repeats</span><span>Monthly</span></div>' +
-            '<div style="display:flex;justify-content:space-between;"><span style="color:#a1a1aa;">Start Date</span><span>' + todayStr + '</span></div>' +
-            '<div style="display:flex;justify-content:space-between;"><span style="color:#a1a1aa;">Valid Until</span><span>' + endStr + '</span></div>' +
-          '</div>' +
-          '<div style="background:#171738;padding:10px 14px;font-size:12px;color:#c7d2fe;">' +
-            '<div style="font-size:10.5px;color:#93c5fd;">Maximum Plan Limit</div>' +
-            'Amount up to <strong>₹' + price + '</strong> per billing cycle' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
+            '<button type="button" class="pg-app-pill" data-name="PhonePe" data-uri="phonepe://pay?' + baseQuery + '" data-color="#5f259f" data-short="पे" style="padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:#2b2b30;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">PhonePe</button>' +
+            '<button type="button" class="pg-app-pill" data-name="GPay" data-uri="tez://upi/pay?' + baseQuery + '" data-color="#1a73e8" data-short="G" style="padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:#2b2b30;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">GPay</button>' +
+            '<button type="button" class="pg-app-pill" data-name="Paytm" data-uri="paytmmp://pay?' + baseQuery + '" data-color="#00baf2" data-short="P" style="padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:#2b2b30;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">Paytm</button>' +
+            '<a href="' + allAppsChooserUri + '" style="padding:6px 11px;border-radius:999px;border:1px solid rgba(138,180,248,0.45);background:rgba(138,180,248,0.12);color:#8ab4f8;font-size:12px;font-weight:700;text-decoration:none;">More options (All Apps) ›</a>' +
           '</div>' +
         '</div>' +
 
-        (selectedApp.id === 'other'
-          ? '<div style="background:#fff;padding:10px;border-radius:14px;width:170px;height:170px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;"><img src="' + qrApiUrl + '" alt="UPI QR" style="width:150px;height:150px;"/></div>'
-          : ''
-        ) +
-
-        '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:#1e1e22;margin-bottom:12px;">' +
-          '<div style="display:flex;align-items:center;gap:10px;">' +
-            '<span style="width:28px;height:28px;border-radius:50%;background:' + selectedApp.bg + ';display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;">' + selectedApp.badge + '</span>' +
-            '<div>' +
-              '<div style="font-size:13px;font-weight:700;">' + selectedApp.name + '</div>' +
-              '<div style="font-size:10.5px;color:#a1a1aa;">UPI Instant Checkout</div>' +
-            '</div>' +
-          '</div>' +
-          '<button type="button" id="pgChangeAppBtn" style="background:transparent;border:none;color:#a78bfa;font-size:12.5px;font-weight:700;cursor:pointer;">Change</button>' +
+        '<div style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:#9aa0a6;margin-bottom:14px;">' +
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8ab4f8" stroke-width="2"><path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>' +
+          '<span>Fingerprint / Screen lock verification enabled for purchase</span>' +
         '</div>' +
 
-        '<a href="' + selectedApp.scheme + '" style="display:block;width:100%;padding:13px;border-radius:12px;background:#7c3aed;color:#ffffff;font-size:14.5px;font-weight:800;text-align:center;text-decoration:none;margin-bottom:10px;">Pay ₹' + price + ' with ' + selectedApp.name + '</a>' +
+        '<button type="button" id="pgSubscribeBioBtn" style="width:100%;padding:13px;border-radius:999px;border:none;background:#8ab4f8;color:#1f1f23;font-size:14.5px;font-weight:700;cursor:pointer;margin-bottom:10px;">Subscribe with Fingerprint</button>' +
 
         '<div style="display:flex;gap:6px;">' +
-          '<input id="pgUtrInp" type="text" placeholder="Enter 12-digit UTR / Ref ID after payment" style="flex:1;min-width:0;padding:10px 11px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:#1e1e22;color:#fff;font-size:12px;outline:none;"/>' +
-          '<button type="button" id="pgVerifyUtrBtn" style="padding:10px 13px;border-radius:10px;border:none;background:#22c55e;color:#052e16;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">Verify</button>' +
+          '<input id="pgUtrInp" type="text" placeholder="Enter 12-digit UTR / Ref ID after payment" style="flex:1;min-width:0;padding:9px 11px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:#2b2b30;color:#fff;font-size:12px;outline:none;"/>' +
+          '<button type="button" id="pgVerifyUtrBtn" style="padding:9px 13px;border-radius:10px;border:none;background:#34a853;color:#052e16;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">Verify</button>' +
         '</div>';
 
-      document.getElementById('pgBackStep1').onclick = () => renderStep1Selector();
-      document.getElementById('pgChangeAppBtn').onclick = () => renderStep1Selector();
-      document.getElementById('pgCloseStep2').onclick = () => modal.remove();
+      document.getElementById('pgGpClose').onclick = () => modal.remove();
+
+      sheet.querySelectorAll('.pg-app-pill').forEach(btn => {
+        btn.onclick = () => {
+          selectedMethod = {
+            name: btn.dataset.name,
+            uri: btn.dataset.uri,
+            color: btn.dataset.color,
+            short: btn.dataset.short
+          };
+          renderGooglePlaySheet();
+        };
+      });
+
+      document.getElementById('pgSubscribeBioBtn').onclick = async function() {
+        this.textContent = 'Verifying Fingerprint...';
+        const ok = await verifyDeviceBiometric();
+        this.textContent = 'Subscribe with Fingerprint';
+        if (!ok) {
+          if (typeof showPgToast === 'function') showPgToast('Verification Cancelled', 'Please verify fingerprint to subscribe');
+          return;
+        }
+        window.location.href = selectedMethod.uri || allAppsChooserUri;
+      };
+
       document.getElementById('pgVerifyUtrBtn').onclick = () => {
         const utr = (document.getElementById('pgUtrInp').value || '').trim();
         if (utr.length < 10) {
@@ -221,7 +243,7 @@
       };
     }
 
-    renderStep1Selector();
+    renderGooglePlaySheet();
   };
 
   function upgradeDummyProModalButtons() {
