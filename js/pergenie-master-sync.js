@@ -95,13 +95,14 @@
     ftr.innerHTML = '<a href="/legal.html#privacy" style="color:inherit;text-decoration:none;">Privacy</a> • <a href="/legal.html#terms" style="color:inherit;text-decoration:none;">Terms</a> • <a href="/legal.html#refund" style="color:inherit;text-decoration:none;">Refund</a>';
     document.body.appendChild(ftr);
     }
-   const FOUNDER_EMAIL = 'gauravarya9277094@gmail.com';
+  const FOUNDER_EMAIL = 'gauravarya9277094@gmail.com';
+  let isFounderSession = false;
 
-  // Deep-check Firebase IndexedDB & localStorage so Founder Gmail is detected immediately without opening menu
   function checkFounderAndResetTestPro() {
     try {
-      const dump = JSON.stringify(localStorage) + ' ' + (document.body.innerText || '');
-      if (dump.toLowerCase().includes(FOUNDER_EMAIL)) {
+      const dump = (JSON.stringify(localStorage) + ' ' + (document.body.innerText || '')).toLowerCase();
+      if (dump.includes(FOUNDER_EMAIL)) {
+        isFounderSession = true;
         localStorage.removeItem('pergenie_pro');
         localStorage.removeItem('pg_pro_expires_at');
         localStorage.removeItem('isPro');
@@ -116,8 +117,8 @@
           const tx = db.transaction('firebaseLocalStorage', 'readonly');
           const allReq = tx.objectStore('firebaseLocalStorage').getAll();
           allReq.onsuccess = () => {
-            const idbStr = JSON.stringify(allReq.result || []).toLowerCase();
-            if (idbStr.includes(FOUNDER_EMAIL)) {
+            if (JSON.stringify(allReq.result || []).toLowerCase().includes(FOUNDER_EMAIL)) {
+              isFounderSession = true;
               localStorage.removeItem('pergenie_pro');
               localStorage.removeItem('pg_pro_expires_at');
               localStorage.removeItem('isPro');
@@ -127,12 +128,13 @@
         } catch (e) {}
       };
     } catch (e) {}
-    return false;
+    return isFounderSession;
   }
   checkFounderAndResetTestPro();
 
   function hideAllAdsNow() {
     if (checkFounderAndResetTestPro()) return 0;
+
     const exp = Number(localStorage.getItem('pg_pro_expires_at') || '0');
     if (exp > Date.now()) {
       localStorage.setItem('pergenie_pro', '1');
@@ -142,73 +144,32 @@
     }
     if (localStorage.getItem('pergenie_pro') !== '1') return 0;
 
-
-    // Sync common Pro flags so index.html native code also knows user is Pro
     localStorage.setItem('isPro', 'true');
     localStorage.setItem('pg_is_pro', '1');
 
-    let hiddenCount = 0;
+    document.querySelectorAll('.pg-contextual-promo, [data-ad-slot="true"]').forEach(el => {
+      el.style.setProperty('display', 'none', 'important');
+    });
 
-    // 1. Kill any card containing the exact "Ad" pill badge (works across chat history & new chats!)
-    document.querySelectorAll('span, div, small, b').forEach(el => {
-      if ((el.textContent || '').trim() === 'Ad' && el.children.length === 0) {
-        let box = el.parentElement;
-        for (let i = 0; i < 5 && box && box !== document.body; i++) {
-          const h = box.offsetHeight;
-          const w = box.offsetWidth;
-          if (h >= 55 && h <= 240 && w >= 180) {
-            if (box.style.display !== 'none') {
-              box.style.setProperty('display', 'none', 'important');
-              hiddenCount++;
-            }
-            break;
-          }
-          box = box.parentElement;
+    document.querySelectorAll('span, small').forEach(badge => {
+      if ((badge.textContent || '').trim() === 'Ad' && badge.children.length === 0 && !badge.closest('button, nav, header')) {
+        const card = badge.closest('[class*="card"], [class*="banner"], [class*="promo"]') || badge.parentElement?.parentElement;
+        if (card && card !== document.body && card.offsetHeight >= 55 && card.offsetHeight <= 210 && !card.querySelector('input, textarea, nav')) {
+          card.style.setProperty('display', 'none', 'important');
         }
       }
     });
-
-    // 2. Kill any class/id named ad-card, sponsor-card, native-ad, promo-card
-    document.querySelectorAll('[class*="ad-card"], [class*="adCard"], [id*="adCard"], [id*="nativeAd"], .pg-contextual-promo').forEach(el => {
-      if (el.style.display !== 'none') {
-        el.style.setProperty('display', 'none', 'important');
-        hiddenCount++;
-      }
-    });
-
-    // 3. Close any open upgrade modal automatically
-    document.querySelectorAll('div').forEach(el => {
-      const txt = (el.innerText || '').trim();
-      if (/Upgrade Your AI Workspace/i.test(txt) && el.offsetHeight > 250 && el.offsetHeight < 650) {
-        const closeBtn = el.querySelector('button');
-        if (closeBtn && closeBtn.textContent.trim() === '✕') closeBtn.click();
-      }
-    });
-
-    // 4. Update "Upgrade" buttons to "Pro Active ✓"
-    document.querySelectorAll('button').forEach(btn => {
-      const t = (btn.textContent || '').trim();
-      if (/^upgrade$|^get\s*pro$/i.test(t)) {
-        btn.textContent = 'Pro Active ✓';
-        btn.style.background = '#16a34a';
-        btn.style.color = '#ffffff';
-      }
-    });
-
-    return hiddenCount;
   }
 
-  // Run immediately + watch every DOM change (Chat History & New Messages) in real time!
   hideAllAdsNow();
   const proDomObserver = new MutationObserver(() => hideAllAdsNow());
-  proDomObserver.observe(document.documentElement, { childList: true, subtree: true });
+  proDomObserver.observe(document.body, { childList: true, subtree: true });
 
-  // Diagnostic check helper (adds ?checkpro=1 to URL to see exact status alert)
-  if (location.search.includes('checkpro=1')) {
-    setTimeout(() => {
-      const status = localStorage.getItem('pergenie_pro') === '1' ? 'ACTIVE (1)' : 'NOT ACTIVE (0)';
-      const removed = hideAllAdsNow() || 0;
-      alert('PerGenie Pro Status: ' + status + '\nAds Blocked on Screen: ' + removed + '\nExpires: ' + (localStorage.getItem('pg_pro_expires_at') || 'N/A'));
-    }, 1200);
+  if (location.search.includes('debugtap=1')) {
+    document.addEventListener('click', function(e) {
+      const target = e.target;
+      const hiddenParent = target && target.closest('[style*="display: none"]');
+      alert('Tapped: ' + (target?.tagName || '') + '.' + (target?.className || '') + '\nFounder Mode: ' + isFounderSession + '\nHidden Parent: ' + Boolean(hiddenParent));
+    }, true);
   }
 })();
