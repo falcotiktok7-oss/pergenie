@@ -598,7 +598,7 @@
         closeHoldMenu();
       };
 
-      // 2. Rename Action
+      // 2. Luxury Custom Rename Modal (Top-Left: Rename Chat | Bottom-Left: Red Cancel | Bottom-Right: Get-Pro Blue Save)
       document.getElementById('pgHoldRenameBtn').onclick = () => {
         const titleNode = Array.from(chatRowEl.querySelectorAll('span, div, p')).find(n => {
           const tx = (n.textContent || '').trim();
@@ -606,10 +606,35 @@
         }) || chatRowEl;
         const oldName = (titleNode.textContent || '').trim();
         closeHoldMenu();
-        const newName = prompt('Rename chat:', oldName);
-        if (newName && newName.trim()) {
-          titleNode.textContent = newName.trim();
-        }
+
+        const modalBd = document.createElement('div');
+        modalBd.id = 'pgLuxuryRenameModal';
+        modalBd.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.52);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+
+        const card = document.createElement('div');
+        card.style.cssText = 'width:100%;max-width:340px;border-radius:24px;padding:22px 20px 18px;background:' + (dark ? 'rgba(24,26,34,0.96)' : 'rgba(255,255,255,0.96)') + ';color:' + (dark ? '#f8fafc' : '#0f172a') + ';border:1px solid ' + (dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)') + ';box-shadow:0 24px 60px rgba(0,0,0,0.32);';
+
+        card.innerHTML =
+          '<div style="font-size:17.5px;font-weight:700;text-align:left;margin-bottom:14px;">Rename Chat</div>' +
+          '<input id="pgLuxuryRenameInp" type="text" value="' + oldName.replace(/"/g, '&quot;') + '" style="width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid ' + (dark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.12)') + ';background:' + (dark ? '#11131a' : '#f8fafc') + ';color:inherit;font-size:15px;outline:none;margin-bottom:18px;box-sizing:border-box;"/>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+            '<button type="button" id="pgRenameCancelBtn" style="padding:9px 16px;border-radius:12px;border:none;background:transparent;color:#ef4444;font-size:15px;font-weight:700;cursor:pointer;">Cancel</button>' +
+            '<button type="button" id="pgRenameSaveBtn" style="padding:9px 20px;border-radius:999px;border:none;background:' + (dark ? 'rgba(37,99,235,0.24)' : '#e8f0fe') + ';color:' + (dark ? '#93c5fd' : '#1a73e8') + ';font-size:15px;font-weight:700;cursor:pointer;">Save</button>' +
+          '</div>';
+
+        modalBd.appendChild(card);
+        document.body.appendChild(modalBd);
+
+        const inp = document.getElementById('pgLuxuryRenameInp');
+        setTimeout(() => { inp.focus(); inp.select(); }, 50);
+
+        document.getElementById('pgRenameCancelBtn').onclick = () => modalBd.remove();
+        modalBd.onclick = (ev) => { if (ev.target === modalBd) modalBd.remove(); };
+        document.getElementById('pgRenameSaveBtn').onclick = () => {
+          const val = (inp.value || '').trim();
+          if (val) titleNode.textContent = val;
+          modalBd.remove();
+        };
       };
 
       // 3. Delete Action
@@ -629,6 +654,7 @@
       };
     }
 
+    // 1 Second (1000ms) Touch & Mouse Hold Listener on Side Drawer Chat Items
     let holdTimer = null;
     function findChatRow(target) {
       const drawer = target && target.closest('aside, [class*="sidebar"], [class*="drawer"]');
@@ -644,7 +670,7 @@
       const row = findChatRow(e.target);
       if (!row) return;
       clearTimeout(holdTimer);
-      holdTimer = setTimeout(() => openChatActionCard(row), 1500);
+      holdTimer = setTimeout(() => openChatActionCard(row), 1000);
     }, { passive: true });
 
     document.addEventListener('touchend', () => clearTimeout(holdTimer), { passive: true });
@@ -654,7 +680,7 @@
       const row = findChatRow(e.target);
       if (!row) return;
       clearTimeout(holdTimer);
-      holdTimer = setTimeout(() => openChatActionCard(row), 1500);
+      holdTimer = setTimeout(() => openChatActionCard(row), 1000);
     });
     document.addEventListener('mouseup', () => clearTimeout(holdTimer));
   })();
