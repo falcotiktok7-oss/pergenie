@@ -445,5 +445,163 @@
     `;
     document.head.appendChild(style);
     })();
-})();
+    // 1.5s Long-Press Menu (Pin, Rename, Delete) + Hide '✕' Buttons
+  (function initChatLongPressMenu() {
+    if (window.__pgChatHoldMenuLoaded || location.pathname.includes('admin')) return;
+    window.__pgChatHoldMenuLoaded = true;
 
+    const style = document.createElement('style');
+    style.textContent = `
+      /* Hide '✕' delete buttons on chat history rows */
+      aside button, [class*="sidebar"] button, [class*="drawer"] button, [class*="history"] button {
+        transition: opacity 0.15s ease;
+      }
+      .pg-hidden-x-btn {
+        display: none !important;
+      }
+      @keyframes pgPopContextCard {
+        from { opacity: 0; transform: scale(0.92) translateY(-6px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+      }
+      #pgChatHoldMenuCard {
+        animation: pgPopContextCard 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+    `;
+    document.head.appendChild(style);
+
+    function isDarkThemeNow() {
+      const cls = ((document.documentElement.className || '') + ' ' + (document.body.className || '')).toLowerCase();
+      const attr = (document.documentElement.getAttribute('data-theme') || document.body.getAttribute('data-theme') || '').toLowerCase();
+      return /dark/.test(cls) || /dark/.test(attr);
+    }
+
+    function hideHistoryCrossButtons() {
+      const drawer = document.querySelector('aside, [class*="sidebar"], [class*="drawer"]');
+      if (!drawer) return;
+      drawer.querySelectorAll('button, span').forEach(el => {
+        const t = (el.textContent || '').trim();
+        if ((t === '✕' || t === '×' || t === 'X') && el.children.length === 0 && el.offsetWidth < 40) {
+          el.classList.add('pg-hidden-x-btn');
+        }
+      });
+    }
+    hideHistoryCrossButtons();
+    new MutationObserver(hideHistoryCrossButtons).observe(document.body, { childList: true, subtree: true });
+
+    function closeHoldMenu() {
+      const old = document.getElementById('pgChatHoldMenuCard');
+      if (old) old.remove();
+      const bd = document.getElementById('pgChatHoldBackdrop');
+      if (bd) bd.remove();
+    }
+
+    function openChatActionCard(chatRowEl) {
+      closeHoldMenu();
+      if (navigator.vibrate) navigator.vibrate(25);
+
+      const dark = isDarkThemeNow();
+      const rect = chatRowEl.getBoundingClientRect();
+      const topPos = Math.min(window.innerHeight - 190, rect.bottom + 6);
+      const leftPos = Math.min(window.innerWidth - 220, Math.max(24, rect.left + 36));
+
+      const backdrop = document.createElement('div');
+      backdrop.id = 'pgChatHoldBackdrop';
+      backdrop.style.cssText = 'position:fixed;inset:0;z-index:2147483645;background:transparent;';
+      backdrop.onclick = closeHoldMenu;
+      document.body.appendChild(backdrop);
+
+      const isPinned = chatRowEl.dataset.pgPinned === '1';
+
+      const menu = document.createElement('div');
+      menu.id = 'pgChatHoldMenuCard';
+      menu.style.cssText = 'position:fixed;top:' + topPos + 'px;left:' + leftPos + 'px;z-index:2147483646;width:205px;border-radius:20px;padding:8px 0;background:' + (dark ? 'rgba(30,32,40,0.96)' : '#ffffff') + ';color:' + (dark ? '#f8fafc' : '#0f172a') + ';border:1px solid ' + (dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)') + ';box-shadow:0 16px 40px rgba(0,0,0,0.22);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+
+      const pinSvg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
+      const renameSvg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>';
+      const deleteSvg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>';
+
+      menu.innerHTML =
+        '<button type="button" id="pgHoldPinBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:12px 18px;border:none;background:transparent;color:inherit;font-size:15px;font-weight:500;cursor:pointer;text-align:left;">' +
+          pinSvg + '<span>' + (isPinned ? 'Unpin' : 'Pin') + '</span>' +
+        '</button>' +
+        '<button type="button" id="pgHoldRenameBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:12px 18px;border:none;background:transparent;color:inherit;font-size:15px;font-weight:500;cursor:pointer;text-align:left;">' +
+          renameSvg + '<span>Rename</span>' +
+        '</button>' +
+        '<button type="button" id="pgHoldDeleteBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:12px 18px;border:none;background:transparent;color:#ef4444;font-size:15px;font-weight:500;cursor:pointer;text-align:left;">' +
+          deleteSvg + '<span>Delete</span>' +
+        '</button>';
+
+      document.body.appendChild(menu);
+
+      // 1. Pin / Unpin Action
+      document.getElementById('pgHoldPinBtn').onclick = () => {
+        const parent = chatRowEl.parentElement;
+        if (parent) {
+          if (!isPinned) {
+            chatRowEl.dataset.pgPinned = '1';
+            parent.prepend(chatRowEl);
+          } else {
+            chatRowEl.dataset.pgPinned = '0';
+            parent.appendChild(chatRowEl);
+          }
+        }
+        closeHoldMenu();
+      };
+
+      // 2. Rename Action
+      document.getElementById('pgHoldRenameBtn').onclick = () => {
+        const titleNode = Array.from(chatRowEl.querySelectorAll('span, div, p')).find(n => {
+          const tx = (n.textContent || '').trim();
+          return tx && tx !== '✕' && tx !== '×' && n.children.length === 0;
+        }) || chatRowEl;
+        const oldName = (titleNode.textContent || '').trim();
+        closeHoldMenu();
+        const newName = prompt('Rename chat:', oldName);
+        if (newName && newName.trim()) {
+          titleNode.textContent = newName.trim();
+        }
+      };
+
+      // 3. Delete Action (Triggers native hidden '✕' button so storage & cloud also delete!)
+      document.getElementById('pgHoldDeleteBtn').onclick = () => {
+        const hiddenX = chatRowEl.querySelector('.pg-hidden-x-btn');
+        closeHoldMenu();
+        if (hiddenX) {
+          hiddenX.click();
+        } else {
+          chatRowEl.remove();
+        }
+      };
+    }
+
+    // 1.5 Second (1500ms) Touch & Mouse Hold Listener on Side Drawer Chat Items
+    let holdTimer = null;
+    function findChatRow(target) {
+      const drawer = target && target.closest('aside, [class*="sidebar"], [class*="drawer"]');
+      if (!drawer) return null;
+      const row = target.closest('[class*="chat"], [class*="history"] > div, li, a');
+      if (!row || row === drawer) return null;
+      const txt = (row.textContent || '').trim();
+      if (!txt || /New chat|Theme Settings|Sign Out|CHAT HISTORY/i.test(txt)) return null;
+      return row;
+    }
+
+    document.addEventListener('touchstart', function(e) {
+      const row = findChatRow(e.target);
+      if (!row) return;
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => openChatActionCard(row), 1500);
+    }, { passive: true });
+
+    document.addEventListener('touchend', () => clearTimeout(holdTimer), { passive: true });
+    document.addEventListener('touchmove', () => clearTimeout(holdTimer), { passive: true });
+
+    document.addEventListener('mousedown', function(e) {
+      const row = findChatRow(e.target);
+      if (!row) return;
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => openChatActionCard(row), 1500);
+    });
+    document.addEventListener('mouseup', () => clearTimeout(holdTimer));
+  })();
+})();
