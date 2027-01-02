@@ -57,9 +57,9 @@
     .sidebar.open { transform: translateX(0); }
     .sidebar-header { font-size: 18px; font-weight: 600; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
     .pg-sec-head { font-size: 12.5px; font-weight: 500; letter-spacing: 0.02em; color: var(--text-secondary); padding: 4px 6px 8px; }
-    .history-list { position: relative; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px 0 34px; }
-    .sidebar-fade-top { position: absolute; top: 52px; left: 0; right: 0; height: 34px; background: linear-gradient(to bottom, rgba(var(--fade-rgb), 0.94) 0%, rgba(var(--fade-rgb), 0.45) 55%, rgba(var(--fade-rgb), 0) 100%); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0) 100%); -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0) 100%); pointer-events: none; z-index: 6; }
-    .sidebar-fade-bottom { position: relative; height: 38px; margin-top: -38px; background: linear-gradient(to top, rgba(var(--fade-rgb), 0.96) 0%, rgba(var(--fade-rgb), 0.45) 55%, rgba(var(--fade-rgb), 0) 100%); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0) 100%); -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0) 100%); pointer-events: none; z-index: 6; flex-shrink: 0; }
+    .history-list { position: relative; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 18px 0 42px; }
+    .sidebar-fade-top { position: absolute; top: 0; left: 0; right: 0; height: 64px; background: linear-gradient(to bottom, rgba(var(--fade-rgb), 0.92) 0%, rgba(var(--fade-rgb), 0.55) 45%, rgba(var(--fade-rgb), 0) 100%); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.68) 45%, rgba(0,0,0,0) 100%); -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.68) 45%, rgba(0,0,0,0) 100%); pointer-events: none; z-index: 6; }
+    .sidebar-fade-bottom { position: absolute; bottom: 0; left: 0; right: 0; height: 68px; background: linear-gradient(to top, rgba(var(--fade-rgb), 0.94) 0%, rgba(var(--fade-rgb), 0.58) 45%, rgba(var(--fade-rgb), 0) 100%); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.68) 45%, rgba(0,0,0,0) 100%); -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.68) 45%, rgba(0,0,0,0) 100%); pointer-events: none; z-index: 6; }
     .history-item { padding: 12px 14px; border-radius: 14px; font-size: 15.5px; font-weight: 400; line-height: 1.38; color: var(--text-primary); cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: transparent; transition: background 0.16s ease; }
     .history-item.active { background: #e8f0fe; color: var(--text-primary); font-weight: 450; }
     [data-theme="dark"] .history-item.active { background: rgba(37, 99, 235, 0.26); color: #f8fafc; }
@@ -1072,17 +1072,16 @@
       sheet.className = 'pg-full-drawer-sheet';
 
       const head = document.createElement('div');
-      head.style.cssText = 'font-size:17px;font-weight:600;padding:2px 6px 10px;color:var(--text-primary);position:relative;z-index:7;';
+      head.style.cssText = 'font-size:17px;font-weight:600;padding:2px 6px 10px;color:var(--text-primary);position:relative;z-index:8;';
       head.textContent = titleText;
       sheet.appendChild(head);
 
       const topFade = document.createElement('div');
       topFade.className = 'sidebar-fade-top';
-      topFade.style.top = '48px';
       sheet.appendChild(topFade);
 
       const scrollList = document.createElement('div');
-      scrollList.style.cssText = 'flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:12px 0 36px;';
+      scrollList.style.cssText = 'flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:14px 0 46px;';
       chatList.forEach(s => scrollList.appendChild(buildNativeHistoryRow(s)));
       sheet.appendChild(scrollList);
 
@@ -1093,14 +1092,13 @@
       const bottomHandle = document.createElement('button');
       bottomHandle.type = 'button';
       bottomHandle.className = 'pg-handle-pill bouncing';
-      bottomHandle.style.cssText = 'border:none;position:relative;z-index:7;';
+      bottomHandle.style.cssText = 'border:none;position:relative;z-index:8;';
       bottomHandle.title = 'Back';
       bottomHandle.onclick = closeFullDrawerSheet;
       sheet.appendChild(bottomHandle);
 
       sb.appendChild(sheet);
     }
-
 
     function renderHistory() {
       const list = document.getElementById('historyList');
