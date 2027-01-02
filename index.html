@@ -1092,16 +1092,16 @@
       sheet.appendChild(head);
 
       const topFade = document.createElement('aside');
-      topFade.style.cssText = 'position:absolute;top:0;left:0;right:0;width:100%;height:74px;background:linear-gradient(to bottom,rgba(var(--fade-rgb),1) 0%,rgba(var(--fade-rgb),0.92) 48%,rgba(var(--fade-rgb),0.45) 78%,rgba(var(--fade-rgb),0) 100%);pointer-events:none;z-index:20;';
+      topFade.style.cssText = 'position:absolute;top:0;left:0;right:0;width:100%;height:68px;background:linear-gradient(to bottom,rgba(var(--fade-rgb),0.96) 0%,rgba(var(--fade-rgb),0.68) 52%,rgba(var(--fade-rgb),0) 100%);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);mask-image:linear-gradient(to bottom,rgba(0,0,0,1) 0%,rgba(0,0,0,0.65) 55%,rgba(0,0,0,0) 100%);-webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,1) 0%,rgba(0,0,0,0.65) 55%,rgba(0,0,0,0) 100%);pointer-events:none;z-index:20;';
       sheet.appendChild(topFade);
 
       const scrollList = document.createElement('div');
-      scrollList.style.cssText = 'position:absolute;inset:0;z-index:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:60px 16px 64px;-webkit-mask-image:linear-gradient(to bottom,transparent 0px,transparent 38px,black 76px,black calc(100% - 76px),transparent calc(100% - 38px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0px,transparent 38px,black 76px,black calc(100% - 76px),transparent calc(100% - 38px),transparent 100%);';
+      scrollList.style.cssText = 'position:absolute;inset:0;z-index:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:58px 16px 38px;-webkit-mask-image:linear-gradient(to bottom,transparent 14px,black 62px,black calc(100% - 34px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 14px,black 62px,black calc(100% - 34px),transparent 100%);';
       chatList.forEach(s => scrollList.appendChild(buildNativeHistoryRow(s)));
       sheet.appendChild(scrollList);
 
       const botFade = document.createElement('aside');
-      botFade.style.cssText = 'position:absolute;bottom:0;left:0;right:0;width:100%;height:74px;background:linear-gradient(to top,rgba(var(--fade-rgb),1) 0%,rgba(var(--fade-rgb),0.92) 48%,rgba(var(--fade-rgb),0.45) 78%,rgba(var(--fade-rgb),0) 100%);pointer-events:none;z-index:20;';
+      botFade.style.cssText = 'position:absolute;bottom:0;left:0;right:0;width:100%;height:34px;background:linear-gradient(to top,rgba(var(--fade-rgb),0.96) 0%,rgba(var(--fade-rgb),0.65) 52%,rgba(var(--fade-rgb),0) 100%);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);mask-image:linear-gradient(to top,rgba(0,0,0,1) 0%,rgba(0,0,0,0.65) 55%,rgba(0,0,0,0) 100%);-webkit-mask-image:linear-gradient(to top,rgba(0,0,0,1) 0%,rgba(0,0,0,0.65) 55%,rgba(0,0,0,0) 100%);pointer-events:none;z-index:20;';
       sheet.appendChild(botFade);
 
       const bottomHandle = document.createElement('button');
@@ -1114,6 +1114,7 @@
 
       sb.appendChild(sheet);
     }
+
   
     function renderHistory() {
       const list = document.getElementById('historyList');
