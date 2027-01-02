@@ -929,14 +929,24 @@
       if (!currentSessionId) createNewChat(true);
       else { saveSessions(); renderMessages(); }
       }
-        let pgNativePinnedExpanded = false;
+    let pgNativePinnedExpanded = false;
+    
     function getPgPinnedIds() {
-      try { return new Set(JSON.parse(localStorage.getItem('pg_native_pinned_ids') || '[]')); }
-      catch (e) { return new Set(); }
+      try {
+        const key = currentAuthUser ? ('pg_pinned_' + currentAuthUser.uid) : 'pg_native_pinned_ids';
+        return new Set(JSON.parse(localStorage.getItem(key) || localStorage.getItem('pg_native_pinned_ids') || '[]'));
+      } catch (e) { return new Set(); }
     }
     function savePgPinnedIds(s) {
-      localStorage.setItem('pg_native_pinned_ids', JSON.stringify(Array.from(s)));
+      const arr = Array.from(s);
+      const key = currentAuthUser ? ('pg_pinned_' + currentAuthUser.uid) : 'pg_native_pinned_ids';
+      localStorage.setItem(key, JSON.stringify(arr));
+      localStorage.setItem('pg_native_pinned_ids', JSON.stringify(arr));
+      if (currentAuthUser && typeof db !== 'undefined') {
+        db.collection('users').doc(currentAuthUser.uid).set({ pinnedIds: arr }, { merge: true }).catch(() => {});
+      }
     }
+
 
     function openNativeChatContextMenu(rowEl, chatObj) {
       document.querySelectorAll('#pgNativeHoldMenu, #pgNativeHoldBd').forEach(e => e.remove());
@@ -1076,28 +1086,22 @@
       sheet.className = 'pg-full-drawer-sheet';
 
       const head = document.createElement('div');
-      head.style.cssText = 'position:relative;z-index:10;font-size:17px;font-weight:600;padding:2px 6px 10px;color:var(--text-primary);';
+      head.style.cssText = 'position:relative;z-index:12;font-size:17px;font-weight:600;padding:2px 6px 10px;color:var(--text-primary);';
       head.textContent = titleText;
       sheet.appendChild(head);
 
-      const vp = document.createElement('div');
-      vp.className = 'pg-scroll-viewport';
-
       const topFade = document.createElement('aside');
-      topFade.className = 'sidebar-fade-top';
-      vp.appendChild(topFade);
+      topFade.style.cssText = 'position:absolute;top:0;left:0;right:0;width:100%;height:78px;background:linear-gradient(to bottom,var(--bg-sidebar) 42%,rgba(var(--fade-rgb),0.75) 74%,rgba(var(--fade-rgb),0) 100%);pointer-events:none;z-index:9;';
+      sheet.appendChild(topFade);
 
       const scrollList = document.createElement('div');
-      scrollList.className = 'history-list';
-      scrollList.style.cssText = 'flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:24px 0 46px;-webkit-mask-image:linear-gradient(to bottom,transparent 0px,black 44px,black calc(100% - 50px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0px,black 44px,black calc(100% - 50px),transparent 100%);';
+      scrollList.style.cssText = 'flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:18px 0 54px;';
       chatList.forEach(s => scrollList.appendChild(buildNativeHistoryRow(s)));
-      vp.appendChild(scrollList);
+      sheet.appendChild(scrollList);
 
       const botFade = document.createElement('aside');
-      botFade.className = 'sidebar-fade-bottom';
-      vp.appendChild(botFade);
-
-      sheet.appendChild(vp);
+      botFade.style.cssText = 'position:absolute;bottom:0;left:0;right:0;width:100%;height:84px;background:linear-gradient(to top,var(--bg-sidebar) 46%,rgba(var(--fade-rgb),0.78) 76%,rgba(var(--fade-rgb),0) 100%);pointer-events:none;z-index:9;';
+      sheet.appendChild(botFade);
 
       const bottomHandle = document.createElement('button');
       bottomHandle.type = 'button';
@@ -1109,6 +1113,7 @@
 
       sb.appendChild(sheet);
     }
+
         
         
     function renderHistory() {
@@ -1807,6 +1812,9 @@
         const userDoc = await db.collection('users').doc(user.uid).get();
         if (userDoc.exists && userDoc.data().username) {
           const uData = userDoc.data();
+      if (Array.isArray(uData.pinnedIds)) {
+            localStorage.setItem('pg_pinned_' + user.uid, JSON.stringify(uData.pinnedIds));
+          }
           localStorage.setItem(PROFILE_KEY, JSON.stringify({
             name: uData.name || user.displayName || 'User',
             bio: '@' + uData.username,
