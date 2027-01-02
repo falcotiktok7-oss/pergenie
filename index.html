@@ -1110,7 +1110,12 @@
       sb.appendChild(sheet);
     }
 
-
+      setTimeout(() => {
+        const cs = getComputedStyle(scrollList);
+        const tf = getComputedStyle(topFade);
+        alert('1. mask: ' + cs.webkitMaskImage + '\n2. topFade bg: ' + tf.backgroundImage + ' | bgCol: ' + tf.backgroundColor + '\n3. vp overflow: ' + getComputedStyle(vp).overflow + '\n4. sheet overflow: ' + getComputedStyle(sheet).overflow);
+      }, 300);
+        
     function renderHistory() {
       const list = document.getElementById('historyList');
       if (!list) return;
