@@ -1702,10 +1702,8 @@
       currentAuthUser = user;
       if (!user) {
         setAuthBlurLoader(false);
-        document.getElementById('profileName').textContent = 'Sign in with Google';
-        document.getElementById('profileEmail').textContent = 'Claim your unique @username';
-        document.getElementById('profileInitial').textContent = 'G';
-        document.getElementById('logoutBtn').style.display = 'none';
+        const pi = document.getElementById('profileInitial');
+        if (pi) pi.textContent = '•';
         sessions = JSON.parse(sessionStorage.getItem(STORAGE_KEY + '_guest') || '[]');
         if (sessions.length === 0) createNewChat();
         else { currentSessionId = sessions[0].id; renderHistory(); renderMessages(); }
@@ -1715,7 +1713,6 @@
       const modalOpen = document.getElementById('authModal').classList.contains('open');
       if (modalOpen) setAuthBlurLoader(true);
 
-      document.getElementById('logoutBtn').style.display = 'flex';
       sessions = JSON.parse(localStorage.getItem(STORAGE_KEY + '_' + user.uid) || '[]');
       createNewChat();
 
@@ -1726,12 +1723,14 @@
           localStorage.setItem(PROFILE_KEY, JSON.stringify({
             name: uData.name || user.displayName || 'User',
             bio: '@' + uData.username,
+            email: user.email || uData.email || '',
             photo: uData.photo || user.photoURL || ''
           }));
           loadProfile();
           await syncChatsFromCloud(user.uid);
           setAuthBlurLoader(false);
           closeAuthModal();
+          renderHistory();
           renderMessages();
         } else {
           setAuthBlurLoader(false);
@@ -1769,7 +1768,7 @@
       finally { btn.disabled = false; btn.textContent = 'Claim @username & Continue'; }
       }
 
-            (function() {
+    (function() {
       const svgBolt = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
       const svgMobile = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg><span>Mobile</span>';
       const svgDesktop = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>Desktop</span>';
