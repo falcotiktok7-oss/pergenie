@@ -1113,7 +1113,11 @@
 
       sb.appendChild(sheet);
     }
-
+      setTimeout(() => {
+        const r = scrollList.getBoundingClientRect();
+        alert('scrollList Top: ' + Math.round(r.top) + 'px (Screen Top = 0px)\nscrollList Bottom: ' + Math.round(r.bottom) + 'px (Screen Height = ' + window.innerHeight + 'px)');
+      }, 350);
+        
         
     function renderHistory() {
       const list = document.getElementById('historyList');
