@@ -65,16 +65,36 @@
     .sidebar-bottom { border-top: 1px solid var(--border-subtle); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
     .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 400; background: transparent; border: none; color: var(--text-primary); width: 100%; }
     .pg-bottom-prof-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 2px; background: transparent; }
-    @keyframes pgGravityOrbit {
-      0%   { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.45); }
-      50%  { transform: rotate(180deg); animation-timing-function: cubic-bezier(0.15, 0.55, 0.45, 0.95); }
-      100% { transform: rotate(360deg); }
+    @keyframes pgTriOrbit3Rounds {
+      0%   { transform: rotate(0deg); }
+      16%  { transform: rotate(180deg); }
+      33%  { transform: rotate(360deg); }
+      50%  { transform: rotate(540deg); }
+      66%  { transform: rotate(720deg); }
+      83%  { transform: rotate(900deg); }
+      100% { transform: rotate(1080deg); }
+    }
+    @keyframes pgTriBallsFade {
+      0%, 76%  { opacity: 1; transform: scale(1); }
+      80%, 96% { opacity: 0; transform: scale(1.6); }
+      100%     { opacity: 1; transform: scale(1); }
+    }
+    @keyframes pgTriFusionRing {
+      0%, 76%  { opacity: 0; transform: rotate(0deg) scale(0.96); }
+      80%, 96% { opacity: 1; transform: rotate(180deg) scale(1); }
+      100%     { opacity: 0; transform: rotate(360deg) scale(0.96); }
     }
     .profile-avatar { position: relative; width: 32px; height: 32px; border-radius: 50%; background: #1a73e8; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; flex-shrink: 0; overflow: visible; border: none; box-shadow: none; }
     .pg-glass-track { position: absolute; inset: -4px; border-radius: 50%; border: 2px solid rgba(148, 163, 184, 0.32); background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.45), transparent 60%); box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.65), 0 1px 3px rgba(15, 23, 42, 0.08); pointer-events: none; }
-    [data-theme="dark"] .pg-glass-track { border-color: rgba(255, 255, 255, 0.22); box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.28), 0 1px 4px rgba(0, 0, 0, 0.4); }
-    .pg-gravity-rotor { position: absolute; inset: -4px; border-radius: 50%; pointer-events: none; animation: pgGravityOrbit 2.1s infinite; }
-    .pg-gravity-ball { position: absolute; top: -1.5px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 50%; background: #1a73e8; box-shadow: 0 0 6px rgba(26, 115, 232, 0.85), 0 0 2px #ffffff; }
+    [data-theme="dark"] .pg-glass-track { border-color: rgba(255, 255, 255, 0.22); }
+    .pg-tri-fusion-border { position: absolute; inset: -4px; border-radius: 50%; padding: 2.2px; background: conic-gradient(from 0deg, #10b981, #1a73e8, #f97316, #10b981); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; animation: pgTriFusionRing 6.2s ease-in-out infinite; filter: drop-shadow(0 0 3px rgba(26, 115, 232, 0.5)); }
+    .pg-tri-rotor { position: absolute; inset: -4px; border-radius: 50%; pointer-events: none; animation: pgTriOrbit3Rounds 6.2s cubic-bezier(0.42, 0.08, 0.58, 0.92) infinite; }
+    .pg-tri-balls-wrap { position: absolute; inset: 0; border-radius: 50%; animation: pgTriBallsFade 6.2s ease-in-out infinite; }
+    .pg-tri-arm { position: absolute; inset: 0; border-radius: 50%; }
+    .pg-tri-ball { position: absolute; top: -1.8px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 50%; }
+    .pg-tri-ball.blue   { background: #1a73e8; box-shadow: 0 0 6px rgba(26, 115, 232, 0.9), 0 0 2px #fff; }
+    .pg-tri-ball.green  { background: #10b981; box-shadow: 0 0 6px rgba(16, 185, 129, 0.9), 0 0 2px #fff; }
+    .pg-tri-ball.orange { background: #f97316; box-shadow: 0 0 6px rgba(249, 115, 22, 0.9), 0 0 2px #fff; }
     
     .pg-gear-btn { width: 38px; height: 38px; border-radius: 50%; border: none; background: transparent; color: var(--text-primary); display: flex; align-items: center; justify-content: center; cursor: pointer; }
     @keyframes pgHandleBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
@@ -477,7 +497,15 @@
     function renderAvatarCircle(el, name, photoUrl) {
       if (!el) return;
       const glassOrbitHtml = (el.id === 'profileInitial')
-        ? '<span class="pg-glass-track"></span><span class="pg-gravity-rotor"><span class="pg-gravity-ball"></span></span>'
+        ? '<span class="pg-glass-track"></span>' +
+          '<span class="pg-tri-fusion-border"></span>' +
+          '<span class="pg-tri-rotor">' +
+            '<span class="pg-tri-balls-wrap">' +
+              '<span class="pg-tri-arm" style="transform:rotate(120deg);"><span class="pg-tri-ball green"></span></span>' +
+              '<span class="pg-tri-arm" style="transform:rotate(0deg);"><span class="pg-tri-ball blue"></span></span>' +
+              '<span class="pg-tri-arm" style="transform:rotate(240deg);"><span class="pg-tri-ball orange"></span></span>' +
+            '</span>' +
+          '</span>'
         : '';
 
       if (photoUrl) {
