@@ -1020,8 +1020,10 @@
       chatList.forEach(s => scrollList.appendChild(buildNativeHistoryRow(s)));
       sheet.appendChild(scrollList);
 
-      const bottomHandle = document.createElement('div');
+      const bottomHandle = document.createElement('button');
+      bottomHandle.type = 'button';
       bottomHandle.className = 'pg-handle-pill bouncing';
+      bottomHandle.style.border = 'none';
       bottomHandle.title = 'Back';
       bottomHandle.onclick = closeFullDrawerSheet;
       sheet.appendChild(bottomHandle);
@@ -1050,8 +1052,10 @@
         pinned.slice(0, 3).forEach(s => list.appendChild(buildNativeHistoryRow(s)));
 
         // Small horizontal scroll/expand handle bar even if 1 chat is pinned -> opens full-height Pinned sheet
-        const pHandle = document.createElement('div');
+        const pHandle = document.createElement('button');
+        pHandle.type = 'button';
         pHandle.className = 'pg-handle-pill';
+        pHandle.style.border = 'none';
         pHandle.title = 'Expand Pinned';
         pHandle.onclick = () => openFullDrawerSheet('Pinned', pinned);
         list.appendChild(pHandle);
