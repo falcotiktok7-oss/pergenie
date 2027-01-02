@@ -58,9 +58,10 @@
     .sidebar-header { position: relative; z-index: 10; font-size: 18px; font-weight: 600; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
     .pg-sec-head { font-size: 12.5px; font-weight: 500; letter-spacing: 0.02em; color: var(--text-secondary); padding: 4px 6px 8px; }
     .pg-scroll-viewport { position: static; flex: 1; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
-    .history-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px 0 38px; }
-    .sidebar-fade-top { position: absolute; top: 0; left: 0; right: 0; width: 100%; height: 88px; background: linear-gradient(to bottom, var(--bg-sidebar) 46%, rgba(var(--fade-rgb), 0.78) 76%, rgba(var(--fade-rgb), 0) 100%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.75) 68%, rgba(0,0,0,0) 100%); -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.75) 68%, rgba(0,0,0,0) 100%); pointer-events: none; z-index: 6; }
-    .sidebar-fade-bottom { position: absolute; bottom: 0; left: 0; right: 0; width: 100%; height: 88px; background: linear-gradient(to top, var(--bg-sidebar) 46%, rgba(var(--fade-rgb), 0.78) 76%, rgba(var(--fade-rgb), 0) 100%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.75) 68%, rgba(0,0,0,0) 100%); -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.75) 68%, rgba(0,0,0,0) 100%); pointer-events: none; z-index: 6; }
+    .history-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 24px 0 42px; -webkit-mask-image: linear-gradient(to bottom, transparent 0px, black 38px, black calc(100% - 46px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0px, black 38px, black calc(100% - 46px), transparent 100%); }
+    .sidebar-fade-top { position: absolute; top: 0; left: 0; right: 0; width: 100%; height: 68px; background: linear-gradient(to bottom, rgba(var(--fade-rgb), 0.92) 0%, rgba(var(--fade-rgb), 0) 100%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: none; z-index: 6; }
+    .sidebar-fade-bottom { position: absolute; bottom: 0; left: 0; right: 0; width: 100%; height: 74px; background: linear-gradient(to top, rgba(var(--fade-rgb), 0.94) 0%, rgba(var(--fade-rgb), 0) 100%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: none; z-index: 6; }
+    
     .history-item { padding: 12px 14px; border-radius: 14px; font-size: 15.5px; font-weight: 400; line-height: 1.38; color: var(--text-primary); cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: transparent; transition: background 0.16s ease; }
     .history-item.active { background: #e8f0fe; color: var(--text-primary); font-weight: 450; }
     [data-theme="dark"] .history-item.active { background: rgba(37, 99, 235, 0.26); color: #f8fafc; }
@@ -284,9 +285,9 @@
       </div>
     </div>
     <div class="pg-scroll-viewport">
-      <div class="sidebar-fade-top"></div>
+      <aside class="sidebar-fade-top"></aside>
       <div class="history-list" id="historyList"></div>
-      <div class="sidebar-fade-bottom"></div>
+      <aside class="sidebar-fade-bottom"></aside>
     </div>
     <div class="sidebar-bottom">
       <button class="settings-row" onclick="toggleTheme()">
@@ -1082,16 +1083,17 @@
       const vp = document.createElement('div');
       vp.className = 'pg-scroll-viewport';
 
-      const topFade = document.createElement('div');
+      const topFade = document.createElement('aside');
       topFade.className = 'sidebar-fade-top';
       vp.appendChild(topFade);
 
       const scrollList = document.createElement('div');
-      scrollList.style.cssText = 'flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:14px 0 38px;';
+      scrollList.className = 'history-list';
+      scrollList.style.cssText = 'flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:22px 0 46px;';
       chatList.forEach(s => scrollList.appendChild(buildNativeHistoryRow(s)));
       vp.appendChild(scrollList);
 
-      const botFade = document.createElement('div');
+      const botFade = document.createElement('aside');
       botFade.className = 'sidebar-fade-bottom';
       vp.appendChild(botFade);
 
@@ -1282,7 +1284,7 @@
       return text;
           }
 
-            function makeSvgEl() {
+      function makeSvgEl() {
       const svgNs = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
       const s = document.createElementNS(svgNs, 'svg');
       s.setAttribute('width', '15');
@@ -1643,10 +1645,10 @@
       } catch (err) {
         bubble.innerHTML = 'Error: ' + err.message;
       }
-                               }
+     }
 
 
-            createNewChat();
+    createNewChat();
     renderHistory();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 
