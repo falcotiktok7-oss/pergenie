@@ -8,7 +8,7 @@
 
   function checkFounderAndResetTestPro() {
     try {
-      const dump = (JSON.stringify(localStorage) + ' ' + (document.body.innerText || '')).toLowerCase();
+      const dump = (JSON.stringify(localStorage) + ' ' + (document.body ? document.body.innerText : '')).toLowerCase();
       if (dump.includes(FOUNDER_EMAIL)) {
         isFounderSession = true;
         localStorage.removeItem('pergenie_pro');
@@ -17,24 +17,6 @@
         localStorage.removeItem('pg_is_pro');
         return true;
       }
-      const req = indexedDB.open('firebaseLocalStorageDb');
-      req.onsuccess = () => {
-        try {
-          const db = req.result;
-          if (!db.objectStoreNames.contains('firebaseLocalStorage')) return;
-          const tx = db.transaction('firebaseLocalStorage', 'readonly');
-          const allReq = tx.objectStore('firebaseLocalStorage').getAll();
-          allReq.onsuccess = () => {
-            if (JSON.stringify(allReq.result || []).toLowerCase().includes(FOUNDER_EMAIL)) {
-              isFounderSession = true;
-              localStorage.removeItem('pergenie_pro');
-              localStorage.removeItem('pg_pro_expires_at');
-              localStorage.removeItem('isPro');
-              localStorage.removeItem('pg_is_pro');
-            }
-          };
-        } catch (e) {}
-      };
     } catch (e) {}
     return isFounderSession;
   }
@@ -294,7 +276,9 @@
     }
     function syncPill() {
       const dark = isDarkNow();
-      const isPro = localStorage.getItem('pergenie_pro') === '1';
+      const isFounder = checkFounderAndResetTestPro();
+      const exp = Number(localStorage.getItem('pg_pro_expires_at') || '0');
+      const isPro = !isFounder && (exp > Date.now() || localStorage.getItem('pergenie_pro') === '1');
       pill.style.background = dark ? 'rgba(37, 99, 235, 0.24)' : '#e8f0fe';
       pill.style.color = dark ? '#93c5fd' : '#1a73e8';
       pill.innerHTML =
