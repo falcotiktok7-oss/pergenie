@@ -1092,16 +1092,16 @@
       sheet.appendChild(head);
 
       const topFade = document.createElement('aside');
-      topFade.style.cssText = 'position:absolute;top:0;left:0;right:0;width:100%;height:78px;background:linear-gradient(to bottom,var(--bg-sidebar) 35%,rgba(var(--fade-rgb),0.72) 72%,rgba(var(--fade-rgb),0) 100%);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none;z-index:20;';
+      topFade.style.cssText = 'position:absolute;top:0;left:0;right:0;width:100%;height:64px;background:linear-gradient(to bottom,rgba(var(--fade-rgb),1) 0%,rgba(var(--fade-rgb),0.82) 45%,rgba(var(--fade-rgb),0) 100%);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none;z-index:20;';
       sheet.appendChild(topFade);
 
       const scrollList = document.createElement('div');
-      scrollList.style.cssText = 'position:absolute;inset:0;z-index:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:54px 16px 56px;';
+      scrollList.style.cssText = 'position:absolute;inset:0;z-index:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:62px 16px 62px;-webkit-mask-image:linear-gradient(to bottom,transparent 14px,black 64px,black calc(100% - 64px),transparent calc(100% - 14px));mask-image:linear-gradient(to bottom,transparent 14px,black 64px,black calc(100% - 64px),transparent calc(100% - 14px));';
       chatList.forEach(s => scrollList.appendChild(buildNativeHistoryRow(s)));
       sheet.appendChild(scrollList);
 
       const botFade = document.createElement('aside');
-      botFade.style.cssText = 'position:absolute;bottom:0;left:0;right:0;width:100%;height:84px;background:linear-gradient(to top,var(--bg-sidebar) 38%,rgba(var(--fade-rgb),0.75) 74%,rgba(var(--fade-rgb),0) 100%);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none;z-index:20;';
+      botFade.style.cssText = 'position:absolute;bottom:0;left:0;right:0;width:100%;height:64px;background:linear-gradient(to top,rgba(var(--fade-rgb),1) 0%,rgba(var(--fade-rgb),0.82) 45%,rgba(var(--fade-rgb),0) 100%);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none;z-index:20;';
       sheet.appendChild(botFade);
 
       const bottomHandle = document.createElement('button');
@@ -1114,8 +1114,7 @@
 
       sb.appendChild(sheet);
     }
-       
-        
+  
     function renderHistory() {
       const list = document.getElementById('historyList');
       if (!list) return;
