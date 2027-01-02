@@ -229,27 +229,35 @@
   }
   setInterval(hideAllAdsNow, 1500);
 
-  // Floating Smooth Scroll-to-Top Only-Icon Button (Auto Light/Dark)
+  // Floating Smooth Scroll-to-Top Only-Icon Button (ONLY visible on active scrollable chat page)
   (function initScrollToTopBtn() {
     if (document.getElementById('pgScrollTopBtn') || location.pathname.includes('admin')) return;
     const btn = document.createElement('button');
     btn.id = 'pgScrollTopBtn';
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Scroll to top');
-    btn.style.cssText = 'position:fixed;right:18px;bottom:94px;z-index:2147483647;width:36px;height:36px;border:none;background:transparent;padding:0;display:none;align-items:center;justify-content:center;cursor:pointer;';
-    btn.innerHTML = '<svg id="pgScrollTopSvg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
+    btn.style.cssText = 'position:fixed;right:18px;bottom:94px;z-index:25;width:36px;height:36px;border:none;background:transparent;padding:0;display:none;align-items:center;justify-content:center;cursor:pointer;';
+    btn.innerHTML = '<svg id="pgScrollTopSvg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
     document.body.appendChild(btn);
 
     function updateScrollBtn() {
       const svg = document.getElementById('pgScrollTopSvg');
-      const isDark = /dark/.test(((document.documentElement.className || '') + ' ' + (document.body.className || '')).toLowerCase());
+      const isDark = /dark/.test((document.documentElement.className || '') + ' ' + (document.body.className || '') + ' ' + (document.documentElement.getAttribute('data-theme') || ''));
       if (svg) svg.setAttribute('stroke', isDark ? '#ffffff' : '#0f172a');
-      let maxScroll = window.scrollY || document.documentElement.scrollTop || 0;
-      document.querySelectorAll('div, main, section').forEach(el => {
-        if (el.scrollTop > maxScroll) maxScroll = el.scrollTop;
-      });
-      btn.style.display = maxScroll > 60 ? 'flex' : 'none';
+
+      const anyOverlayOpen = document.querySelector('.sidebar.open, .modal.open, #pgProOverlay, #pgNativeProSheet, #pgFullDrawerSheet');
+      const ws = document.getElementById('welcomeScreen');
+      const onWelcome = ws && ws.style.display !== 'none';
+      const cm = document.getElementById('chatMessages');
+      const chatScroll = cm ? cm.scrollTop : 0;
+
+      if (anyOverlayOpen || onWelcome || !cm || chatScroll <= 180) {
+        btn.style.display = 'none';
+      } else {
+        btn.style.display = 'flex';
+      }
     }
+
     btn.onclick = function() {
       document.querySelectorAll('div, main, section').forEach(el => {
         if (el.scrollTop > 0) el.scrollTo({ top: 0, behavior: 'smooth' });
