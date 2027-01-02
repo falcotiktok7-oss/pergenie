@@ -1650,7 +1650,9 @@
 
     createNewChat();
     renderHistory();
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
+    }
 
     function triggerInAppGPS() {
       if (!navigator.geolocation) return alert('Geolocation is not supported on this device.');
