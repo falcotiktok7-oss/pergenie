@@ -716,25 +716,5 @@
     setInterval(renderPinnedAndActiveState, 900);
   })();
 
-    // Full Script & Glitch Audit Alert (ONLY runs when ?audit=1 is opened)
-  if (location.search.includes('audit=1')) {
-    setTimeout(() => {
-      const scripts = Array.from(document.scripts).map(s => s.src ? s.src.split('/').pop() : 'inline-script');
-      const dupes = scripts.filter((item, idx) => item !== 'inline-script' && scripts.indexOf(item) !== idx);
-      const visibleX = Array.from(document.querySelectorAll('aside button, aside span, [class*="drawer"] button')).filter(el => {
-        const t = (el.textContent || '').trim();
-        return (t === '✕' || t === '×') && el.offsetParent !== null;
-      }).length;
-      const inHead = Boolean(document.head.querySelector('script[src*="pergenie-master-sync"]'));
-      alert(
-        '=== PERGENIE GLITCH AUDIT ===\n' +
-        '1. Loaded Scripts: ' + scripts.join(', ') + '\n' +
-        '2. Duplicate Scripts: ' + (dupes.length ? dupes.join(', ') : 'NONE (0)') + '\n' +
-        '3. MasterSync in <head>: ' + (inHead ? 'YES (Zero Glitch)' : 'NO (In <body> -> Causes 1s Flash!)') + '\n' +
-        '4. Visible X Icons: ' + visibleX
-      );
-    }, 1000);
-  }
-  
 })();
 
