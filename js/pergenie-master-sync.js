@@ -376,13 +376,50 @@
     };
   })();
 
-  // Zero-Lag 1s Long-Press Menu + Active Blue Chat Highlight + Persistent Pinned Drawer
+  // Strict 1s Single-Finger Hold Menu + Single Active Chat Highlight + Spaced Chat Rows + Hide Native Edit Icon
   (function initChatDrawerEnhancements() {
     if (window.__pgChatHoldMenuLoaded || location.pathname.includes('admin')) return;
     window.__pgChatHoldMenuLoaded = true;
 
     let isPinnedExpanded = false;
     let activeChatTitle = '';
+
+    const drawerCss = document.createElement('style');
+    drawerCss.textContent = `
+      /* Proper spacing so chat history pills NEVER touch each other */
+      aside [class*="chat"], aside [class*="history"] > div,
+      [class*="sidebar"] [class*="chat"], [class*="drawer"] [class*="chat"] {
+        margin-bottom: 8px !important;
+        padding: 11px 14px !important;
+        border-radius: 14px !important;
+        font-size: 15.5px !important;
+        font-weight: 500 !important;
+        letter-spacing: -0.01em !important;
+        line-height: 1.35 !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        transition: background-color 0.16s ease !important;
+      }
+      /* ONLY ONE active chat gets soft sky-blue highlight */
+      aside .pg-active-chat-row, [class*="drawer"] .pg-active-chat-row {
+        background: #e8f0fe !important;
+        background-color: #e8f0fe !important;
+      }
+      html.dark aside .pg-active-chat-row, html.dark [class*="drawer"] .pg-active-chat-row {
+        background: rgba(37, 99, 235, 0.26) !important;
+        background-color: rgba(37, 99, 235, 0.26) !important;
+      }
+      /* Force-hide native edit & '✕' icons inside all chat rows */
+      aside [class*="chat"] svg:not(.pg-keep-svg),
+      aside [class*="chat"] i,
+      aside [class*="chat"] button,
+      [class*="drawer"] [class*="chat"] svg:not(.pg-keep-svg),
+      [class*="drawer"] [class*="chat"] i,
+      [class*="drawer"] [class*="chat"] button {
+        display: none !important;
+      }
+    `;
+    document.head.appendChild(drawerCss);
 
     function getPinnedSet() {
       try { return new Set(JSON.parse(localStorage.getItem('pg_pinned_chats') || '[]')); }
@@ -416,6 +453,11 @@
       });
       if (!allRows.length) return;
 
+      // Default active chat to the first chat if none selected yet
+      if (!activeChatTitle) {
+        activeChatTitle = getRowTitle(allRows[0]);
+      }
+
       const container = allRows[0].closest('#pgPinnedWrapper')?.parentElement || allRows[0].parentElement;
       if (!container) return;
 
@@ -437,12 +479,23 @@
 
       const pinnedRows = [];
       const unpinnedRows = [];
+      let singleActiveAssigned = false;
 
       freshRows.forEach(r => {
         const title = getRowTitle(r);
-        r.classList.toggle('pg-active-chat-row', Boolean(activeChatTitle && title === activeChatTitle));
-        const oldBadge = r.querySelector('.pg-pin-badge-icon');
 
+        // Strictly assign active blue pill to ONLY ONE chat row
+        const isThisActive = !singleActiveAssigned && Boolean(activeChatTitle && title === activeChatTitle);
+        if (isThisActive) singleActiveAssigned = true;
+        r.classList.toggle('pg-active-chat-row', isThisActive);
+
+        // Hide any native edit/action children except title & our pin badge
+        Array.from(r.children).forEach((ch, idx) => {
+          if (ch.classList.contains('pg-pin-badge-icon')) return;
+          if (idx > 0) ch.style.setProperty('display', 'none', 'important');
+        });
+
+        const oldBadge = r.querySelector('.pg-pin-badge-icon');
         if (title && pinnedSet.has(title)) {
           pinnedRows.push(r);
           if (!oldBadge) {
@@ -451,7 +504,7 @@
             r.style.justifyContent = 'space-between';
             const badge = document.createElement('span');
             badge.className = 'pg-pin-badge-icon';
-            badge.style.cssText = 'display:inline-flex;align-items:center;opacity:0.8;margin-left:8px;flex-shrink:0;';
+            badge.style.cssText = 'display:inline-flex;align-items:center;opacity:0.82;margin-left:8px;flex-shrink:0;';
             badge.innerHTML = '<svg class="pg-keep-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
             r.appendChild(badge);
           }
@@ -468,7 +521,7 @@
       if (pinnedRows.length > 0) {
         const wrapper = document.createElement('div');
         wrapper.id = 'pgPinnedWrapper';
-        wrapper.style.maxHeight = isPinnedExpanded ? 'calc(100vh - 210px)' : '156px';
+        wrapper.style.maxHeight = isPinnedExpanded ? 'calc(100vh - 210px)' : '168px';
         pinnedRows.forEach(p => wrapper.appendChild(p));
         container.prepend(wrapper);
 
@@ -571,7 +624,7 @@
             '<button type="button" id="pgRenameSaveBtn" style="padding:9px 20px;border-radius:999px;border:none;background:#e8f0fe;color:#1a73e8;font-size:15px;font-weight:700;cursor:pointer;">Save</button>' +
           '</div>';
         modalBd.appendChild(card);
-                document.body.appendChild(modalBd);
+        document.body.appendChild(modalBd);
         const inp = document.getElementById('pgLuxuryRenameInp');
         setTimeout(() => { inp.focus(); inp.select(); }, 40);
         document.getElementById('pgRenameCancelBtn').onclick = () => modalBd.remove();
@@ -600,7 +653,18 @@
       };
     }
 
+    // STRICT 1-Second (1000ms) Single-Finger Hold Controller (Cancels on multi-touch/screenshot/drag/release!)
     let holdTimer = null;
+    let holdStartX = 0;
+    let holdStartY = 0;
+
+    function cancelHoldTimer() {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+    }
+
     function findRow(t) {
       const drawer = t && t.closest('aside, [class*="sidebar"], [class*="drawer"]');
       if (!drawer) return null;
@@ -615,19 +679,41 @@
       const r = findRow(e.target);
       if (r) {
         activeChatTitle = getRowTitle(r);
-        setTimeout(renderPinnedAndActiveState, 40);
+        setTimeout(renderPinnedAndActiveState, 30);
       }
     }, true);
 
     document.addEventListener('touchstart', e => {
+      cancelHoldTimer();
+      // Cancel immediately if more than 1 finger touches (e.g., 3-finger screenshot!)
+      if (!e.touches || e.touches.length !== 1) return;
       const r = findRow(e.target);
       if (!r) return;
-      clearTimeout(holdTimer);
-      holdTimer = setTimeout(() => openChatMenu(r), 1000);
+      holdStartX = e.touches[0].clientX;
+      holdStartY = e.touches[0].clientY;
+      holdTimer = setTimeout(() => {
+        holdTimer = null;
+        openChatMenu(r);
+      }, 1000);
     }, { passive: true });
-    document.addEventListener('touchend', () => clearTimeout(holdTimer), { passive: true });
-    document.addEventListener('touchmove', () => clearTimeout(holdTimer), { passive: true });
+
+    document.addEventListener('touchmove', e => {
+      if (!holdTimer || !e.touches || e.touches.length !== 1) {
+        cancelHoldTimer();
+        return;
+      }
+      const dx = Math.abs(e.touches[0].clientX - holdStartX);
+      const dy = Math.abs(e.touches[0].clientY - holdStartY);
+      // Cancel if finger moves even 5px (scrolling or swiping)
+      if (dx > 5 || dy > 5) cancelHoldTimer();
+    }, { passive: true });
+
+    document.addEventListener('touchend', cancelHoldTimer, { passive: true });
+    document.addEventListener('touchcancel', cancelHoldTimer, { passive: true });
+    window.addEventListener('blur', cancelHoldTimer);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancelHoldTimer(); });
 
     setInterval(renderPinnedAndActiveState, 900);
   })();
 })();
+
