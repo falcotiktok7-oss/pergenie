@@ -65,9 +65,9 @@
     .sidebar-bottom { border-top: 1px solid var(--border-subtle); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
     .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 400; background: transparent; border: none; color: var(--text-primary); width: 100%; }
     .pg-bottom-prof-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 2px; background: transparent; }
-    @keyframes pgAvatarGlowSpin { to { transform: rotate(360deg); } }
-    .profile-avatar { position: relative; width: 32px; height: 32px; border-radius: 50%; background: #1a73e8; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; flex-shrink: 0; overflow: visible; padding: 0; border: none; box-shadow: none; }
-    .profile-avatar::before { content: ""; position: absolute; inset: -3px; border-radius: 50%; padding: 1.8px; background: conic-gradient(from 0deg, transparent 0deg 255deg, rgba(26, 115, 232, 0.25) 280deg, #1a73e8 345deg, transparent 360deg); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: pgAvatarGlowSpin 2.2s linear infinite; pointer-events: none; }
+    @keyframes pgAvatarSnakeSpin { to { transform: rotate(360deg); } }
+    .profile-avatar { position: relative; width: 32px; height: 32px; border-radius: 50%; background: #1a73e8; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; flex-shrink: 0; overflow: visible; border: none; box-shadow: none; }
+    .pg-snake-svg { position: absolute; inset: -3.5px; width: 39px; height: 39px; pointer-events: none; animation: pgAvatarSnakeSpin 2.4s linear infinite; filter: drop-shadow(0 0 2.5px rgba(26, 115, 232, 0.45)); }
     .pg-gear-btn { width: 38px; height: 38px; border-radius: 50%; border: none; background: transparent; color: var(--text-primary); display: flex; align-items: center; justify-content: center; cursor: pointer; }
     @keyframes pgHandleBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
     .pg-handle-pill { width: 46px !important; height: 5px !important; border-radius: 999px !important; background: #475569 !important; background-color: #475569 !important; opacity: 0.85 !important; cursor: pointer; margin: 8px auto 12px !important; flex-shrink: 0 !important; display: block !important; }
