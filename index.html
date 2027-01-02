@@ -1089,7 +1089,7 @@
 
       const scrollList = document.createElement('div');
       scrollList.className = 'history-list';
-      scrollList.style.cssText = 'flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:24px 0 46px;-webkit-mask-image:linear-gradient(to bottom,transparent 0px,black 42px,black calc(100% - 48px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0px,black 42px,black calc(100% - 48px),transparent 100%);';
+      scrollList.style.cssText = 'flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:24px 0 46px;-webkit-mask-image:linear-gradient(to bottom,transparent 0px,black 44px,black calc(100% - 50px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0px,black 44px,black calc(100% - 50px),transparent 100%);';
       chatList.forEach(s => scrollList.appendChild(buildNativeHistoryRow(s)));
       vp.appendChild(scrollList);
 
@@ -1109,12 +1109,7 @@
 
       sb.appendChild(sheet);
     }
-
-      setTimeout(() => {
-        const cs = getComputedStyle(scrollList);
-        const tf = getComputedStyle(topFade);
-        alert('1. mask: ' + cs.webkitMaskImage + '\n2. topFade bg: ' + tf.backgroundImage + ' | bgCol: ' + tf.backgroundColor + '\n3. vp overflow: ' + getComputedStyle(vp).overflow + '\n4. sheet overflow: ' + getComputedStyle(sheet).overflow);
-      }, 300);
+        
         
     function renderHistory() {
       const list = document.getElementById('historyList');
