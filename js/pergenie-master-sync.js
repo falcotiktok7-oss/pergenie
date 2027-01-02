@@ -376,17 +376,18 @@
     };
   })();
 
-  // Strict 1s Single-Finger Hold Menu + Single Active Chat Highlight + Spaced Chat Rows + Hide Native Edit Icon
+  // Original PerGenie Zero-Glitch Sidebar (Starred Threads + Timeline + Search + 1s Hold Menu)
   (function initChatDrawerEnhancements() {
     if (window.__pgChatHoldMenuLoaded || location.pathname.includes('admin')) return;
     window.__pgChatHoldMenuLoaded = true;
 
     let isPinnedExpanded = false;
     let activeChatTitle = '';
+    let searchQuery = '';
+    let lastSignature = '';
 
     const drawerCss = document.createElement('style');
     drawerCss.textContent = `
-      /* Proper spacing so chat history pills NEVER touch each other */
       aside [class*="chat"], aside [class*="history"] > div,
       [class*="sidebar"] [class*="chat"], [class*="drawer"] [class*="chat"] {
         margin-bottom: 8px !important;
@@ -398,9 +399,8 @@
         line-height: 1.35 !important;
         background: transparent !important;
         background-color: transparent !important;
-        transition: background-color 0.16s ease !important;
+        transition: background-color 0.15s ease !important;
       }
-      /* ONLY ONE active chat gets soft sky-blue highlight */
       aside .pg-active-chat-row, [class*="drawer"] .pg-active-chat-row {
         background: #e8f0fe !important;
         background-color: #e8f0fe !important;
@@ -409,7 +409,6 @@
         background: rgba(37, 99, 235, 0.26) !important;
         background-color: rgba(37, 99, 235, 0.26) !important;
       }
-      /* Force-hide native edit & '✕' icons inside all chat rows */
       aside [class*="chat"] svg:not(.pg-keep-svg),
       aside [class*="chat"] i,
       aside [class*="chat"] button,
@@ -417,6 +416,20 @@
       [class*="drawer"] [class*="chat"] i,
       [class*="drawer"] [class*="chat"] button {
         display: none !important;
+      }
+      .pg-section-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #64748b;
+        padding: 8px 6px 6px 6px;
+      }
+      html.dark .pg-section-label {
+        color: #94a3b8;
       }
     `;
     document.head.appendChild(drawerCss);
@@ -436,12 +449,40 @@
       return (node.textContent || '').trim();
     }
 
-    function renderPinnedAndActiveState() {
+    function injectDrawerSearchBar(drawer) {
+      if (document.getElementById('pgDrawerSearchBox')) return;
+      const header = drawer.querySelector('div, header');
+      if (!header) return;
+
+      const wrap = document.createElement('div');
+      wrap.id = 'pgDrawerSearchBox';
+      wrap.style.cssText = 'padding:4px 14px 10px 14px;';
+      wrap.innerHTML =
+        '<div style="display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:999px;border:1px solid rgba(128,128,128,0.18);background:rgba(128,128,128,0.06);">' +
+          '<svg class="pg-keep-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+          '<input id="pgDrawerSearchInp" type="text" placeholder="Filter conversations..." style="width:100%;border:none;background:transparent;color:inherit;font-size:13.5px;outline:none;"/>' +
+        '</div>';
+      header.insertAdjacentElement('afterend', wrap);
+
+      document.getElementById('pgDrawerSearchInp').addEventListener('input', e => {
+        searchQuery = (e.target.value || '').trim().toLowerCase();
+        lastSignature = '';
+        renderPinnedAndActiveState(true);
+      });
+    }
+
+    function renderPinnedAndActiveState(force) {
       const drawer = document.querySelector('aside, [class*="sidebar"], [class*="drawer"]');
       if (!drawer) return;
 
-      drawer.querySelectorAll('button, span').forEach(el => {
+      injectDrawerSearchBar(drawer);
+
+      // Hide native 'CHAT HISTORY' label & '✕' icons cleanly
+      drawer.querySelectorAll('div, span, p, button').forEach(el => {
         const tx = (el.textContent || '').trim();
+        if (tx === 'CHAT HISTORY' && el.children.length === 0) {
+          el.style.setProperty('display', 'none', 'important');
+        }
         if ((tx === '✕' || tx === '×' || tx === 'X') && el.children.length === 0) {
           el.style.setProperty('display', 'none', 'important');
         }
@@ -449,29 +490,29 @@
 
       const allRows = Array.from(drawer.querySelectorAll('[class*="chat"], [class*="history"] > div, li, a')).filter(r => {
         const tx = (r.textContent || '').trim();
-        return tx && !/New chat|Theme Settings|Sign Out|CHAT HISTORY/i.test(tx) && r !== drawer;
+        return tx && !/New chat|Theme Settings|Sign Out|CHAT HISTORY|Starred Threads|Timeline|Browse archive/i.test(tx) && r !== drawer;
       });
       if (!allRows.length) return;
 
-      // Default active chat to the first chat if none selected yet
-      if (!activeChatTitle) {
-        activeChatTitle = getRowTitle(allRows[0]);
-      }
+      if (!activeChatTitle) activeChatTitle = getRowTitle(allRows[0]);
+
+      const pinnedSet = getPinnedSet();
+      const sig = allRows.map(getRowTitle).join('|') + '::' + Array.from(pinnedSet).join(',') + '::' + activeChatTitle + '::' + isPinnedExpanded + '::' + searchQuery;
+      if (!force && sig === lastSignature) return;
+      lastSignature = sig;
 
       const container = allRows[0].closest('#pgPinnedWrapper')?.parentElement || allRows[0].parentElement;
       if (!container) return;
-
-      const pinnedSet = getPinnedSet();
 
       const oldWrap = document.getElementById('pgPinnedWrapper');
       if (oldWrap) {
         Array.from(oldWrap.children).forEach(ch => container.insertBefore(ch, oldWrap));
         oldWrap.remove();
       }
-      const oldDiv = document.getElementById('pgPinnedDividerBar');
-      if (oldDiv) oldDiv.remove();
-      const oldCol = document.getElementById('pgPinnedCollapseArrow');
-      if (oldCol) oldCol.remove();
+      ['pgPinnedHeading', 'pgRecentHeading', 'pgPinnedDividerBar', 'pgPinnedCollapseArrow', 'pgBrowseArchiveLink'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+      });
 
       const freshRows = Array.from(container.children).filter(el =>
         el.nodeType === 1 && !/CHAT HISTORY/i.test((el.textContent || '').trim())
@@ -483,17 +524,21 @@
 
       freshRows.forEach(r => {
         const title = getRowTitle(r);
+        const matchesSearch = !searchQuery || title.toLowerCase().includes(searchQuery);
 
-        // Strictly assign active blue pill to ONLY ONE chat row
         const isThisActive = !singleActiveAssigned && Boolean(activeChatTitle && title === activeChatTitle);
         if (isThisActive) singleActiveAssigned = true;
         r.classList.toggle('pg-active-chat-row', isThisActive);
 
-        // Hide any native edit/action children except title & our pin badge
         Array.from(r.children).forEach((ch, idx) => {
           if (ch.classList.contains('pg-pin-badge-icon')) return;
           if (idx > 0) ch.style.setProperty('display', 'none', 'important');
         });
+
+        if (!matchesSearch) {
+          r.style.display = 'none';
+          return;
+        }
 
         const oldBadge = r.querySelector('.pg-pin-badge-icon');
         if (title && pinnedSet.has(title)) {
@@ -505,7 +550,7 @@
             const badge = document.createElement('span');
             badge.className = 'pg-pin-badge-icon';
             badge.style.cssText = 'display:inline-flex;align-items:center;opacity:0.82;margin-left:8px;flex-shrink:0;';
-            badge.innerHTML = '<svg class="pg-keep-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
+            badge.innerHTML = '<svg class="pg-keep-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
             r.appendChild(badge);
           }
         } else {
@@ -518,12 +563,43 @@
         u.style.display = isPinnedExpanded ? 'none' : '';
       });
 
+      // Original PerGenie Heading 2: "Timeline" (above unpinned chats)
+      if (!isPinnedExpanded && unpinnedRows.length > 0) {
+        const recHead = document.createElement('div');
+        recHead.id = 'pgRecentHeading';
+        recHead.className = 'pg-section-label';
+        recHead.textContent = 'Timeline';
+        unpinnedRows[0].insertAdjacentElement('beforebegin', recHead);
+
+        if (unpinnedRows.length > 6) {
+          const arch = document.createElement('div');
+          arch.id = 'pgBrowseArchiveLink';
+          arch.style.cssText = 'font-size:13.5px;font-weight:600;color:#64748b;padding:6px 14px 12px;cursor:pointer;';
+          arch.textContent = 'Browse archive →';
+          arch.onclick = () => {
+            const inp = document.getElementById('pgDrawerSearchInp');
+            if (inp) inp.focus();
+          };
+          unpinnedRows[unpinnedRows.length - 1].insertAdjacentElement('afterend', arch);
+        }
+      }
+
+      // Original PerGenie Heading 1: "Starred Threads" (with Pin icon)
       if (pinnedRows.length > 0) {
+        const pinHead = document.createElement('div');
+        pinHead.id = 'pgPinnedHeading';
+        pinHead.className = 'pg-section-label';
+        pinHead.innerHTML =
+          '<svg class="pg-keep-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>' +
+          '<span>Starred Threads</span>';
+
         const wrapper = document.createElement('div');
         wrapper.id = 'pgPinnedWrapper';
-        wrapper.style.maxHeight = isPinnedExpanded ? 'calc(100vh - 210px)' : '168px';
+        wrapper.style.maxHeight = isPinnedExpanded ? 'calc(100vh - 240px)' : '168px';
         pinnedRows.forEach(p => wrapper.appendChild(p));
+
         container.prepend(wrapper);
+        container.prepend(pinHead);
 
         const divider = document.createElement('div');
         divider.id = 'pgPinnedDividerBar';
@@ -535,14 +611,14 @@
         divider.addEventListener('touchmove', e => {
           if (pinnedRows.length > 3 && (e.touches[0].clientY - startY) > 26 && !isPinnedExpanded) {
             isPinnedExpanded = true;
-            renderPinnedAndActiveState();
+            renderPinnedAndActiveState(true);
           }
         }, { passive: true });
 
         wrapper.addEventListener('scroll', () => {
           if (pinnedRows.length > 3 && wrapper.scrollTop > 34 && !isPinnedExpanded) {
             isPinnedExpanded = true;
-            renderPinnedAndActiveState();
+            renderPinnedAndActiveState(true);
           }
         }, { passive: true });
 
@@ -552,7 +628,7 @@
           colBtn.type = 'button';
           colBtn.style.cssText = 'position:absolute;right:16px;bottom:145px;z-index:50;width:36px;height:36px;border-radius:50%;border:1px solid rgba(128,128,128,0.22);background:#ffffff;color:#0f172a;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.16);';
           colBtn.innerHTML = '<svg class="pg-keep-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>';
-          colBtn.onclick = () => { isPinnedExpanded = false; renderPinnedAndActiveState(); };
+          colBtn.onclick = () => { isPinnedExpanded = false; renderPinnedAndActiveState(true); };
           drawer.appendChild(colBtn);
         }
       }
@@ -566,7 +642,7 @@
 
       const title = getRowTitle(row);
       activeChatTitle = title;
-      renderPinnedAndActiveState();
+      renderPinnedAndActiveState(true);
 
       const dark = /dark/.test(((document.documentElement.className || '') + ' ' + (document.body.className || '')).toLowerCase());
       const rect = row.getBoundingClientRect();
@@ -596,7 +672,7 @@
           '<span>Rename</span>' +
         '</button>' +
         '<button type="button" id="pgHoldDeleteBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:12px 18px;border:none;background:transparent;color:#ef4444;font-size:15px;font-weight:500;cursor:pointer;text-align:left;">' +
-          '<svg class="pg-keep-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.9"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/></svg>' +
+          '<svg class="pg-keep-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>' +
           '<span>Delete</span>' +
         '</button>';
 
@@ -607,7 +683,7 @@
         if (isPinned) s.delete(title); else s.add(title);
         savePinnedSet(s);
         bd.remove(); menu.remove();
-        renderPinnedAndActiveState();
+        renderPinnedAndActiveState(true);
       };
 
       document.getElementById('pgHoldRenameBtn').onclick = () => {
@@ -636,7 +712,7 @@
             const s = getPinnedSet();
             if (s.has(title)) { s.delete(title); s.add(val); savePinnedSet(s); }
             if (activeChatTitle === title) activeChatTitle = val;
-            renderPinnedAndActiveState();
+            renderPinnedAndActiveState(true);
           }
           modalBd.remove();
         };
@@ -649,11 +725,10 @@
         bd.remove(); menu.remove();
         const delBtn = row.querySelector('button');
         if (delBtn) delBtn.click(); else row.remove();
-        setTimeout(renderPinnedAndActiveState, 60);
+        setTimeout(() => renderPinnedAndActiveState(true), 60);
       };
     }
 
-    // STRICT 1-Second (1000ms) Single-Finger Hold Controller (Cancels on multi-touch/screenshot/drag/release!)
     let holdTimer = null;
     let holdStartX = 0;
     let holdStartY = 0;
@@ -671,7 +746,7 @@
       const r = t.closest('[class*="chat"], [class*="history"] > div, li, a');
       if (!r || r === drawer) return null;
       const tx = (r.textContent || '').trim();
-      if (!tx || /New chat|Theme Settings|Sign Out|CHAT HISTORY/i.test(tx)) return null;
+      if (!tx || /New chat|Theme Settings|Sign Out|CHAT HISTORY|Starred Threads|Timeline|Browse archive/i.test(tx)) return null;
       return r;
     }
 
@@ -679,13 +754,12 @@
       const r = findRow(e.target);
       if (r) {
         activeChatTitle = getRowTitle(r);
-        setTimeout(renderPinnedAndActiveState, 30);
+        renderPinnedAndActiveState(true);
       }
     }, true);
 
     document.addEventListener('touchstart', e => {
       cancelHoldTimer();
-      // Cancel immediately if more than 1 finger touches (e.g., 3-finger screenshot!)
       if (!e.touches || e.touches.length !== 1) return;
       const r = findRow(e.target);
       if (!r) return;
@@ -702,10 +776,9 @@
         cancelHoldTimer();
         return;
       }
-      const dx = Math.abs(e.touches[0].clientX - holdStartX);
-      const dy = Math.abs(e.touches[0].clientY - holdStartY);
-      // Cancel if finger moves even 5px (scrolling or swiping)
-      if (dx > 5 || dy > 5) cancelHoldTimer();
+      if (Math.abs(e.touches[0].clientX - holdStartX) > 5 || Math.abs(e.touches[0].clientY - holdStartY) > 5) {
+        cancelHoldTimer();
+      }
     }, { passive: true });
 
     document.addEventListener('touchend', cancelHoldTimer, { passive: true });
@@ -713,8 +786,6 @@
     window.addEventListener('blur', cancelHoldTimer);
     document.addEventListener('visibilitychange', () => { if (document.hidden) cancelHoldTimer(); });
 
-    setInterval(renderPinnedAndActiveState, 900);
+    setInterval(() => renderPinnedAndActiveState(false), 700);
   })();
-
 })();
-
