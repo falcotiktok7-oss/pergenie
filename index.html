@@ -53,22 +53,26 @@
     .splash-footer { position: fixed; bottom: calc(28px + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; pointer-events: none; }
     .splash-from { display: block; font-size: 11.5px; color: var(--text-secondary); letter-spacing: 0.4px; margin-bottom: 2px; }
     .splash-brand { display: inline-block; font-size: 15.5px; font-weight: 800; letter-spacing: 2.5px; background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: 282px; background: var(--bg-sidebar); border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; padding: 18px 16px; transform: translateX(-100%); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); z-index: 50; user-select: none; -webkit-user-select: none; }
+    .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: 282px; background: var(--bg-sidebar); border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; padding: 18px 16px; transform: translateX(-100%); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); z-index: 50; user-select: none; -webkit-user-select: none; overflow: hidden; }
     .sidebar.open { transform: translateX(0); }
-    .sidebar-header { font-size: 18px; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
-    .pg-sec-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--text-secondary); padding: 6px 6px 8px; }
-    .history-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
-    .history-item { padding: 13px 15px; border-radius: 14px; font-size: 16px; font-weight: 500; line-height: 1.38; color: var(--text-primary); cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: transparent; transition: background 0.16s ease; }
-    .history-item.active { background: #e8f0fe; color: var(--text-primary); font-weight: 600; }
+    .sidebar-header { font-size: 18px; font-weight: 600; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .pg-sec-head { font-size: 12.5px; font-weight: 500; letter-spacing: 0.02em; color: var(--text-secondary); padding: 4px 6px 8px; }
+    .history-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
+    .history-item { padding: 12px 14px; border-radius: 14px; font-size: 15.5px; font-weight: 400; line-height: 1.38; color: var(--text-primary); cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: transparent; transition: background 0.16s ease; }
+    .history-item.active { background: #e8f0fe; color: var(--text-primary); font-weight: 450; }
     [data-theme="dark"] .history-item.active { background: rgba(37, 99, 235, 0.26); color: #f8fafc; }
-    .del-btn { background: none; border: none; color: var(--text-secondary); font-size: 14px; cursor: pointer; padding: 4px 6px; }
-    .sidebar-bottom { border-top: 1px solid var(--border-subtle); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 500; background: transparent; border: none; color: var(--text-primary); width: 100%; }
-    .profile-card { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: var(--bg-user-bubble); cursor: pointer; }
-    .profile-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-blue); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; overflow: hidden; }
-    .profile-info { flex: 1; overflow: hidden; }
-    .profile-name { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .profile-sub { font-size: 11.5px; color: var(--text-secondary); }
+    .del-btn { background: none; border: none; color: var(--text-primary); font-size: 14px; cursor: pointer; padding: 6px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+    .sidebar-bottom { border-top: 1px solid var(--border-subtle); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 400; background: transparent; border: none; color: var(--text-primary); width: 100%; }
+    .pg-bottom-prof-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 2px; background: transparent; }
+    .profile-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent-blue); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; flex-shrink: 0; overflow: hidden; cursor: pointer; }
+    .pg-gear-btn { width: 38px; height: 38px; border-radius: 50%; border: none; background: transparent; color: var(--text-primary); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    @keyframes pgHandleBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    .pg-handle-pill { width: 42px; height: 4.5px; border-radius: 999px; background: rgba(128, 128, 128, 0.34); cursor: pointer; margin: 6px auto 8px; flex-shrink: 0; }
+    .pg-handle-pill.bouncing { animation: pgHandleBounce 1.5s ease-in-out infinite; }
+    @keyframes pgDrawerSlideDown { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+    @keyframes pgDrawerSlideUp { from { transform: translateY(0); } to { transform: translateY(-100%); } }
+    .pg-full-drawer-sheet { position: absolute; inset: 0; z-index: 65; background: var(--bg-sidebar); display: flex; flex-direction: column; padding: 18px 16px 14px; animation: pgDrawerSlideDown 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 40; }
     .overlay.open { display: block; }
 
@@ -220,14 +224,14 @@
   <div class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <span>PerGenie</span>
-      <button class="del-btn" onclick="toggleSidebar()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="12" x2="4" y2="12"/><polyline points="10 18 4 12 10 6"/></svg>
+      <button class="del-btn" onclick="toggleDrawerSearch()" title="Search chats">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       </button>
     </div>
-    <div style="margin-bottom:14px;">
-      <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1px solid var(--border-subtle);background:rgba(128,128,128,0.06);">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="pgNativeSidebarSearch" type="text" placeholder="Filter conversations..." oninput="renderHistory()" style="width:100%;border:none;background:transparent;color:var(--text-primary);font-size:14px;outline:none;"/>
+    <div id="pgSearchWrap" style="display:none; margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:999px;border:1px solid var(--border-subtle);background:rgba(128,128,128,0.06);">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="pgNativeSidebarSearch" type="text" placeholder="Search conversations..." oninput="renderHistory()" style="width:100%;border:none;background:transparent;color:var(--text-primary);font-size:13.5px;outline:none;"/>
       </div>
     </div>
     <div class="history-list" id="historyList"></div>
@@ -236,18 +240,15 @@
         <span>Theme Settings</span>
         <span id="themeLabel" style="font-size:12px; color:var(--text-secondary);">Light</span>
       </button>
-      <div class="profile-card" id="sidebarProfileCard" onclick="handleProfileClick()">
-        <div class="profile-avatar" id="profileInitial">G</div>
-        <div class="profile-info">
-          <div class="profile-name" id="profileName">Sign in with Google</div>
-          <div class="profile-sub" id="profileEmail">Claim your unique @username</div>
-        </div>
+      <div class="pg-bottom-prof-bar">
+        <div class="profile-avatar" id="profileInitial" style="cursor:default;">•</div>
+        <button class="pg-gear-btn" onclick="handleProfileClick()" title="Settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
       </div>
-      <button id="logoutBtn" class="settings-row" style="display:none; color:#ef4444; font-size:13px;" onclick="logoutUser()">
-        <span>Sign Out</span>
-      </button>
     </div>
   </div>
+
      <div class="modal" id="authModal">
     <div class="modal-card" style="text-align:center;">
       <h3 id="authModalTitle">Sign in to PerGenie</h3>
