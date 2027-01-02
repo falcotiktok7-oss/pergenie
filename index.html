@@ -68,7 +68,8 @@
     .profile-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--accent-blue); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; flex-shrink: 0; overflow: hidden; cursor: pointer; }
     .pg-gear-btn { width: 38px; height: 38px; border-radius: 50%; border: none; background: transparent; color: var(--text-primary); display: flex; align-items: center; justify-content: center; cursor: pointer; }
     @keyframes pgHandleBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-    .pg-handle-pill { width: 42px; height: 4.5px; border-radius: 999px; background: rgba(128, 128, 128, 0.34); cursor: pointer; margin: 6px auto 8px; flex-shrink: 0; }
+    .pg-handle-pill { width: 46px; height: 5px; border-radius: 999px; background: #64748b; opacity: 0.72; cursor: pointer; margin: 8px auto 10px; flex-shrink: 0; }
+    [data-theme="dark"] .pg-handle-pill { background: #94a3b8; opacity: 0.78; }
     .pg-handle-pill.bouncing { animation: pgHandleBounce 1.5s ease-in-out infinite; }
     @keyframes pgDrawerSlideDown { from { transform: translateY(-100%); } to { transform: translateY(0); } }
     @keyframes pgDrawerSlideUp { from { transform: translateY(0); } to { transform: translateY(-100%); } }
