@@ -307,29 +307,52 @@
     </div>
   </div>
 
-  <div class="modal" id="profileModal">
-    <div class="modal-card" style="text-align:center;">
-      <h3 style="margin-bottom:14px;">Edit Profile</h3>
-      <div style="position:relative; width:76px; height:76px; margin:0 auto 12px; cursor:pointer;" onclick="document.getElementById('avatarFileInput').click()">
-        <div id="modalAvatarPreview" style="width:76px; height:76px; border-radius:50%; background:var(--accent-blue); color:#fff; font-size:28px; font-weight:700; display:flex; align-items:center; justify-content:center; overflow:hidden; border:2px solid var(--border-subtle);">U</div>
-        <div style="position:absolute; bottom:0; right:0; background:var(--text-primary); color:var(--bg-main); width:24px; height:24px; border-radius:50%; font-size:12px; display:flex; align-items:center; justify-content:center; font-weight:700;">✎</div>
+  <div class="modal" id="profileModal" style="padding:0; background:var(--bg-main); backdrop-filter:none; -webkit-backdrop-filter:none;">
+    <div style="width:100%; max-width:520px; height:100dvh; display:flex; flex-direction:column; padding:18px 20px 28px; overflow-y:auto; margin:0 auto;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:22px;">
+        <button type="button" onclick="closeProfileModal()" style="width:38px; height:38px; border-radius:50%; border:1px solid var(--border-subtle); background:var(--bg-pill); color:var(--text-primary); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:18px;">←</button>
+        <span style="font-size:17px; font-weight:600;">Account &amp; Settings</span>
+        <div style="width:38px;"></div>
+      </div>
+
+      <div style="position:relative; width:88px; height:88px; margin:6px auto 22px; cursor:pointer;" onclick="document.getElementById('avatarFileInput').click()">
+        <div id="modalAvatarPreview" style="width:88px; height:88px; border-radius:50%; background:var(--accent-blue); color:#fff; font-size:32px; font-weight:600; display:flex; align-items:center; justify-content:center; overflow:hidden; border:2px solid var(--border-subtle);">•</div>
+        <div style="position:absolute; bottom:0; right:0; background:var(--text-primary); color:var(--bg-main); width:28px; height:28px; border-radius:50%; font-size:13px; display:flex; align-items:center; justify-content:center; font-weight:600; box-shadow:0 3px 10px rgba(0,0,0,0.2);">✎</div>
       </div>
       <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarSelect(event)" />
-      <div style="font-size:12px; color:var(--accent-blue); font-weight:600; margin-bottom:14px; cursor:pointer;" onclick="document.getElementById('avatarFileInput').click()">Change Profile Photo</div>
 
-      <div style="text-align:left;">
-        <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:4px;">Display Name</label>
-        <input type="text" id="inputUserName" placeholder="Your Name" />
-        <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:4px;">Permanent Username (Locked)</label>
-        <input type="text" id="inputUserBio" disabled style="opacity:0.65; cursor:not-allowed;" />
-      </div>
+      <div style="display:flex; flex-direction:column; gap:14px; text-align:left; flex:1;">
+        <div>
+          <label style="font-size:12px; font-weight:500; color:var(--text-secondary); display:block; margin-bottom:5px;">Name</label>
+          <input type="text" id="inputUserName" placeholder="Your Name" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--border-subtle); background:var(--bg-pill); color:var(--text-primary); font-size:14.5px; outline:none;" />
+        </div>
 
-      <div class="modal-actions">
-        <button class="btn-sm" style="background:var(--bg-user-bubble); color:var(--text-primary);" onclick="closeProfileModal()">Cancel</button>
-        <button id="saveProfBtn" class="btn-sm" style="background:var(--accent-blue); color:#fff;" onclick="saveProfile()">Save Profile</button>
+        <div>
+          <label style="font-size:12px; font-weight:500; color:var(--text-secondary); display:block; margin-bottom:5px;">Username (Permanent)</label>
+          <input type="text" id="inputUserBio" disabled style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--border-subtle); background:rgba(128,128,128,0.06); color:var(--text-secondary); font-size:14.5px; cursor:not-allowed;" />
+        </div>
+
+        <div>
+          <label style="font-size:12px; font-weight:500; color:var(--text-secondary); display:block; margin-bottom:5px;">Gmail / Account</label>
+          <input type="text" id="inputUserGmail" disabled style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--border-subtle); background:rgba(128,128,128,0.06); color:var(--text-secondary); font-size:14.5px; cursor:not-allowed;" />
+        </div>
+
+        <div style="border-top:1px solid var(--border-subtle); padding-top:14px; margin-top:2px;">
+          <label style="font-size:12px; font-weight:500; color:var(--text-secondary); display:block; margin-bottom:5px;">Change Password</label>
+          <div style="display:flex; gap:8px;">
+            <input type="password" id="inputNewPass" placeholder="New password (min 6 chars)" style="flex:1; padding:11px 14px; border-radius:14px; border:1px solid var(--border-subtle); background:var(--bg-pill); color:var(--text-primary); font-size:14px; outline:none;" />
+            <button type="button" id="changePassBtn" onclick="updateAccountPassword()" style="padding:0 16px; border-radius:14px; border:none; background:#e8f0fe; color:#1a73e8; font-size:13.5px; font-weight:600; cursor:pointer;">Update</button>
+          </div>
+          <div id="passStatusMsg" style="font-size:12px; margin-top:6px; min-height:16px;"></div>
+        </div>
+
+        <button id="saveProfBtn" type="button" onclick="saveProfile()" style="width:100%; padding:13px; border-radius:14px; border:none; background:var(--accent-blue); color:#fff; font-size:14.5px; font-weight:600; cursor:pointer; margin-top:4px;">Save Changes</button>
+
+        <button type="button" onclick="logoutUser()" style="width:100%; padding:13px; border-radius:14px; border:1px solid rgba(239,68,68,0.28); background:rgba(239,68,68,0.08); color:#ef4444; font-size:14.5px; font-weight:600; cursor:pointer; margin-top:auto;">Sign Out</button>
       </div>
     </div>
   </div>
+
     <div class="main">
     <div class="fade-top"></div>
     <div class="fade-bottom"></div>
@@ -449,29 +472,75 @@
       }
     }
 
+    function toggleDrawerSearch() {
+      const box = document.getElementById('pgSearchWrap');
+      const inp = document.getElementById('pgNativeSidebarSearch');
+      if (!box) return;
+      const opening = (box.style.display === 'none' || !box.style.display);
+      box.style.display = opening ? 'block' : 'none';
+      if (opening && inp) {
+        inp.focus();
+      } else if (inp) {
+        inp.value = '';
+        renderHistory();
+      }
+    }
+
+    function getGmailInitial(p) {
+      const em = (p && p.email) || (currentAuthUser && currentAuthUser.email) || '';
+      if (em && em[0]) return em[0].toUpperCase();
+      if (p && p.name && p.name[0]) return p.name[0].toUpperCase();
+      return '•';
+    }
+
     function loadProfile(instantBoot = false) {
       if (!currentAuthUser && !instantBoot) return;
       const raw = localStorage.getItem(PROFILE_KEY);
       if (!raw) return;
       const p = JSON.parse(raw);
       if (!p || !p.bio || p.bio === '@user') return;
-      document.getElementById('profileName').textContent = p.name;
-      document.getElementById('profileEmail').textContent = p.bio;
-      renderAvatarCircle(document.getElementById('profileInitial'), p.name, p.photo);
-      const lo = document.getElementById('logoutBtn');
-      if (lo) lo.style.display = 'flex';
+      renderAvatarCircle(document.getElementById('profileInitial'), getGmailInitial(p), p.photo);
     }
     loadProfile(true);
 
     function openProfileModal() {
       const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{"name":"User","bio":"@user","photo":""}');
+      const emailVal = p.email || (currentAuthUser && currentAuthUser.email) || '';
       pendingAvatarDataUrl = p.photo || '';
-      document.getElementById('inputUserName').value = p.name;
-      document.getElementById('inputUserBio').value = p.bio;
-      renderAvatarCircle(document.getElementById('modalAvatarPreview'), p.name, pendingAvatarDataUrl);
+      document.getElementById('inputUserName').value = p.name || '';
+      document.getElementById('inputUserBio').value = p.bio || '';
+      const gmInp = document.getElementById('inputUserGmail');
+      if (gmInp) gmInp.value = emailVal || 'Phone / Guest Account';
+      const passMsg = document.getElementById('passStatusMsg');
+      if (passMsg) passMsg.textContent = '';
+      renderAvatarCircle(document.getElementById('modalAvatarPreview'), getGmailInitial(p), pendingAvatarDataUrl);
       document.getElementById('profileModal').classList.add('open');
     }
     function closeProfileModal() { document.getElementById('profileModal').classList.remove('open'); }
+
+    async function updateAccountPassword() {
+      const inp = document.getElementById('inputNewPass');
+      const msg = document.getElementById('passStatusMsg');
+      const btn = document.getElementById('changePassBtn');
+      const newPw = (inp && inp.value || '').trim();
+      if (newPw.length < 6) {
+        if (msg) { msg.style.color = '#ef4444'; msg.textContent = 'Password must be at least 6 characters.'; }
+        return;
+      }
+      if (!currentAuthUser) return;
+      btn.disabled = true;
+      btn.textContent = '...';
+      try {
+        await currentAuthUser.updatePassword(newPw);
+        inp.value = '';
+        if (msg) { msg.style.color = '#10a37f'; msg.textContent = 'Password updated successfully!'; }
+      } catch (err) {
+        if (msg) { msg.style.color = '#ef4444'; msg.textContent = err.message || 'Re-login required to change password.'; }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Update';
+      }
+    }
 
     function handleAvatarSelect(e) {
       e.stopPropagation();
@@ -821,20 +890,25 @@
       const pinnedSet = getPgPinnedIds();
       const isPinned = pinnedSet.has(chatObj.id);
 
+      // Hollow pin icon for "Pin", Filled solid pin icon when already pinned ("Unpin")
+      const pinIconSvg = isPinned
+        ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>'
+        : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
+
       const menu = document.createElement('div');
       menu.id = 'pgNativeHoldMenu';
       menu.style.cssText = 'position:fixed;top:' + topPos + 'px;left:' + leftPos + 'px;z-index:2147483646;width:205px;border-radius:20px;padding:8px 0;background:' + (dark ? '#1e2028' : '#ffffff') + ';color:' + (dark ? '#f8fafc' : '#0f172a') + ';border:1px solid var(--border-subtle);box-shadow:0 16px 40px rgba(0,0,0,0.22);';
 
       menu.innerHTML =
-        '<button type="button" id="pgNatPinBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:12px 18px;border:none;background:transparent;color:inherit;font-size:15px;font-weight:500;cursor:pointer;text-align:left;">' +
-          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>' +
+        '<button type="button" id="pgNatPinBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:12px 18px;border:none;background:transparent;color:inherit;font-size:15px;font-weight:450;cursor:pointer;text-align:left;">' +
+          pinIconSvg +
           '<span>' + (isPinned ? 'Unpin' : 'Pin') + '</span>' +
         '</button>' +
-        '<button type="button" id="pgNatRenBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:12px 18px;border:none;background:transparent;color:inherit;font-size:15px;font-weight:500;cursor:pointer;text-align:left;">' +
+        '<button type="button" id="pgNatRenBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:12px 18px;border:none;background:transparent;color:inherit;font-size:15px;font-weight:450;cursor:pointer;text-align:left;">' +
           '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>' +
           '<span>Rename</span>' +
         '</button>' +
-        '<button type="button" id="pgNatDelBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:12px 18px;border:none;background:transparent;color:#ef4444;font-size:15px;font-weight:500;cursor:pointer;text-align:left;">' +
+        '<button type="button" id="pgNatDelBtn" style="width:100%;display:flex;align-items:center;gap:14px;padding:12px 18px;border:none;background:transparent;color:#ef4444;font-size:15px;font-weight:450;cursor:pointer;text-align:left;">' +
           '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>' +
           '<span>Delete</span>' +
         '</button>';
@@ -856,11 +930,11 @@
         const card = document.createElement('div');
         card.style.cssText = 'width:100%;max-width:340px;border-radius:24px;padding:22px 20px 18px;background:' + (dark ? '#181a22' : '#ffffff') + ';color:' + (dark ? '#f8fafc' : '#0f172a') + ';box-shadow:0 24px 60px rgba(0,0,0,0.32);';
         card.innerHTML =
-          '<div style="font-size:17.5px;font-weight:700;margin-bottom:14px;">Rename Chat</div>' +
+          '<div style="font-size:17px;font-weight:600;margin-bottom:14px;">Rename Chat</div>' +
           '<input id="pgNatRenInp" type="text" value="' + (chatObj.title || '').replace(/"/g, '&quot;') + '" style="width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid var(--border-subtle);background:transparent;color:inherit;font-size:15px;outline:none;margin-bottom:18px;"/>' +
           '<div style="display:flex;justify-content:space-between;">' +
-            '<button type="button" id="pgNatRenCancel" style="padding:9px 16px;border:none;background:transparent;color:#ef4444;font-size:15px;font-weight:700;cursor:pointer;">Cancel</button>' +
-            '<button type="button" id="pgNatRenSave" style="padding:9px 20px;border-radius:999px;border:none;background:#e8f0fe;color:#1a73e8;font-size:15px;font-weight:700;cursor:pointer;">Save</button>' +
+            '<button type="button" id="pgNatRenCancel" style="padding:9px 16px;border:none;background:transparent;color:#ef4444;font-size:15px;font-weight:600;cursor:pointer;">Cancel</button>' +
+            '<button type="button" id="pgNatRenSave" style="padding:9px 20px;border-radius:999px;border:none;background:#e8f0fe;color:#1a73e8;font-size:15px;font-weight:600;cursor:pointer;">Save</button>' +
           '</div>';
         modalBd.appendChild(card);
         document.body.appendChild(modalBd);
@@ -883,7 +957,7 @@
       };
     }
 
-    function buildNativeHistoryRow(s, isPinned) {
+    function buildNativeHistoryRow(s) {
       const isActive = (s.id === currentSessionId);
       const item = document.createElement('div');
       item.className = 'history-item' + (isActive ? ' active' : '');
@@ -893,15 +967,9 @@
       titleSpan.textContent = s.title || 'New Chat';
       item.appendChild(titleSpan);
 
-      if (isPinned) {
-        const pinBadge = document.createElement('span');
-        pinBadge.style.cssText = 'display:inline-flex;align-items:center;opacity:0.75;margin-left:8px;flex-shrink:0;';
-        pinBadge.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
-        item.appendChild(pinBadge);
-      }
-
       item.onclick = () => {
         currentSessionId = s.id;
+        closeFullDrawerSheet();
         renderHistory();
         renderMessages();
         if (window.innerWidth <= 768) toggleSidebar();
@@ -922,8 +990,45 @@
       item.addEventListener('touchcancel', () => { clearTimeout(tmr); tmr = null; }, { passive: true });
 
       return item;
-        }
-        function renderHistory() {
+    }
+
+    function closeFullDrawerSheet() {
+      const sheet = document.getElementById('pgFullDrawerSheet');
+      if (!sheet) return;
+      sheet.style.animation = 'pgDrawerSlideUp 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards';
+      setTimeout(() => { if (sheet) sheet.remove(); }, 240);
+    }
+
+    function openFullDrawerSheet(titleText, chatList) {
+      const sb = document.getElementById('sidebar');
+      if (!sb) return;
+      const old = document.getElementById('pgFullDrawerSheet');
+      if (old) old.remove();
+
+      const sheet = document.createElement('div');
+      sheet.id = 'pgFullDrawerSheet';
+      sheet.className = 'pg-full-drawer-sheet';
+
+      const head = document.createElement('div');
+      head.style.cssText = 'font-size:17px;font-weight:600;padding:2px 6px 14px;color:var(--text-primary);';
+      head.textContent = titleText;
+      sheet.appendChild(head);
+
+      const scrollList = document.createElement('div');
+      scrollList.style.cssText = 'flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:10px;';
+      chatList.forEach(s => scrollList.appendChild(buildNativeHistoryRow(s)));
+      sheet.appendChild(scrollList);
+
+      const bottomHandle = document.createElement('div');
+      bottomHandle.className = 'pg-handle-pill bouncing';
+      bottomHandle.title = 'Back';
+      bottomHandle.onclick = closeFullDrawerSheet;
+      sheet.appendChild(bottomHandle);
+
+      sb.appendChild(sheet);
+    }
+
+    function renderHistory() {
       const list = document.getElementById('historyList');
       if (!list) return;
       list.innerHTML = '';
@@ -938,30 +1043,32 @@
       if (pinned.length > 0) {
         const pHead = document.createElement('div');
         pHead.className = 'pg-sec-head';
-        pHead.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg><span>Starred Threads</span>';
+        pHead.textContent = 'Pinned';
         list.appendChild(pHead);
 
-        const pBox = document.createElement('div');
-        pBox.style.cssText = 'overflow-y:auto;display:flex;flex-direction:column;gap:10px;max-height:' + (pgNativePinnedExpanded ? 'calc(100vh - 240px)' : '188px') + ';';
-        pinned.forEach(s => pBox.appendChild(buildNativeHistoryRow(s, true)));
-        list.appendChild(pBox);
+        pinned.slice(0, 3).forEach(s => list.appendChild(buildNativeHistoryRow(s)));
 
-        const divBar = document.createElement('div');
-        divBar.style.cssText = 'width:calc(100% + 32px);margin:6px -16px 8px -16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:center;padding:4px 0 8px;cursor:pointer;';
-        if (pinned.length > 3) {
-          divBar.innerHTML = '<div style="width:36px;height:4px;border-radius:999px;background:rgba(128,128,128,0.28);"></div>';
-          divBar.onclick = () => { pgNativePinnedExpanded = !pgNativePinnedExpanded; renderHistory(); };
-        }
-        list.appendChild(divBar);
+        // Small horizontal scroll/expand handle bar even if 1 chat is pinned -> opens full-height Pinned sheet
+        const pHandle = document.createElement('div');
+        pHandle.className = 'pg-handle-pill';
+        pHandle.title = 'Expand Pinned';
+        pHandle.onclick = () => openFullDrawerSheet('Pinned', pinned);
+        list.appendChild(pHandle);
       }
 
-      if (!pgNativePinnedExpanded && unpinned.length > 0) {
+      if (unpinned.length > 0) {
         const tHead = document.createElement('div');
         tHead.className = 'pg-sec-head';
         tHead.textContent = 'Timeline';
         list.appendChild(tHead);
 
-        unpinned.forEach(s => list.appendChild(buildNativeHistoryRow(s, false)));
+        unpinned.slice(0, 6).forEach(s => list.appendChild(buildNativeHistoryRow(s)));
+
+        const seeMoreBtn = document.createElement('div');
+        seeMoreBtn.style.cssText = 'font-size:14px;font-weight:500;color:var(--text-secondary);padding:8px 14px 4px;cursor:pointer;';
+        seeMoreBtn.textContent = 'See more...';
+        seeMoreBtn.onclick = () => openFullDrawerSheet('Timeline', unpinned);
+        list.appendChild(seeMoreBtn);
       }
     }
 
