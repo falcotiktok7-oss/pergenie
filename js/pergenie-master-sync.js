@@ -190,13 +190,12 @@
       html:not(.dark):not(.dark-mode):not([data-theme="dark"]) #app,
       html:not(.dark):not(.dark-mode):not([data-theme="dark"]) #chatContainer,
       html:not(.dark):not(.dark-mode):not([data-theme="dark"]) #chatMessages,
-      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) aside,
-      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) aside > div,
-      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) [class*="drawer"],
-      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) [class*="drawer"] > div {
+      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) #sidebar,
+      html:not(.dark):not(.dark-mode):not([data-theme="dark"]) #pgFullDrawerSheet {
         background-color: #ffffff !important;
         background: #ffffff !important;
       }
+
       html:not(.dark):not(.dark-mode):not([data-theme="dark"]) .user-bubble {
         background: #e8f0fe !important;
         color: #0d0d0d !important;
