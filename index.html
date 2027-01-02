@@ -66,7 +66,7 @@
     .history-item.active { background: #e8f0fe; color: var(--text-primary); font-weight: 450; }
     [data-theme="dark"] .history-item.active { background: rgba(37, 99, 235, 0.26); color: #f8fafc; }
     .del-btn { background: none; border: none; color: var(--text-primary); font-size: 14px; cursor: pointer; padding: 6px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
-    .sidebar-bottom { position: relative; z-index: 10; border-top: 1px solid var(--border-subtle); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .sidebar-bottom { position: relative; z-index: 10; padding-top: 6px; display: flex; flex-direction: column; gap: 6px; }
     .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 400; background: transparent; border: none; color: var(--text-primary); width: 100%; }
     .pg-bottom-prof-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 2px; background: transparent; }
     @keyframes pgTriOrbitSlow {
@@ -289,11 +289,8 @@
       <div class="history-list" id="historyList"></div>
       <aside class="sidebar-fade-bottom"></aside>
     </div>
+    <div id="pgFixedSeeMoreSlot"></div>
     <div class="sidebar-bottom">
-      <button class="settings-row" onclick="toggleTheme()">
-        <span>Theme Settings</span>
-        <span id="themeLabel" style="font-size:12px; color:var(--text-secondary);">Light</span>
-      </button>
       <div class="pg-bottom-prof-bar">
         <div class="profile-avatar" id="profileInitial" style="cursor:default;">•</div>
         <button class="pg-gear-btn" onclick="handleProfileClick()" title="Settings">
@@ -302,7 +299,6 @@
       </div>
     </div>
   </div>
-
      <div class="modal" id="authModal">
     <div class="modal-card" style="text-align:center;">
       <h3 id="authModalTitle">Sign in to PerGenie</h3>
@@ -366,7 +362,9 @@
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:22px;">
         <button type="button" onclick="closeProfileModal()" style="width:38px; height:38px; border-radius:50%; border:1px solid var(--border-subtle); background:var(--bg-pill); color:var(--text-primary); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:18px;">←</button>
         <span style="font-size:17px; font-weight:600;">Account &amp; Settings</span>
-        <div style="width:38px;"></div>
+        <button type="button" id="pgSettingsBulbBtn" onclick="toggleTheme()" title="Toggle Light/Dark Theme" style="width:38px; height:38px; border-radius:50%; border:1px solid var(--border-subtle); background:var(--bg-pill); color:var(--text-primary); display:flex; align-items:center; justify-content:center; cursor:pointer;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+        </button>
       </div>
 
       <div style="position:relative; width:88px; height:88px; margin:6px auto 22px; cursor:pointer;" onclick="document.getElementById('avatarFileInput').click()">
@@ -1118,8 +1116,10 @@
   
     function renderHistory() {
       const list = document.getElementById('historyList');
+      const seeMoreSlot = document.getElementById('pgFixedSeeMoreSlot');
       if (!list) return;
       list.innerHTML = '';
+      if (seeMoreSlot) seeMoreSlot.innerHTML = '';
 
       const q = (document.getElementById('pgNativeSidebarSearch')?.value || '').trim().toLowerCase();
       const pinnedSet = getPgPinnedIds();
@@ -1136,7 +1136,6 @@
 
         pinned.slice(0, 3).forEach(s => list.appendChild(buildNativeHistoryRow(s)));
 
-        // Small horizontal scroll/expand handle bar even if 1 chat is pinned -> opens full-height Pinned sheet
         const pHandle = document.createElement('button');
         pHandle.type = 'button';
         pHandle.className = 'pg-handle-pill';
@@ -1154,13 +1153,16 @@
 
         unpinned.slice(0, 6).forEach(s => list.appendChild(buildNativeHistoryRow(s)));
 
-        const seeMoreBtn = document.createElement('div');
-        seeMoreBtn.style.cssText = 'font-size:14px;font-weight:500;color:var(--text-secondary);padding:8px 14px 4px;cursor:pointer;';
-        seeMoreBtn.textContent = 'See more...';
-        seeMoreBtn.onclick = () => openFullDrawerSheet('Timeline', unpinned);
-        list.appendChild(seeMoreBtn);
+        if (seeMoreSlot) {
+          const seeMoreBtn = document.createElement('div');
+          seeMoreBtn.style.cssText = 'position:relative;z-index:12;font-size:14.5px;font-weight:500;color:var(--text-secondary);padding:8px 10px 6px;cursor:pointer;';
+          seeMoreBtn.textContent = 'See more...';
+          seeMoreBtn.onclick = () => openFullDrawerSheet('Timeline', unpinned);
+          seeMoreSlot.appendChild(seeMoreBtn);
+        }
       }
     }
+
 
     function getTimeGreeting() {
       const localHour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false }).format(new Date()));
