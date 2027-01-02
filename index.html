@@ -1092,16 +1092,16 @@
       sheet.appendChild(head);
 
       const topFade = document.createElement('aside');
-      topFade.style.cssText = 'position:absolute;top:0;left:0;right:0;width:100%;height:64px;background:linear-gradient(to bottom,rgba(var(--fade-rgb),1) 0%,rgba(var(--fade-rgb),0.82) 45%,rgba(var(--fade-rgb),0) 100%);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none;z-index:20;';
+      topFade.style.cssText = 'position:absolute;top:0;left:0;right:0;width:100%;height:74px;background:linear-gradient(to bottom,rgba(var(--fade-rgb),1) 0%,rgba(var(--fade-rgb),0.92) 48%,rgba(var(--fade-rgb),0.45) 78%,rgba(var(--fade-rgb),0) 100%);pointer-events:none;z-index:20;';
       sheet.appendChild(topFade);
 
       const scrollList = document.createElement('div');
-      scrollList.style.cssText = 'position:absolute;inset:0;z-index:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:62px 16px 62px;-webkit-mask-image:linear-gradient(to bottom,transparent 14px,black 64px,black calc(100% - 64px),transparent calc(100% - 14px));mask-image:linear-gradient(to bottom,transparent 14px,black 64px,black calc(100% - 64px),transparent calc(100% - 14px));';
+      scrollList.style.cssText = 'position:absolute;inset:0;z-index:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:60px 16px 64px;-webkit-mask-image:linear-gradient(to bottom,transparent 0px,transparent 38px,black 76px,black calc(100% - 76px),transparent calc(100% - 38px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0px,transparent 38px,black 76px,black calc(100% - 76px),transparent calc(100% - 38px),transparent 100%);';
       chatList.forEach(s => scrollList.appendChild(buildNativeHistoryRow(s)));
       sheet.appendChild(scrollList);
 
       const botFade = document.createElement('aside');
-      botFade.style.cssText = 'position:absolute;bottom:0;left:0;right:0;width:100%;height:64px;background:linear-gradient(to top,rgba(var(--fade-rgb),1) 0%,rgba(var(--fade-rgb),0.82) 45%,rgba(var(--fade-rgb),0) 100%);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none;z-index:20;';
+      botFade.style.cssText = 'position:absolute;bottom:0;left:0;right:0;width:100%;height:74px;background:linear-gradient(to top,rgba(var(--fade-rgb),1) 0%,rgba(var(--fade-rgb),0.92) 48%,rgba(var(--fade-rgb),0.45) 78%,rgba(var(--fade-rgb),0) 100%);pointer-events:none;z-index:20;';
       sheet.appendChild(botFade);
 
       const bottomHandle = document.createElement('button');
@@ -1433,7 +1433,7 @@
       return row;
                             }
 
-            function startSavingsTicker() {
+    function startSavingsTicker() {
       if (tickerTimer) clearInterval(tickerTimer);
       tickerTimer = setInterval(() => {
         const el = document.getElementById('savingsTickerText');
@@ -1576,24 +1576,23 @@
       const scroll = document.getElementById('chatScroll');
 
       try {
-        let exactLoc = null;
-        if (navigator.geolocation) {
-          exactLoc = await new Promise((resolve) => {
-            navigator.geolocation.getCurrentPosition(
-              (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-              () => resolve(null),
-              { enableHighAccuracy: true, timeout: 4500 }
-            );
-          });
+        if (!window._pgCachedGeo && navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => { window._pgCachedGeo = { lat: pos.coords.latitude, lng: pos.coords.longitude }; },
+            () => {},
+            { enableHighAccuracy: false, timeout: 2500, maximumAge: 300000 }
+          );
         }
+        const exactLoc = window._pgCachedGeo || null;
 
         const prof = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}');
         const userName = (prof.name && prof.name !== 'User' && prof.name !== 'Founder') ? prof.name.split(' ')[0] : '';
         const modeHint = MODE_HINTS[window._pgActiveMode || 'fast'] || '';
         const personaPrefix = '[PERSONA: Talk like a warm, smart, supportive friend' + (userName ? ' to ' + userName : '') + '.] ' + modeHint;
 
-        const apiHistory = session.messages.map((m, i) => {
-          if (i === session.messages.length - 1 && m.role === 'user') {
+        const recentMsgs = session.messages.slice(-14);
+        const apiHistory = recentMsgs.map((m, i) => {
+          if (i === recentMsgs.length - 1 && m.role === 'user') {
             return {
               role: 'user',
               parts: m.parts.map((p, pi) => pi === 0 ? { text: personaPrefix + (p.text || '') } : p)
@@ -1602,11 +1601,21 @@
           return { role: m.role, parts: m.parts };
         });
 
-        const res = await fetch('/api/analyze', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ history: apiHistory, userLocation: exactLoc })
-        });
+        let res = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            res = await fetch('/api/analyze', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ history: apiHistory, userLocation: exactLoc })
+            });
+            if (res && res.ok) break;
+          } catch (netErr) {
+            if (attempt === 1) throw netErr;
+            await new Promise(r => setTimeout(r, 700));
+          }
+        }
+
 
         if (!res.ok) {
           const errJson = await res.json();
