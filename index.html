@@ -1101,7 +1101,7 @@
       const bottomHandle = document.createElement('button');
       bottomHandle.type = 'button';
       bottomHandle.className = 'pg-handle-pill bouncing';
-      bottomHandle.style.border = 'none';
+      bottomHandle.style.cssText = 'border:none;position:relative;z-index:12;';
       bottomHandle.title = 'Back';
       bottomHandle.onclick = closeFullDrawerSheet;
       sheet.appendChild(bottomHandle);
